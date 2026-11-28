@@ -1,0 +1,1126 @@
+---
+title: "CS2 Round Outcome Prediction — Part 2"
+subtitle: "Principal components, clustering and supervised benchmarks of the round state at 30 seconds"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: show
+    code-overflow: wrap        # long code lines wrap instead of being cut off when printed
+    embed-resources: true
+    include-in-header:
+      text: |
+        <style>
+        table { font-size: 0.8em; }
+        @media print {
+          pre, code { white-space: pre-wrap !important; word-break: break-word; }
+          .table-responsive, .cell-output-display, .cell-output { overflow: visible !important; }
+          table { font-size: 0.7em; }
+        }
+        </style>
+execute:
+  warning: false
+  message: false
+---
+
+# Summary
+
+This part describes the state of a round 30 seconds after freeze time ends, for Dust2 and Mirage separately, and asks three questions: what the main directions of variation are (PCA), whether rounds fall into natural groups (clustering), and how well the state predicts the round winner when every model is tested on matches it has never seen (supervised benchmark). The outcome is never used to build components or clusters; it is used only afterwards, to describe clusters, and in the supervised models.
+
+**Data.** One snapshot per round: the latest state at or before 30 s, for rounds that were still being played at 30 s. Rounds that had already ended are excluded because their last state shows the winner. Pistol and overtime rounds are set aside as separate regimes. This leaves 549 Dust2 rounds and 534 Mirage rounds from 30 matches per map.
+
+**Main findings.**
+
+* **The 30 s state mixes two kinds of information.** Economy (what each side bought) forms discrete regimes; the outcome of first contact (players alive, HP) forms a gradient. About 46 % of rounds already have at least one death by 30 s, and a one-player advantage moves the CT win rate from about 50 % to 75–77 %.
+* **Four principal components** (parallel analysis) explain 82–83 % of the variance of the primary feature set on both maps. On Dust2 the first component is the CT-versus-T equipment balance and carries most of the outcome signal (r = 0.51 with a CT win). On Mirage the first component is overall survival, and the outcome signal sits in the second component, the T-versus-CT equipment balance (r = −0.46).
+* **Cluster structure is weak.** The Hopkins statistic is only slightly above a column-permuted null (0.80 vs. 0.72–0.75), and per-cluster silhouettes range from 0.13 to 0.43, the "weak, possibly artificial" band. The partitions are nevertheless reproducible under resampling of whole matches (bootstrap ARI about 0.9 for k-means), so they are stable summaries rather than natural groups.
+* **The clusters are economic regimes split by early fights.** Dust2 (k = 4) and Mirage (k = 5) both show a T-eco cluster (CT win rate 0.86–0.88), a cluster where the CT side is under-equipped or has already lost players (0.09–0.16), and full-buy clusters near 0.43–0.60. Agreement with the buy-type combination is moderate (ARI 0.19–0.23), so the clusters carry information beyond buy types.
+* **Prediction.** Out-of-match ROC AUC is about 0.81 (log-loss 0.52) on both maps for the elastic net and for PCA + logistic regression. Random forest and GBM are not better. Using cluster membership as the predictor loses 0.04–0.07 AUC: the clusters summarise the state but discard outcome-relevant detail. Equipment value of both sides, armour and players alive are the most important variables in every model.
+* **PCA versus PLS (NIPALS).** PLS-DA reaches its highest AUC with two or three components, where PCA + logistic regression needs four or five; on Mirage one principal component gives AUC 0.59 against 0.79 for one PLS component. This is the situation described in Lecture 4: the outcome-related direction is not the direction of largest variance.
+* **Granularity.** Replacing equipment totals by weapon and utility counts changes the geometry very little (RV coefficient 0.94) and does not improve prediction (the fine set is 0.001–0.017 AUC lower).
+
+The analysis code shared with Part 3 (data loading, feature sets, model evaluation, clustering utilities) is in `cs2_helpers.R`.
+
+# Setup
+
+```{r}
+#| label: setup
+# Shared code (data prep, feature sets, caret models, clustering + stability utilities)
+source("cs2_helpers.R")
+
+need(c("arrow", "mclust", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble",
+       "cluster", "dbscan", "pls", "caret", "glmnet", "foreach", "doParallel",
+       "randomForest", "gbm", "factoextra", "hopkins", "clustMixType", "klaR", "dendextend"))
+
+# mclust is attached FIRST so that purrr (attached later) masks mclust::map.
+library(mclust)
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(ggplot2)
+library(knitr)
+library(tibble)
+library(caret)
+
+project_dir <- "C:/Projects/cs2-rop"
+rounds_file <- file.path(project_dir, "data/analysis/rounds.parquet")
+round_states_file <- file.path(project_dir, "data/analysis/round_states.parquet")
+
+# ---- Analysis settings (edit here) -----------------------------------------
+snapshot_s   <- 30                      # prediction time, seconds after freeze end
+main_regimes <- c("regulation")         # add "pistol", "overtime" to include them
+k_grid       <- 2:8                     # candidate numbers of clusters
+B_pa         <- 200                     # permutations for parallel analysis
+B_stab       <- 100                     # match-level bootstrap resamples (stability)
+B_cons       <- 100                     # subsamples for consensus clustering
+cv_folds     <- 5                       # grouped (by match) CV folds
+cv_repeats   <- 5                       # repeats of grouped CV (caret index)
+stability_sets <- c("primary", "fine")  # feature sets that get the expensive stability runs
+run_nonlinear  <- TRUE                  # random forest + GBM benchmarks (as in Lab 3)
+seed         <- 2026
+
+# fast_mode = TRUE reduces the resampling for quick test renders.
+fast_mode <- FALSE
+if (fast_mode) { B_pa <- 50; B_stab <- 20; B_cons <- 20; cv_repeats <- 2; run_nonlinear <- FALSE }
+
+# Optional manual choice of k per feature set and map, e.g.
+# list(primary = c(de_dust2 = 4, de_mirage = 4)); empty = the automatic rule below.
+k_override <- list()
+
+# Parallel backend (doParallel, as in the lab): used by caret::train and the stability runs.
+n_workers <- start_parallel()
+theme_set(theme_minimal())
+```
+
+# Data preparation
+
+`load_snapshot_data()` (in `cs2_helpers.R`) applies the Part 1 cleaning (complete rounds only, freeze time removed), joins the round-level fields (buy types, freeze-end equipment, previous-round result) and selects one snapshot per round.
+
+```{r}
+#| label: load-data
+dat <- load_snapshot_data(rounds_file, round_states_file, snapshot_s = snapshot_s)
+rounds <- dat$rounds
+round_snapshot_all <- dat$snapshot_all
+```
+
+## One snapshot per round, only for rounds still live at the snapshot
+
+A prediction "at 30 s" is only meaningful for rounds that are still being played at 30 s, and whether a round is still live is known at that moment, so restricting to `round_duration_s > snapshot_s` uses no future information. Keeping rounds that had already ended would leak the outcome: their last state shows who won. The table shows how many rounds each rule removes.
+
+```{r}
+#| label: snapshot
+snapshot_exclusions <- round_snapshot_all |>
+  group_by(map) |>
+  summarise(
+    rounds_with_snapshot = n(),
+    ended_before_snapshot = sum(!live_at_snapshot),
+    ct_win_rate_in_ended_rounds = mean(y[!live_at_snapshot]),
+    planted_by_snapshot = sum(bomb_planted & live_at_snapshot),
+    pistol = sum(regime == "pistol" & live_at_snapshot),
+    overtime = sum(regime == "overtime" & live_at_snapshot),
+    .groups = "drop"
+  )
+kable(snapshot_exclusions, digits = 3,
+      caption = "Rounds removed or set aside at the snapshot stage")
+
+snap_live <- round_snapshot_all |> filter(live_at_snapshot)
+n_off_time <- sum(snap_live$seconds != snapshot_s)
+if (n_off_time > 0) {
+  warning(n_off_time, " live rounds have no snapshot exactly at ", snapshot_s, " s")
+}
+
+snap_main <- snap_live |>
+  filter(regime %in% main_regimes) |>
+  arrange(map, match_id, part, round_num)
+
+kable(count(snap_main, map, name = "rounds_in_main_analysis"))
+```
+
+Part of the outcome is already decided by 30 s. The next two tables show how often at least one player has died by then, and how the CT win rate changes with the difference in players alive.
+
+```{r}
+#| label: early-deaths
+snap_main |>
+  mutate(alive_diff = ct_alive - t_alive) |>
+  group_by(map) |>
+  summarise(share_with_death_by_snapshot = mean(ct_alive < 5 | t_alive < 5),
+            .groups = "drop") |>
+  kable(digits = 3)
+
+snap_main |>
+  mutate(alive_diff = pmin(pmax(ct_alive - t_alive, -3), 3)) |>
+  group_by(map, alive_diff) |>
+  summarise(rounds = n(), ct_win_rate = mean(y), .groups = "drop") |>
+  pivot_wider(names_from = map, values_from = c(rounds, ct_win_rate)) |>
+  kable(digits = 2, caption = "CT win rate by alive difference at the snapshot (capped at ±3)")
+```
+
+About 46 % of rounds on both maps have at least one death by 30 s, and the win rate moves steeply with the alive difference: from about 50 % at equal numbers to 75–77 % with one extra CT and 0 % at a three-player deficit. The 30 s state therefore mixes two kinds of information. **Economy**, decided before the round, forms discrete regimes; **first-contact outcomes** (players alive, HP) form a continuous gradient. The `economy` and `condition` feature sets below separate the two.
+
+# Feature sets
+
+| set | contents | purpose |
+|---|---|---|
+| `primary` | freeze-end equipment, money, alive, HP, armour, helmets, CT defusers, in-round equipment | main feature set |
+| `fine` | as primary, but in-round equipment totals replaced by weapon and utility counts | granularity comparison |
+| `advantage` | CT − T differences and CT + T sums of the primary variables | interpretable "advantage" parametrisation |
+| `economy` | freeze-end equipment and money only | pre-round regime |
+| `condition` | alive, HP, armour, helmets, defusers, in-round equipment | in-round state |
+
+Time variables (`seconds`, `time_remaining_s`, `seconds_since_plant`) are not used: at a fixed 30 s snapshot they vary only for the handful of early plants. `t_defusers` is always 0 and is left out. Money is right-skewed (L2), so money columns, including the CT − T difference, get a signed square root, `sign(x) * sqrt(|x|)`, which is stateless and therefore cannot leak information across folds.
+
+```{r}
+#| label: feature-sets
+# Definitions live in cs2_helpers.R: econ_vars, cond_vars, inventory_vars,
+# cs2_feature_sets, add_advantage_features(), transform_features().
+feature_sets <- cs2_feature_sets
+
+# Raw (untransformed) copy kept for profiling; transformed copy used for PCA and models.
+snap_main <- add_advantage_features(snap_main)
+snap_model <- transform_features(snap_main)
+maps <- sort(unique(snap_model$map))
+```
+
+## Near-zero-variance and correlation filters (L2; `caret` as in Lab 3)
+
+`caret::nearZeroVar` flags zero-variance and near-zero-variance predictors (frequency ratio > 19 and < 10 % unique values). `caret::findCorrelation` lists the predictors it would drop to keep pairwise |r| below 0.9. Both are **reported, not applied**: PCA and PLS are designed to absorb correlated blocks, and the penalised models handle collinearity. No predictor has near-zero variance; the correlation filter flags the expected pairs (alive with HP, equipment with freeze-end equipment, and the CT/T sums and differences).
+
+```{r}
+#| label: nzv
+all_vars <- unique(unlist(feature_sets))
+filter_tbl <- purrr::map_dfr(maps, \(mp) {
+  filter_report(filter(snap_model, map == mp), all_vars, cor_cutoff = 0.90) |>
+    mutate(map = mp, .before = 1)
+})
+filter_tbl |>
+  filter(zeroVar | nzv | high_corr_drop_candidate) |>
+  kable(digits = 2, caption = "Flagged predictors")
+```
+
+# PCA by map and feature set
+
+```{r}
+#| label: fit-pca
+pca_fits <- purrr::map(feature_sets, \(vars) {
+  purrr::map(stats::setNames(maps, maps), \(mp) {
+    fit_pca_block(filter(snap_model, map == mp), vars, B = B_pa, seed = seed)
+  })
+})
+
+pca_summary <- purrr::imap_dfr(pca_fits, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(fit, mp) {
+    ve <- fit$pca$sdev^2 / sum(fit$pca$sdev^2)
+    tibble(set = set, map = mp, n_rounds = nrow(fit$x), p = ncol(fit$x),
+           kaiser_n = sum(fit$pca$sdev^2 > 1), pa_n = fit$n_keep, m_used = fit$m,
+           var_explained_m = sum(ve[seq_len(fit$m)]))
+  })
+})
+kable(pca_summary, digits = 3,
+      caption = "Components kept by parallel analysis (pa_n) and by Kaiser's rule")
+```
+
+## Scree plots with the parallel-analysis threshold
+
+```{r}
+#| label: scree-pa
+#| fig-height: 9
+purrr::imap_dfr(pca_fits, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(fit, mp) mutate(fit$pa, set = set, map = mp))
+}) |>
+  filter(component <= 12) |>
+  pivot_longer(c(observed, pa_threshold), names_to = "series", values_to = "eigenvalue") |>
+  ggplot(aes(component, eigenvalue, colour = series)) +
+  geom_line() + geom_point(size = 1) +
+  facet_grid(set ~ map, scales = "free_y") +
+  scale_x_continuous(breaks = 1:12) +
+  labs(title = "Eigenvalues vs. 95th percentile of permuted-data eigenvalues",
+       x = "Component", y = "Eigenvalue", colour = NULL)
+```
+
+## Loadings of the retained components
+
+Loadings are shown as a heatmap. PCA signs are arbitrary, so each component is oriented to make its largest |loading| positive.
+
+Parallel analysis keeps four components for the primary set on both maps (82–83 % of the variance), four for the fine and advantage sets, one or two for economy and two or three for condition. The components differ between maps. On **Dust2**, PC1 contrasts CT equipment, helmets and kits with T equipment (an economic-advantage axis) and PC2 is overall survival (players alive and HP on both sides). On **Mirage** the order is reversed: PC1 is survival and PC2 contrasts T with CT equipment. PC3 and PC4 mix freeze-end equipment with money, i.e. what each side can afford next round.
+
+```{r}
+#| label: loadings
+#| fig-height: 8
+plot_loadings <- function(set) {
+  purrr::imap_dfr(pca_fits[[set]], \(fit, mp) {
+    as.data.frame(fit$pca$rotation[, seq_len(fit$m), drop = FALSE]) |>
+      rownames_to_column("variable") |>
+      pivot_longer(-variable, names_to = "component", values_to = "loading") |>
+      mutate(map = mp)
+  }) |>
+    mutate(variable = factor(variable, levels = rev(feature_sets[[set]]))) |>
+    ggplot(aes(component, variable, fill = loading)) +
+    geom_tile() +
+    geom_text(aes(label = sprintf("%.2f", loading)), size = 2.6) +
+    scale_fill_gradient2(limits = c(-1, 1)) +
+    facet_wrap(~ map, scales = "free_x") +
+    labs(title = paste("Loadings —", set, "set"), x = NULL, y = NULL)
+}
+plot_loadings("primary")
+plot_loadings("advantage")
+plot_loadings("fine")
+```
+
+# Is there cluster structure at all? (Hopkins, L3)
+
+The Hopkins statistic compares nearest-neighbour distances of real points with those of uniform points in the bounding box. In theory, H ≈ 0.5 means no structure and H > 0.75 means strong clustering tendency. However, our variables are counts on a lattice (alive 0–5, helmets 0–5), and duplicate rows give nearest-neighbour distance 0. That inflates H. So each H is also compared with H computed on **column-permuted** data, which keeps every marginal distribution but destroys the joint structure. The gap between the two is the meaningful part.
+
+```{r}
+#| label: hopkins
+# hopkins_compare(): L3 formula and hopkins::hopkins() (clustering lab), each with a
+# column-permuted null computed the same way.
+hopkins_row <- function(x, m, label, mp) {
+  h <- hopkins_compare(x, m, seed = seed)
+  tibble(set = label, map = mp, m = m, !!!as.list(h))
+}
+
+hopkins_tbl <- purrr::imap_dfr(pca_fits, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(fit, mp) hopkins_row(fit$x, fit$m, set, mp))
+})
+
+# Within one buy regime: is there structure beyond buy types?
+full_full_tbl <- purrr::map_dfr(maps, \(mp) {
+  df <- filter(snap_model, map == mp, buy_combo == "full_full")
+  fit <- fit_pca_block(df, feature_sets$primary, B = 100, seed = seed)
+  hopkins_row(fit$x, fit$m, "primary | full_full only", mp)
+})
+
+bind_rows(hopkins_tbl, full_full_tbl) |>
+  kable(digits = 3, caption = "Hopkins statistic: observed vs. column-permuted null, two definitions")
+```
+
+The clustering lab's rule of thumb (H > 0.75 means strong clusters) assumes a uniform null. Here the permuted data, which have **no** joint structure, already score 0.67–0.82 with the L3 formula and 0.79–0.99 with `hopkins::hopkins()`. The informative quantity is the gap between observed and null: about 0.05–0.11 for the primary, fine and advantage sets, and inconsistent for the economy and condition blocks (−0.09 to +0.05). The rounds therefore have a weak tendency to cluster, mostly through the combination of economy and condition rather than through either block alone.
+
+# How many clusters?
+
+## Internal criteria across k and methods
+
+```{r}
+#| label: internal-indices
+cluster_methods <- c("kmeans", "pam", "pam_manhattan", "ward", "complete", "diana", "gmm")
+
+internal_tbl <- purrr::imap_dfr(pca_fits, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(fit, mp) {
+    x <- fit$scores
+    d <- stats::dist(x)
+    purrr::map_dfr(cluster_methods, \(meth) {
+      purrr::map_dfr(k_grid, \(k) {
+        set.seed(seed)
+        lab <- run_clustering(x, k, meth, d = d)
+        if (anyNA(lab) || length(unique(lab)) < 2) return(tibble())
+        internal_indices(x, lab, d) |>
+          mutate(set = set, map = mp, method = meth, k = k,
+                 k_found = length(unique(lab)), .before = 1)
+      })
+    })
+  })
+})
+```
+
+```{r}
+#| label: internal-plot
+#| fig-height: 10
+internal_tbl |>
+  filter(set %in% c("primary", "fine", "economy", "condition")) |>
+  select(set, map, method, k, avg_silhouette, davies_bouldin, dunn) |>
+  pivot_longer(c(avg_silhouette, davies_bouldin, dunn), names_to = "index") |>
+  ggplot(aes(k, value, colour = method)) +
+  geom_line() + geom_point(size = 1) +
+  facet_grid(index + set ~ map, scales = "free_y") +
+  labs(title = "Internal indices (silhouette, Dunn: higher is better; Davies–Bouldin: lower is better)")
+
+internal_tbl |>
+  filter(method == "kmeans") |>
+  ggplot(aes(k, wss)) + geom_line() + geom_point() +
+  facet_grid(set ~ map, scales = "free_y") +
+  labs(title = "Elbow plot (k-means within-cluster SS on retained PCs)")
+```
+
+Average silhouettes are read with the usual bands (Kaufman & Rousseeuw): above 0.70 strong, 0.51–0.70 reasonable, 0.26–0.50 weak and possibly artificial, 0.25 or below no substantial structure. All methods stay in the weak band for every k, and no criterion shows a sharp optimum: silhouette, Davies–Bouldin and Dunn favour different k, as expected when the structure is a gradient with some denser regions rather than separated groups.
+
+## Sensitivity to distance and linkage (clustering lab)
+
+If the partition changes a lot with the linkage or the distance, the data have no strong natural grouping (clustering lab, "Some notes"). Two checks:
+
+* **Cophenetic correlation.** How well each dendrogram (Ward, average, complete, single, DIANA) reproduces the input distances, and how similar the trees are to each other. This is the numeric counterpart of a tanglegram, which is unreadable with ~550 leaves.
+* **A tanglegram with entanglement** on a random subsample of 60 rounds per map, for the visual comparison used in the lab (0 = identical trees, 1 = completely different).
+
+Average and complete linkage reproduce the input distances best (cophenetic correlation 0.66–0.75), Ward and single linkage worst (0.58–0.61). The trees agree only moderately with each other (0.24–0.78), so hierarchical partitions depend on the linkage, another sign that there are no strongly separated groups.
+
+```{r}
+#| label: linkage-sensitivity
+#| fig-height: 6
+link_sens <- purrr::map(stats::setNames(maps, maps), \(mp) linkage_sensitivity(pca_fits$primary[[mp]]$scores))
+
+purrr::imap_dfr(link_sens, \(ls, mp) mutate(ls$fit, map = mp, .before = 1)) |>
+  kable(digits = 3, caption = "Cophenetic correlation with the input distances (primary set)")
+purrr::imap_dfr(link_sens, \(ls, mp) mutate(ls$between, map = mp, .before = 1)) |>
+  pivot_wider(names_from = map, values_from = cophenetic_cor) |>
+  kable(digits = 2, caption = "Cophenetic correlation between trees")
+
+set.seed(seed)
+for (mp in maps) {
+  x <- pca_fits$primary[[mp]]$scores
+  sub <- sample(nrow(x), min(60, nrow(x)))
+  d_sub <- stats::dist(x[sub, ])
+  dl <- dendextend::dendlist(stats::as.dendrogram(stats::hclust(d_sub, "ward.D2")),
+                             stats::as.dendrogram(stats::hclust(d_sub, "average")))
+  dendextend::tanglegram(dl, highlight_distinct_edges = FALSE,
+                         common_subtrees_color_branches = TRUE, lab.cex = 0.4,
+                         main_left = "Ward", main_right = "Average",
+                         main = sprintf("%s: entanglement = %.2f", mp, dendextend::entanglement(dl)))
+}
+```
+
+## Gap statistic and Gaussian-mixture BIC
+
+Both criteria can return **k = 1** (no clustering), which silhouette cannot. mclust reports BIC with "higher is better".
+
+```{r}
+#| label: gap-bic
+kmeans_for_gap <- function(x, k) {
+  list(cluster = stats::kmeans(x, centers = k, nstart = 20, iter.max = 100)$cluster)
+}
+
+gap_tbl <- purrr::imap_dfr(pca_fits, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(fit, mp) {
+    set.seed(seed)
+    gap <- cluster::clusGap(fit$scores, FUNcluster = kmeans_for_gap,
+                            K.max = max(k_grid), B = 100, verbose = FALSE)
+    tab <- as_tibble(gap$Tab)
+    tibble(set = set, map = mp,
+           k_gap_firstSEmax = cluster::maxSE(tab$gap, tab$SE.sim, method = "firstSEmax"),
+           k_gap_Tibs2001 = cluster::maxSE(tab$gap, tab$SE.sim, method = "Tibs2001SEmax"))
+  })
+})
+
+gmm_tbl <- purrr::imap_dfr(pca_fits, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(fit, mp) {
+    g <- mclust::Mclust(fit$scores, G = 1:max(k_grid), verbose = FALSE)
+    tibble(set = set, map = mp, gmm_G = g$G, gmm_model = g$modelName)
+  })
+})
+
+left_join(gap_tbl, gmm_tbl, by = c("set", "map")) |>
+  kable(caption = "k suggested by the gap statistic and by GMM-BIC (1 = no cluster structure)")
+```
+
+The gap statistic finds no structure (k = 1) in the condition block on either map and, by the Tibshirani rule, none in the advantage parametrisation; for the primary set it points to 5–8 clusters. GMM-BIC prefers 5–7 components for the primary set. Mixtures on lattice-valued variables can place thin components on single values (for example "everyone alive"), so a large BIC-optimal G reflects the discreteness of the counts as much as real clusters.
+
+## Stability under resampling of whole matches
+
+Rounds from the same match are correlated, so resampling is done at the **match** level, consistent with the plan to split by `match_id`. Two measures are used:
+
+* **Bootstrap ARI.** Refit on a bootstrap sample of matches, assign all rounds to the nearest bootstrap centre, and compute the ARI with the full-data solution. Values near 1 mean the solution is reproducible.
+* **Consensus clustering.** Repeatedly cluster 80 % of matches and record how often each pair of rounds lands together. The PAC (proportion of ambiguous clustering: pairs with consensus between 0.1 and 0.9) is low for a stable k.
+
+k-means is the most reproducible method (bootstrap ARI 0.89–0.93 at its best k), PAM is close behind and Ward is clearly less stable (0.5–0.7). On the primary set, Dust2 is stable for any k from 2 to 6, while Mirage has a clear optimum at k = 4–5.
+
+```{r}
+#| label: stability-run
+# Every (set, map, method, k) combination is an independent task, run in parallel.
+# Functions: bootstrap_stability(), consensus_matrix(), pac_score() in cs2_helpers.R.
+stability_tbl <- stability_grid(pca_fits, sets = stability_sets,
+                                methods = c("kmeans", "pam", "ward"), k_grid = k_grid,
+                                B = B_stab, B_cons = B_cons, seed = seed)
+```
+
+```{r}
+#| label: stability-plot
+stability_tbl |>
+  ggplot(aes(k, mean_ari, colour = method)) +
+  geom_line() + geom_point() +
+  geom_errorbar(aes(ymin = q10_ari, ymax = mean_ari), width = 0.15, alpha = 0.5) +
+  facet_grid(set ~ map) +
+  labs(title = "Match-bootstrap stability (mean ARI; bar down to 10th percentile)",
+       y = "ARI with full-data solution")
+
+stability_tbl |>
+  filter(method == "kmeans") |>
+  ggplot(aes(k, pac)) + geom_line() + geom_point() +
+  facet_grid(set ~ map) +
+  labs(title = "Consensus clustering: PAC (lower = more stable)", y = "PAC")
+```
+
+## Chosen k
+
+Because the internal criteria disagree, k is chosen by reproducibility: for each set and map, the k with the highest k-means bootstrap ARI (rounded to two decimals, so near-ties go to the smaller k). Sets without stability runs use the k with the highest k-means silhouette. The primary set gets k = 4 on Dust2 and k = 5 on Mirage.
+
+```{r}
+#| label: choose-k
+k_auto <- bind_rows(
+  stability_tbl |>
+    filter(method == "kmeans") |>
+    group_by(set, map) |>
+    arrange(desc(round(mean_ari, 2)), k, .by_group = TRUE) |>
+    slice(1) |> ungroup() |>
+    transmute(set, map, k, rule = "max bootstrap ARI"),
+  internal_tbl |>
+    filter(method == "kmeans", !set %in% stability_sets) |>
+    group_by(set, map) |>
+    arrange(desc(round(avg_silhouette, 3)), k, .by_group = TRUE) |>
+    slice(1) |> ungroup() |>
+    transmute(set, map, k, rule = "max silhouette")
+)
+
+get_k <- function(set, mp) {
+  ov <- unname(k_override[[set]][mp])
+  if (length(ov) == 1 && !is.na(ov)) return(as.integer(ov))
+  k_auto |> filter(.data$set == .env$set, .data$map == .env$mp) |> pull(k)
+}
+
+k_auto |> rowwise() |> mutate(k_used = get_k(set, map)) |> ungroup() |>
+  kable(caption = "Number of clusters used downstream")
+```
+
+# Final clusters
+
+PAM (k-medoids) gives the final partition. It is more robust than k-means to the few extreme rounds, and **every medoid is a real round**, so each cluster has a concrete example that can be replayed from the demo. The other methods are fitted at the same k to check agreement.
+
+```{r}
+#| label: final-fit
+final_fits <- purrr::imap(pca_fits, \(by_map, set) {
+  purrr::imap(by_map, \(fit, mp) {
+    k <- get_k(set, mp)
+    set.seed(seed)
+    pam_fit <- cluster::pam(fit$scores, k = k)
+    labels <- tibble(
+      pam    = as.integer(pam_fit$clustering),
+      kmeans = run_clustering(fit$scores, k, "kmeans"),
+      pam_manhattan = run_clustering(fit$scores, k, "pam_manhattan"),
+      ward   = run_clustering(fit$scores, k, "ward"),
+      complete = run_clustering(fit$scores, k, "complete"),
+      gmm    = run_clustering(fit$scores, k, "gmm")
+    )
+    # Soft membership (model-based): share of rounds without a clear cluster.
+    gmm_fit <- tryCatch(mclust::Mclust(fit$scores, G = k, verbose = FALSE), error = \(e) NULL)
+    gmm_ambiguous <- if (is.null(gmm_fit)) NA_real_ else mean(apply(gmm_fit$z, 1, max) < 0.8)
+    if (set %in% stability_sets) {
+      cons <- consensus_matrix(fit$scores, fit$data$match_id, k, B = B_cons, seed = seed)
+      cons[is.na(cons)] <- 0
+      labels$consensus <- as.integer(stats::cutree(
+        stats::hclust(stats::as.dist(1 - cons), method = "average"), k = k))
+    }
+    list(k = k, pam = pam_fit, labels = labels, gmm_ambiguous = gmm_ambiguous)
+  })
+})
+```
+
+## Agreement between methods, and with buy types (external validation, L3)
+
+BCubed (L3, clustering lab) is reported next to ARI and NMI. It scores every round: precision is the share of its cluster-mates with the same buy combination, recall is the share of its buy combination that landed in its cluster. High agreement with `buy_combo` would mean the clusters only reproduce the buy-type classification.
+
+Agreement with the buy combination is moderate for the primary set (ARI 0.19 on Dust2, 0.23 on Mirage; BCubed F1 about 0.47), so the clusters are not simply buy types: they also separate rounds by what happened in the first 30 seconds. On the primary set, PAM agrees well with k-means and Manhattan PAM (ARI 0.76–0.87) and poorly with complete linkage and the Gaussian mixture (0.19–0.57).
+
+```{r}
+#| label: agreement
+agreement_tbl <- purrr::imap_dfr(final_fits, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(ff, mp) {
+    labs <- ff$labels
+    meth <- names(labs)
+    pairs <- utils::combn(meth, 2, simplify = FALSE)
+    method_ari <- purrr::map_chr(pairs, \(pr) {
+      sprintf("%s~%s=%.2f", pr[1], pr[2], mclust::adjustedRandIndex(labs[[pr[1]]], labs[[pr[2]]]))
+    })
+    buy <- pca_fits[[set]][[mp]]$data$buy_combo
+    tibble(set = set, map = mp, k = ff$k,
+           ari_pam_vs_buy_combo = mclust::adjustedRandIndex(labs$pam, buy),
+           nmi_pam_vs_buy_combo = nmi(labs$pam, buy),
+           !!!as.list(bcubed(buy, labs$pam)),
+           gmm_share_max_posterior_below_0.8 = ff$gmm_ambiguous,
+           method_agreement_ari = paste(method_ari, collapse = "; "))
+  })
+})
+kable(agreement_tbl, digits = 2)
+```
+
+## Silhouette per round (clustering lab)
+
+Average silhouette hides how individual rounds fit. Negative widths mark rounds that sit closer to another cluster than to their own, i.e. borderline rounds. Most clusters have mean widths of 0.29–0.43 and few negative widths (at most 12 %); the exceptions are Dust2 cluster 2 (0.13, 27 % negative) and Mirage cluster 5 (0.19, 20 % negative), the two clusters defined by early deaths, which grade into their neighbours.
+
+```{r}
+#| label: silhouette-detail
+#| fig-height: 4
+for (mp in maps) {
+  sil <- cluster::silhouette(final_fits$primary[[mp]]$pam)
+  print(factoextra::fviz_silhouette(sil, print.summary = FALSE) +
+          labs(title = paste(mp, "— PAM silhouette widths (primary set)")))
+}
+purrr::map_dfr(maps, \(mp) {
+  w <- cluster::silhouette(final_fits$primary[[mp]]$pam)[, ]
+  tibble(map = mp, cluster = w[, "cluster"], sil = w[, "sil_width"])
+}) |>
+  group_by(map, cluster) |>
+  summarise(rounds = n(), mean_width = mean(sil), share_negative = mean(sil < 0), .groups = "drop") |>
+  kable(digits = 3)
+```
+
+## Profiles of the primary-set clusters
+
+```{r}
+#| label: profiles
+profile_vars <- c("ct_alive", "t_alive", "ct_hp", "t_hp",
+                  "ct_equipment_freeze_end", "t_equipment_freeze_end",
+                  "ct_equipment", "t_equipment", "ct_money", "t_money")
+
+profile_set <- "primary"
+profile_df <- purrr::imap_dfr(final_fits[[profile_set]], \(ff, mp) {
+  pca_fits[[profile_set]][[mp]]$data |>
+    select(match_id, map, part, round_num, buy_combo, response, y) |>
+    mutate(cluster = factor(ff$labels$pam))
+}) |>
+  left_join(snap_main |> select(match_id, map, part, round_num, all_of(profile_vars)),
+            by = c("match_id", "map", "part", "round_num"))
+stopifnot(nrow(profile_df) == sum(purrr::map_int(final_fits[[profile_set]], \(ff) length(ff$labels$pam))))
+
+# Standardised cluster means (z-scores within map) of the raw variables
+profile_df |>
+  group_by(map) |>
+  mutate(across(all_of(profile_vars), \(v) (v - mean(v)) / sd(v))) |>
+  group_by(map, cluster) |>
+  summarise(n = n(), across(all_of(profile_vars), mean), .groups = "drop") |>
+  pivot_longer(all_of(profile_vars), names_to = "variable", values_to = "z") |>
+  mutate(variable = factor(variable, levels = rev(profile_vars))) |>
+  ggplot(aes(paste0(cluster, " (n=", n, ")"), variable, fill = z)) +
+  geom_tile() + geom_text(aes(label = sprintf("%.1f", z)), size = 3) +
+  scale_fill_gradient2() +
+  facet_wrap(~ map, scales = "free_x") +
+  labs(title = "Cluster profiles: mean z-score of raw variables", x = "Cluster", y = NULL)
+
+# Buy-type composition of each cluster
+profile_df |>
+  count(map, cluster, buy_combo) |>
+  group_by(map, cluster) |> mutate(share = n / sum(n)) |> ungroup() |>
+  ggplot(aes(cluster, buy_combo, fill = share)) +
+  geom_tile() + geom_text(aes(label = n), size = 3) +
+  scale_fill_gradient(low = "white", high = "steelblue") +
+  facet_wrap(~ map) +
+  labs(title = "Buy-type combination (CT_T) within each cluster", x = "Cluster", y = NULL)
+```
+
+The profiles give each cluster a reading (CT win rates from the next table):
+
+* **Dust2.** Cluster 1 (171 rounds): both sides alive, Ts better funded than CTs (CT win rate 0.43). Cluster 2 (129): CTs have already lost players and HP and are under-equipped (0.16). Cluster 3 (98): T eco, with some Ts already dead (0.86). Cluster 4 (151): CT full buy with money in reserve against a T side with less money (0.60).
+* **Mirage.** Cluster 1 (82): T eco (0.88). Cluster 2 (168): both full buys, CT better equipped (0.60). Cluster 3 (133): both full buys, Ts richer (0.46). Cluster 4 (55): CT eco or force buy (0.09). Cluster 5 (96): early fights with several players dead on both sides (0.60).
+
+## Medoid rounds (one real example round per cluster)
+
+```{r}
+#| label: medoids
+purrr::imap_dfr(final_fits[[profile_set]], \(ff, mp) {
+  pca_fits[[profile_set]][[mp]]$data[ff$pam$id.med, ] |>
+    transmute(map, cluster = seq_along(ff$pam$id.med), match_id, round_num,
+              buy_combo, ct_alive, t_alive, response)
+}) |> kable(caption = "Medoid round of each cluster — inspect these demos in the spatial stage")
+```
+
+## CT win rate by cluster, with match-level uncertainty
+
+Rounds in the same match are not independent, so the exact binomial CI is too narrow; the match-bootstrap CI resamples whole matches instead. The chi-square p-value is approximate for the same reason. The win rates span 0.16–0.86 on Dust2 and 0.09–0.88 on Mirage around base rates of 0.49 and 0.55, and the bootstrap intervals of the extreme clusters exclude the base rate by a wide margin. This is a description of the clusters, not an out-of-sample result; the benchmark below tests cluster membership as a predictor.
+
+```{r}
+#| label: win-rates
+cluster_win_rates <- function(df, B = 2000, seed = 2026) {
+  set.seed(seed)
+  df$cluster <- droplevels(df$cluster)  # clusters of the other map are unused levels here
+  est <- df |>
+    group_by(cluster) |>
+    summarise(rounds = n(), ct_wins = sum(y), ct_win_rate = mean(y), .groups = "drop") |>
+    mutate(exact_lo = purrr::map2_dbl(ct_wins, rounds, \(x, n) binom.test(x, n)$conf.int[1]),
+           exact_hi = purrr::map2_dbl(ct_wins, rounds, \(x, n) binom.test(x, n)$conf.int[2]))
+  idx_by_match <- split(seq_len(nrow(df)), df$match_id)
+  boot <- replicate(B, {
+    idx <- unlist(idx_by_match[sample(names(idx_by_match), replace = TRUE)], use.names = FALSE)
+    tapply(df$y[idx], factor(df$cluster[idx], levels = levels(df$cluster)), mean)
+  })
+  est |> mutate(boot_lo = apply(boot, 1, quantile, 0.025, na.rm = TRUE),
+                boot_hi = apply(boot, 1, quantile, 0.975, na.rm = TRUE))
+}
+
+win_tbl <- profile_df |>
+  group_by(map) |>
+  group_modify(\(df, key) cluster_win_rates(df, seed = seed)) |>
+  ungroup()
+
+chisq_tbl <- profile_df |>
+  group_by(map) |>
+  summarise(chisq_p_approx = suppressWarnings(chisq.test(table(droplevels(cluster), y))$p.value),
+            base_ct_win_rate = mean(y), .groups = "drop")
+
+kable(left_join(win_tbl, chisq_tbl, by = "map"), digits = 3)
+
+ggplot(win_tbl, aes(cluster, ct_win_rate)) +
+  geom_hline(data = chisq_tbl, aes(yintercept = base_ct_win_rate), linetype = 2) +
+  geom_pointrange(aes(ymin = boot_lo, ymax = boot_hi)) +
+  geom_text(aes(label = paste0("n=", rounds)), nudge_x = 0.3, size = 3) +
+  facet_wrap(~ map, scales = "free_x") +
+  labs(title = "CT win rate by cluster (match-bootstrap 95% CI; dashed = map base rate)",
+       y = "CT win rate")
+```
+
+## Clusters in PC space
+
+```{r}
+#| label: pc-plot
+#| fig-height: 8
+purrr::imap_dfr(final_fits[[profile_set]], \(ff, mp) {
+  fit <- pca_fits[[profile_set]][[mp]]
+  tibble(map = mp, PC1 = fit$scores[, 1], PC2 = fit$scores[, 2],
+         cluster = paste("cluster", ff$labels$pam), buy_combo = fit$data$buy_combo,
+         medoid = seq_len(nrow(fit$scores)) %in% ff$pam$id.med)
+}) |>
+  pivot_longer(c(cluster, buy_combo), names_to = "colour_by", values_to = "group") |>
+  ggplot(aes(PC1, PC2, colour = group)) +
+  geom_point(alpha = 0.6, size = 1.4) +
+  geom_point(data = \(d) filter(d, medoid, colour_by == "cluster"),
+             shape = 4, size = 4, stroke = 1.5, colour = "black") +
+  facet_grid(colour_by ~ map) +
+  labs(title = "Primary set: PAM clusters (top) vs. buy-type combination (bottom); x = medoids",
+       colour = NULL)
+```
+
+# Mixed-type clustering: numeric state + categorical context (clustering lab)
+
+The clustering lab's self-study task is to cluster numeric variables only, categorical variables only, and both together, then compare. Here:
+
+* **categorical:** `ct_buy_type`, `t_buy_type`, `ct_won_previous_round` (missing for the first round of a half → `"none"`);
+* **numeric:** the primary set (standardised);
+* **methods:** k-modes (categorical only), k-prototypes with automatic λ (mixed), and PAM on the Gower dissimilarity (mixed).
+
+Silhouettes for all three use the same Gower dissimilarity, so they are comparable. The categorical variables are the known buy-type context, so the comparison shows how much the numeric state changes the grouping relative to the categories alone.
+
+```{r}
+#| label: mixed-type
+#| fig-height: 4
+mixed_k <- 2:6
+mixed_tbl <- list(); mixed_fits <- list()
+for (mp in maps) {
+  df <- pca_fits$primary[[mp]]$data
+  cat_df <- df |>
+    transmute(ct_buy_type = factor(ct_buy_type), t_buy_type = factor(t_buy_type),
+              prev_round = factor(ifelse(is.na(ct_won_previous_round), "none",
+                                         ifelse(ct_won_previous_round, "CT_won", "T_won")))) |>
+    as.data.frame()   # klaR::kmodes and clustMixType::kproto index columns like base data frames
+  num_df <- as.data.frame(scale(pca_fits$primary[[mp]]$x))
+  mix_df <- data.frame(num_df, cat_df)
+  gower <- cluster::daisy(mix_df, metric = "gower")
+
+  for (k in mixed_k) {
+    set.seed(seed)
+    km <- klaR::kmodes(cat_df, modes = k, iter.max = 20)$cluster
+    kp <- suppressMessages(clustMixType::kproto(mix_df, k = k, nstart = 5, verbose = FALSE))$cluster
+    pg <- cluster::pam(gower, k = k, diss = TRUE, cluster.only = TRUE)
+    num_pam <- run_clustering(pca_fits$primary[[mp]]$scores, k, "pam")
+    for (nm in c("kmodes_categorical", "kproto_mixed", "pam_gower_mixed", "pam_numeric")) {
+      lab <- switch(nm, kmodes_categorical = km, kproto_mixed = kp,
+                    pam_gower_mixed = pg, pam_numeric = num_pam)
+      mixed_fits[[paste(mp, nm, k)]] <- lab
+      mixed_tbl[[length(mixed_tbl) + 1]] <- tibble(
+        map = mp, method = nm, k = k,
+        n_clusters = length(unique(lab)),
+        silhouette_gower = if (length(unique(lab)) > 1) mean(cluster::silhouette(lab, gower)[, 3]) else NA_real_,
+        ari_vs_buy_combo = mclust::adjustedRandIndex(lab, df$buy_combo),
+        ari_vs_numeric_pam = mclust::adjustedRandIndex(lab, num_pam),
+        ct_win_rate_range = diff(range(tapply(df$y, lab, mean))))
+    }
+  }
+}
+mixed_tbl <- bind_rows(mixed_tbl)
+
+mixed_tbl |>
+  ggplot(aes(k, silhouette_gower, colour = method)) + geom_line() + geom_point() +
+  facet_wrap(~ map) + labs(title = "Gower silhouette by method and k", y = "Average silhouette (Gower)")
+
+mixed_tbl |>
+  group_by(map, method) |>
+  slice_max(silhouette_gower, n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  kable(digits = 3, caption = "Best k per method (by Gower silhouette)")
+```
+
+On Dust2, k-modes on the categories alone recovers the buy-type combination (six clusters, ARI 0.59) and spans the widest range of win rates (0.79), while both mixed methods settle on two clusters that follow the numeric state (ARI 0.72–0.86 with the numeric PAM). On Mirage all three categorical and mixed methods choose two clusters that agree neither with buy types nor with the numeric partition (ARI ≤ 0.12), and they separate win rates far less than the five numeric clusters (range 0.29–0.32 against 0.79). Adding the categorical context therefore does not produce a sharper grouping than the numeric state alone. The win-rate range is descriptive only.
+
+# Density-based view: DBSCAN and OPTICS (L3)
+
+Density methods do not force every round into a cluster, so here they work mainly as an **outlier detector**: rounds labelled noise are unusual states. `minPts = 2 × dimensions` follows the common default, and `eps` is the 90th percentile of the k-NN distances (dashed line in the k-NN distance plot). OPTICS `extractXi` extracts clusters at varying density instead of one fixed `eps`.
+
+DBSCAN puts almost every round into a single dense cluster (529 of 549 on Dust2, 515 of 534 on Mirage) and marks 14–20 rounds as noise, often eco or force-buy rounds with unusual equipment combinations. OPTICS finds the same large core plus small, homogeneous groups at the edges, for example 19 Mirage rounds with a CT win rate of 0.05 and 17 with 1.00. This confirms the picture from Hopkins and the silhouettes: one dense body of "normal" full-buy rounds with economic edge cases around it.
+
+```{r}
+#| label: dbscan
+#| fig-height: 4
+dbscan_set <- "primary"
+db_results <- purrr::imap(pca_fits[[dbscan_set]], \(fit, mp) {
+  x <- fit$scores
+  min_pts <- 2 * ncol(x)
+  knn_d <- dbscan::kNNdist(x, k = min_pts - 1)
+  eps <- unname(quantile(knn_d, 0.90))
+  db <- dbscan::dbscan(x, eps = eps, minPts = min_pts)
+  opt <- dbscan::optics(x, minPts = min_pts)
+  xi <- dbscan::extractXi(opt, xi = 0.05)
+  # dbscan returns vectors with extra class attributes that bind_rows()/vctrs cannot
+  # combine; keep plain numeric/integer copies for all tables and plots.
+  list(knn_d = as.numeric(unclass(knn_d)), eps = eps, db = db, opt = opt, min_pts = min_pts,
+       db_cluster = as.integer(unclass(db$cluster)),
+       xi_cluster = as.integer(unclass(xi$cluster)),
+       reach_ordered = as.numeric(unclass(opt$reachdist))[as.integer(unclass(opt$order))])
+})
+
+purrr::imap_dfr(db_results, \(r, mp) tibble(map = mp, i = seq_along(r$knn_d),
+                                           knn_dist = sort(r$knn_d), eps = r$eps)) |>
+  ggplot(aes(i, knn_dist)) + geom_line() +
+  geom_hline(aes(yintercept = eps), linetype = 2) +
+  facet_wrap(~ map, scales = "free") +
+  labs(title = "Sorted k-NN distances (dashed = eps used)", x = "Rounds (sorted)")
+
+purrr::imap_dfr(db_results, \(r, mp) {
+  tibble(map = mp, position = seq_along(r$reach_ordered), reachability = r$reach_ordered)
+}) |>
+  filter(is.finite(reachability)) |>
+  ggplot(aes(position, reachability)) + geom_col(width = 1) +
+  facet_wrap(~ map, scales = "free_x") +
+  labs(title = "OPTICS reachability plot (valleys = dense groups)")
+
+# OPTICS clusters at varying density (extractXi, clustering lab), instead of one fixed eps.
+xi_tbl <- purrr::imap_dfr(db_results, \(r, mp) {
+  pca_fits[[dbscan_set]][[mp]]$data |>
+    mutate(xi_cluster = r$xi_cluster) |>
+    group_by(map, xi_cluster) |>
+    summarise(rounds = n(), ct_win_rate = mean(y), .groups = "drop")
+})
+kable(xi_tbl, digits = 2, caption = "OPTICS extractXi (xi = 0.05) clusters; 0 = noise")
+
+for (mp in maps) {
+  dbscan::hullplot(pca_fits[[dbscan_set]][[mp]]$scores[, 1:2], db_results[[mp]]$db,
+                   main = paste(mp, "— DBSCAN on PC1/PC2 (hull plot)"))
+}
+
+purrr::imap_dfr(db_results, \(r, mp) {
+  pca_fits[[dbscan_set]][[mp]]$data |>
+    mutate(dbscan_cluster = r$db_cluster) |>
+    group_by(map, dbscan_cluster) |>
+    summarise(rounds = n(), ct_win_rate = mean(y),
+              top_buy_combos = paste(names(sort(table(buy_combo), decreasing = TRUE))[1:min(3, n_distinct(buy_combo))],
+                                     collapse = ", "),
+              .groups = "drop")
+}) |> kable(digits = 2, caption = "DBSCAN result (cluster 0 = noise)")
+```
+
+# Supervised alternative: PLS-DA (NIPALS, Lecture 4)
+
+PCA picks directions of maximal **predictor variance** and ignores the response. PLS picks directions of maximal **covariance with the response** (L4, NIPALS). Lecture 4 notes that if the response-related signal lies in lower-variance directions, PCR can miss it, and PLS is built to find it. With the binary `ct_win` coded 0/1, this is **PLS-DA** (PLS discriminant analysis).
+
+Three rules govern its use here:
+
+1. **PLS complements PCA; it does not replace it for clustering.** PLS components are built from the outcome. Clustering on PLS scores and then reporting that clusters differ in CT win rate is circular: the clusters were shaped to differ. That is the semi-supervised setting the project notes warned about. PCA stays the basis for the unsupervised part.
+2. **Every PLS evaluation is out-of-match.** The performance comparison is in the caret benchmark below: `caret::train(method = "pls")` refits scaling and NIPALS inside every match-grouped training fold, and tunes the number of components (the L4 tuning parameter) on log-loss.
+3. **Probabilities.** caret's PLS-DA turns the linear PLS outputs into class probabilities with a softmax, so log-loss and Brier are defined.
+
+`pls::plsr(..., method = "oscorespls")` is the orthogonal-scores (NIPALS) algorithm from the slides; caret's `"pls"` method uses the same algorithm. Predictors are centred and scaled first, as L4 requires for PLS. The full-data fits in this section are for **interpretation only**.
+
+```{r}
+#| label: pls-setup
+pls_ncomp_max <- 6
+pls_sets <- c("primary", "fine", "advantage")
+
+fit_pls <- function(Z, y, ncomp) {
+  pls::plsr(y ~ X, data = data.frame(y = y, X = I(Z)), ncomp = ncomp,
+            method = "oscorespls", scale = FALSE, center = TRUE)
+}
+
+# Variable importance in projection; VIP > 1 is the usual "important" threshold.
+pls_vip <- function(fit, ncomp) {
+  W <- unclass(fit$loading.weights)[, seq_len(ncomp), drop = FALSE]
+  Tm <- unclass(fit$scores)[, seq_len(ncomp), drop = FALSE]
+  q <- as.numeric(unclass(fit$Yloadings)[1, seq_len(ncomp)])
+  ss <- q^2 * colSums(Tm^2)
+  Wn <- sweep(W, 2, sqrt(colSums(W^2)), "/")
+  sqrt(nrow(W) * as.numeric(Wn^2 %*% ss) / sum(ss))
+}
+
+pls_full <- purrr::map(stats::setNames(maps, maps), \(mp) {
+  df <- filter(snap_model, map == mp)
+  X <- make_matrix(df, feature_sets$primary)
+  Z <- scale(X)
+  fit <- fit_pls(Z, df$y, min(pls_ncomp_max, ncol(Z)))
+  list(fit = fit, Z = Z, y = df$y, vars = colnames(Z))
+})
+```
+
+## Where is the outcome signal? PCA components vs. PLS components
+
+For each component, the table gives the share of predictor variance it explains and its correlation with CT win (in-sample, descriptive; the CV below is the test). On Dust2 the first principal component already carries the outcome signal (r = 0.51). On Mirage it does not: PC1 explains the most variance but correlates only 0.15 with a CT win, and the signal is in PC2 (−0.46). The first PLS component captures it directly on both maps (0.51–0.52) while still explaining 30–34 % of the predictor variance.
+
+```{r}
+#| label: pls-vs-pca-components
+purrr::imap_dfr(pls_full, \(pf, mp) {
+  pca <- pca_fits$primary[[mp]]$pca
+  A <- min(pls_ncomp_max, ncol(pf$Z))
+  ve_pca <- pca$sdev^2 / sum(pca$sdev^2)
+  tibble(map = mp, component = seq_len(A),
+         pca_var_explained = ve_pca[seq_len(A)],
+         pca_cor_with_ct_win = as.numeric(cor(pca$x[, seq_len(A)], pf$y)),
+         pls_var_explained = as.numeric(pls::explvar(pf$fit)[seq_len(A)]) / 100,
+         pls_cor_with_ct_win = as.numeric(cor(unclass(pf$fit$scores)[, seq_len(A)], pf$y)))
+}) |> kable(digits = 3)
+```
+
+## What the first PLS components are made of
+
+Signs are flipped so that every component is positively correlated with a CT win. A high score means "good for CT".
+
+```{r}
+#| label: pls-weights
+#| fig-height: 7
+pls_weights <- purrr::imap_dfr(pls_full, \(pf, mp) {
+  A <- min(3, ncol(pf$Z))
+  W <- unclass(pf$fit$loading.weights)[, seq_len(A), drop = FALSE]
+  rownames(W) <- pf$vars
+  s <- sign(cor(unclass(pf$fit$scores)[, seq_len(A), drop = FALSE], pf$y))
+  W <- sweep(W, 2, as.numeric(s), `*`)
+  as.data.frame(W) |>
+    setNames(paste0("PLS", seq_len(A))) |>
+    rownames_to_column("variable") |>
+    pivot_longer(-variable, names_to = "component", values_to = "weight") |>
+    mutate(map = mp)
+})
+
+pls_weights |>
+  mutate(variable = factor(variable, levels = rev(feature_sets$primary))) |>
+  ggplot(aes(component, variable, fill = weight)) +
+  geom_tile() + geom_text(aes(label = sprintf("%.2f", weight)), size = 2.6) +
+  scale_fill_gradient2() + facet_wrap(~ map) +
+  labs(title = "PLS loading weights (sign: positive = favours CT)", x = NULL, y = NULL)
+
+purrr::imap_dfr(pls_full, \(pf, mp) {
+  tibble(map = mp, variable = pf$vars, vip = pls_vip(pf$fit, 2))
+}) |>
+  ggplot(aes(vip, reorder(variable, vip))) +
+  geom_col() + geom_vline(xintercept = 1, linetype = 2) +
+  facet_wrap(~ map) +
+  labs(title = "VIP scores, 2-component PLS (dashed line = 1)", x = "VIP", y = NULL)
+```
+
+## Score plots: unsupervised vs. supervised view
+
+The PLS plot separates wins and losses better than the PCA plot by construction, because PLS used the outcome. The plot shows what PLS optimises; the out-of-match benchmark below is the evidence for whether that helps prediction.
+
+```{r}
+#| label: pls-score-plot
+#| fig-height: 7
+purrr::imap_dfr(pls_full, \(pf, mp) {
+  pca <- pca_fits$primary[[mp]]$pca
+  Ts <- unclass(pf$fit$scores)
+  bind_rows(
+    tibble(view = "PCA (unsupervised)", c1 = pca$x[, 1], c2 = pca$x[, 2]),
+    tibble(view = "PLS-DA (supervised, in-sample)", c1 = Ts[, 1], c2 = Ts[, 2])
+  ) |> mutate(map = mp, outcome = rep(ifelse(pf$y == 1, "CT win", "T win"), 2))
+}) |>
+  ggplot(aes(c1, c2, colour = outcome)) +
+  geom_point(alpha = 0.5, size = 1.2) +
+  facet_grid(map ~ view, scales = "free") +
+  labs(x = "Component 1", y = "Component 2", colour = NULL)
+```
+
+# Supervised benchmark with caret (match-grouped CV)
+
+The benchmark follows the Lab 3 workflow: `caret::train()` with preprocessing inside the resampling loop, tuning grids, `resamples()` for comparison and `varImp()` for interpretation, adapted to this project in three ways:
+
+* **Folds are whole matches.** `grouped_index()` builds balanced match-grouped folds, repeated `cv_repeats` times, and passes them to caret as `trainControl(index = ...)`. Every model in a map uses the **same** folds, so `resamples()` and `diff()` compare them on paired resamples.
+* **Classification metrics.** ROC AUC, sensitivity/specificity, log-loss and Brier score (`cs2_summary()`). Tuning parameters are selected on **log-loss**, a proper scoring rule.
+* **Two custom caret models** make the unsupervised pipeline comparable with the supervised ones:
+  * `pca_glm`: PCA inside each fold + logistic regression, tuned over the number of components (PCR from L4).
+  * `kmeans_rate`: PCA (parallel analysis) + k-means inside each fold; a test round gets the smoothed CT win rate of its nearest training cluster. It is tuned over k, so it answers "how many clusters predict best" out-of-match.
+
+| model | caret method | tuned over |
+|---|---|---|
+| `glm` | `"glm"` | – |
+| `glmnet` | `"glmnet"` | α ∈ {0, 0.5, 1}, λ |
+| `pls` | `"pls"` (PLS-DA, NIPALS) | ncomp |
+| `pca_glm` | custom | ncomp |
+| `kmeans_rate` | custom | k |
+| `rf` | `"rf"` | mtry |
+| `gbm` | `"gbm"` | trees, depth, shrinkage |
+
+The full model set runs on `primary` and `fine`; the other sets get the linear and latent-variable models.
+
+```{r}
+#| label: benchmark
+bench_sets   <- c("primary", "fine", "advantage", "economy", "condition")
+full_models  <- c("glm", "glmnet", "pls", "pca_glm", "kmeans_rate",
+                  if (run_nonlinear) c("rf", "gbm"))
+light_models <- c("glm", "pls", "pca_glm", "kmeans_rate")
+
+# One set of folds per map, shared by every feature set and model.
+cv_index <- purrr::map(stats::setNames(maps, maps), \(mp) {
+  grouped_index(filter(snap_model, map == mp)$match_id,
+                k = cv_folds, repeats = cv_repeats, seed = seed)
+})
+
+bench <- purrr::map(stats::setNames(bench_sets, bench_sets), \(set) {
+  purrr::map(stats::setNames(maps, maps), \(mp) {
+    df <- filter(snap_model, map == mp)
+    fit_benchmarks(make_matrix(df, feature_sets[[set]]), df$outcome, cv_index[[mp]],
+                   models = if (set %in% c("primary", "fine")) full_models else light_models,
+                   seed = seed)
+  })
+})
+
+bench_long <- purrr::imap_dfr(bench, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(fits, mp) mutate(resample_long(fits), set = set, map = mp))
+})
+
+bench_summary <- bench_long |>
+  filter(metric %in% c("ROC", "logLoss", "Brier")) |>
+  group_by(map, set, model, metric) |>
+  summarise(mean = mean(value), sd = sd(value), .groups = "drop") |>
+  pivot_wider(names_from = metric, values_from = c(mean, sd))
+
+bench_summary |>
+  arrange(map, set, mean_logLoss) |>
+  select(map, set, model, mean_ROC, sd_ROC, mean_logLoss, mean_Brier) |>
+  kable(digits = 3, caption = "Out-of-match performance (mean, sd over match-grouped resamples)")
+```
+
+```{r}
+#| label: benchmark-plot
+#| fig-height: 9
+bench_long |>
+  filter(metric %in% c("ROC", "logLoss")) |>
+  ggplot(aes(reorder(model, value), value)) +
+  geom_boxplot(outlier.size = 0.5) +
+  coord_flip() +
+  facet_grid(set ~ map + metric, scales = "free_x") +
+  labs(title = "Resampled ROC AUC and log-loss by model (caret::resamples)", x = NULL, y = NULL)
+```
+
+On both maps the best models reach an out-of-match AUC of about 0.81 and a log-loss of about 0.52: the elastic net (0.813 Dust2, 0.809 Mirage) and PCA + logistic regression (0.812, 0.810) on the primary set. Plain logistic regression is within 0.01. Random forest and GBM do not improve on the linear models (0.78–0.81), so the relationship between this state and the outcome is close to additive on the logit scale. PLS-DA ranks rounds as well as the linear models (AUC 0.81) but its softmax probabilities are poorly calibrated (log-loss 0.58). The cluster-rate model is the weakest (0.74–0.77): replacing the state by its cluster costs 0.04–0.07 AUC. The economy block alone reaches 0.74–0.75 and the condition block alone 0.80–0.81, so most of the predictive information at 30 s is in the in-round condition, with economy adding about one point of AUC.
+
+## Tuning curves: PLS vs. PCA components, and the number of clusters
+
+These curves give the L4 comparison of principal-component regression with PLS, and the out-of-match answer to "how many clusters".
+
+```{r}
+#| label: tuning-curves
+#| fig-height: 7
+tune_tbl <- purrr::imap_dfr(bench, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(fits, mp) {
+    purrr::imap_dfr(fits[intersect(names(fits), c("pls", "pca_glm", "kmeans_rate"))],
+                    \(f, m) mutate(tuning_curve(f), model = m, set = set, map = mp))
+  })
+})
+
+tune_tbl |>
+  filter(model %in% c("pls", "pca_glm"), set %in% c("primary", "fine", "advantage")) |>
+  ggplot(aes(value, ROC, colour = model)) +
+  geom_line() + geom_point() +
+  facet_grid(set ~ map) +
+  scale_x_continuous(breaks = 1:8) +
+  labs(title = "PLS-DA vs. PCA + logistic: out-of-match AUC by number of components",
+       x = "Number of components", y = "ROC AUC")
+
+tune_tbl |>
+  filter(model == "kmeans_rate") |>
+  ggplot(aes(value, ROC, colour = set)) +
+  geom_line() + geom_point() +
+  facet_wrap(~ map) +
+  labs(title = "Clusters as a predictor: out-of-match AUC by k",
+       x = "k (clusters)", y = "ROC AUC")
+
+purrr::imap_dfr(bench, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(fits, mp) {
+    purrr::imap_dfr(fits, \(f, m) tibble(set = set, map = mp, model = m,
+      best_tune = paste(names(f$bestTune),
+                        vapply(f$bestTune, \(v) format(v, digits = 3), character(1)),
+                        sep = "=", collapse = ", ")))
+  })
+}) |>
+  filter(best_tune != "parameter=none") |>
+  kable(caption = "Selected tuning parameters (by log-loss)")
+```
+
+## Paired comparison on the primary set
+
+`diff()` on `resamples()` gives paired differences between models over the same folds (`paired_diff_table()` in `cs2_helpers.R` returns them as a table). With repeated CV the resamples overlap, so the p-values are optimistic; the size of the difference is the more useful number.
+
+```{r}
+#| label: paired-diff
+purrr::map_dfr(maps, \(mp) paired_diff_table(bench$primary[[mp]], metric = "ROC") |>
+                 mutate(map = mp, .before = 1)) |>
+  arrange(map, desc(abs(mean_difference))) |>
+  kable(digits = 4, caption = "Paired ROC AUC differences on the primary set (model_a minus model_b; Bonferroni-adjusted p)")
+```
+
+The differences among the linear models (glm, elastic net, PCA + logistic, PLS) are below 0.008 AUC. The cluster-rate model is 0.04–0.07 below the linear models (adjusted p < 0.001) and 0.01–0.05 below the tree models; random forest is about 0.03 below the elastic net.
+
+## Which variables matter (varImp)
+
+All three model families rank the current equipment value of both sides first, followed by armour and, for the elastic net on Mirage, the number of players alive. Freeze-end equipment matters for the tree models, which use it to recognise the economic regime; money (what can be bought next round) matters least.
+
+```{r}
+#| label: varimp
+#| fig-height: 8
+# caret's varImp() for gbm/rf calls those packages' functions unqualified, so they must be
+# attached here (the models were trained on parallel workers, where they were loaded).
+if (run_nonlinear) suppressPackageStartupMessages({ library(gbm); library(randomForest) })
+imp_models <- intersect(c("glmnet", "rf", "gbm"), full_models)
+purrr::map_dfr(maps, \(mp) {
+  purrr::map_dfr(imp_models, \(m) {
+    vi <- caret::varImp(bench$primary[[mp]][[m]])$importance
+    tibble(map = mp, model = m, variable = rownames(vi), importance = vi[[1]])
+  })
+}) |>
+  group_by(map, model) |>
+  slice_max(importance, n = 12, with_ties = FALSE) |>
+  ungroup() |>
+  ggplot(aes(importance, reorder(paste(variable, model, map, sep = "___"), importance))) +
+  geom_col() +
+  scale_y_discrete(labels = \(l) sub("___.*$", "", l)) +
+  facet_wrap(map ~ model, scales = "free_y", ncol = length(imp_models)) +
+  labs(title = "caret::varImp on the primary set (scaled 0–100)", x = "Importance", y = NULL)
+```
+
+# Aggregate vs. fine-grained features: summary
+
+The primary set summarises equipment as a value; the fine set replaces it with weapon and utility counts. Three measures compare them:
+
+1. **Same geometry?** RV coefficient between the retained PC score matrices (1 = identical configuration of rounds).
+2. **Same groups?** ARI between the PAM partitions.
+3. **More outcome information?** Out-of-match AUC from the caret benchmark (same folds for both sets, so the comparison is paired).
+
+```{r}
+#| label: primary-vs-fine
+purrr::map_dfr(maps, \(mp) {
+  p <- pca_fits$primary[[mp]]; f <- pca_fits$fine[[mp]]
+  stopifnot(identical(p$data$match_id, f$data$match_id),
+            identical(p$data$round_num, f$data$round_num))
+  get_auc <- \(s, m) bench_summary |>
+    filter(map == mp, set == s, model == m) |> pull(mean_ROC)
+  tibble(map = mp,
+         m_primary = p$m, m_fine = f$m,
+         rv_pc_scores = rv_coef(p$scores, f$scores),
+         ari_pam_partitions = mclust::adjustedRandIndex(final_fits$primary[[mp]]$labels$pam,
+                                                        final_fits$fine[[mp]]$labels$pam),
+         auc_glm_primary = get_auc("primary", "glm"),
+         auc_glm_fine = get_auc("fine", "glm"),
+         auc_pls_primary = get_auc("primary", "pls"),
+         auc_pls_fine = get_auc("fine", "pls"),
+         auc_glmnet_primary = get_auc("primary", "glmnet"),
+         auc_glmnet_fine = get_auc("fine", "glmnet"))
+}) |> kable(digits = 3)
+```
+
+The two feature sets give almost the same configuration of rounds (RV 0.94 on both maps) and the same out-of-match AUC (differences of 0.001–0.017, mostly in favour of the primary set). Their partitions agree only moderately (ARI 0.41 Dust2, 0.56 Mirage), because small shifts in a weak cluster structure move borderline rounds. The equipment totals therefore carry the outcome-relevant information of the detailed inventory.
+
+# Limitations and connection to Part 3
+
+* **Sample size.** 30 matches per map, about 550 rounds. Differences in AUC below about 0.01 are within resampling noise, and all inference resamples whole matches.
+* **One snapshot time.** Everything here is measured at 30 s. Part 3 repeats the prediction at later times, where the state is further developed and bomb plants become common.
+* **No positions.** This part uses only counts and equipment. Part 3 adds where the players are, using the same snapshot definition, the same keys (`match_id`, `map`, `part`, `round_num`, `tick`) and the same match-grouped evaluation, so its results compare directly with the benchmark above.
+* **Bomb plant times.** In 34 T-win rounds `plant_tick` is later than `end_tick` (a plant after the round was already won by elimination). Part 3 therefore takes the bomb state from the round-state snapshots, not from `rounds.parquet`.

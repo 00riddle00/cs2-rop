@@ -1,0 +1,1283 @@
+---
+title: "CS2 Round Outcome Prediction — Part 3 (Mirage)"
+subtitle: "Player positions on nav-mesh polygons: setups, map control and their predictive value"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: show
+    code-overflow: wrap        # long code lines wrap instead of being cut off when printed
+    embed-resources: true
+    include-in-header:
+      text: |
+        <style>
+        table { font-size: 0.8em; }
+        @media print {
+          pre, code { white-space: pre-wrap !important; word-break: break-word; }
+          .table-responsive, .cell-output-display, .cell-output { overflow: visible !important; }
+          table { font-size: 0.7em; }
+        }
+        </style>
+execute:
+  warning: false
+  message: false
+params:
+  map_name: "de_mirage"   # Dust2 has its own notebook: cs2_spatial_callouts_dust2.qmd
+---
+
+# Summary
+
+This part adds **where the players are** to the round state of Part 2, for Mirage. Player positions from the demos are placed on the map's navigation mesh: each nav area is a walkable polygon, areas are labelled with the map's callouts, and callouts are grouped into tactical regions. From these polygons the notebook builds occupancy and death maps, walking distances over the nav graph, clusters of T setups, data-driven position slots, and awpy map-control estimates, and tests whether any of them improve out-of-match prediction of the round winner beyond the Part 2 numeric state. Dust2 has the same analysis in `cs2_spatial_callouts_dust2.qmd`; the two notebooks differ only in the map.
+
+**Main findings for Mirage.**
+
+* **Positions are located reliably.** 99.9 % of alive-player positions are assigned to a nav polygon (77 % strictly inside, 22 % snapped from just outside), and the polygon's callout matches the callout reported by the demo for 91 % of them.
+* **T setups at 30 s fall into three groups**: a B-side setup on the B approach (124 rounds, CT win rate 0.67), an A take (111 rounds, 0.57) and a mid-heavy default (298 rounds, 0.50). The B-side setup and the default have non-overlapping match-bootstrap intervals.
+* **At 30 s positions add no predictive value.** Spatial features alone reach AUC 0.69, but adding them to the Part 2 numeric state lowers the elastic net from 0.809 to 0.798, and the lasso keeps none of them.
+* **Later in the round a few position features help.** At 75 s the elastic net with the compact or target-site set is the best model of the study (AUC 0.896, log-loss 0.413–0.415 against 0.426 for numeric + bomb), and random forest improves with the compact set at every time (+0.008 to +0.014 AUC). The large feature sets, the position slots and k-nearest neighbours do not help.
+* **The bomb is decisive, but mostly already priced in.** With the bomb planted, CTs win only 18–25 % of rounds at 60–75 s (against 56–57 % without a plant), yet the bomb features barely change the models, because plants follow won fights that the alive and equipment counts already show.
+* **The probabilities are well calibrated** at every time (Brier 0.18 at 30 s to 0.13 at 75 s; calibration error 0.03–0.06).
+
+**How the data are built.** Two Python steps (awpy 3.1) prepare the geometry and run automatically from the load chunk when their outputs are missing or out of date; their logs are written to `data/analysis/`. `cs2_nav_callouts.py` reads the nav mesh, assigns every player snapshot to a nav area (point-in-polygon with height resolution, snapping points just off the mesh), labels areas with callouts from the demos' `m_szLastPlaceName`, and computes walking distances to both bomb sites. `cs2_map_control.py` runs awpy's map-control models at the snapshot of every prediction time. Callouts are grouped into regions by `data/analysis/nav/de_mirage/place_regions.csv`. The equivalent commands, run from the project folder, are:
+
+```bash
+uv run --with scipy --with scikit-learn python scripts/cs2_nav_callouts.py --map de_mirage --snapshots "data/processed/**/snapshots.parquet" --demo-dir demos --out data/analysis/nav --zones 25
+uv run python scripts/cs2_map_control.py --map de_mirage --times 30 35 40 45 50 55 60 65 70 75 80 85 90
+```
+
+# Setup
+
+```{r}
+#| label: setup
+source("cs2_helpers.R")   # shared with Part 2: snapshot builder, caret models, folds, PAM stability
+
+need(c("arrow", "mclust", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble",
+       "cluster", "dbscan", "caret", "glmnet", "pls", "foreach", "doParallel",
+       "randomForest", "gbm", "factoextra"))
+library(mclust)   # attached before purrr so that purrr::map is not masked
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(ggplot2)
+library(knitr)
+library(tibble)
+library(caret)
+
+project_dir <- "C:/Projects/cs2-rop"
+# Map from the YAML `params` (same value when run chunk by chunk).
+map_name    <- if (exists("params") && !is.null(params$map_name)) params$map_name else "de_mirage"
+nav_dir     <- file.path(project_dir, "data/analysis/nav", map_name)
+rounds_file <- file.path(project_dir, "data/analysis/rounds.parquet")
+round_states_file <- file.path(project_dir, "data/analysis/round_states.parquet")
+# Optional: a filled-in copy of place_regions_template.csv (column 'region').
+region_file <- file.path(nav_dir, "place_regions.csv")
+
+snapshot_s    <- 30     # same prediction time as Part 2
+tick_rate     <- 64
+main_regimes  <- c("regulation")
+seed          <- 2026
+cv_folds      <- 5
+cv_repeats    <- 5
+run_nonlinear <- TRUE   # random forest + GBM (Lab 3) next to glmnet and PLS-DA
+setup_side    <- "T"    # side whose setups are clustered
+run_nav_step  <- TRUE   # run scripts/cs2_nav_callouts.py automatically if its outputs are missing
+k_grid        <- 2:8
+B_stab        <- 100
+# Prediction times for the "value of positions over time" section (s after freeze end).
+snapshot_times <- c(30, 45, 60, 75)
+time_models    <- c("glmnet", "knn", if (run_nonlinear) "rf")   # kept small: 4 times x 5 feature sets
+n_slots        <- 5     # "player-like" position slots per side (5 players per team)
+# Fine time grid: when do positions start to add value? (numeric + bomb vs + target-site features)
+run_time_grid  <- TRUE
+grid_times     <- seq(30, 90, by = 5)
+grid_models    <- c("glmnet", if (run_nonlinear) "rf")
+slot_k_grid    <- 3:8   # k values compared for the slot clustering
+run_mc_step    <- TRUE  # run scripts/cs2_map_control.py automatically if its outputs are missing
+
+n_workers <- start_parallel()
+theme_set(theme_minimal())
+```
+
+# Load data
+
+```{r}
+#| label: load
+# These files are produced by cs2_nav_callouts.py (Python + awpy). Stop early with
+# instructions if that step has not been run for this map yet.
+nav_files <- file.path(nav_dir, c("nav_area_corners.parquet", "nav_areas.parquet",
+                                  "snapshot_areas.parquet"))
+nav_cmd_args <- c("run", "--with", "scipy", "--with", "scikit-learn", "python",
+                  "scripts/cs2_nav_callouts.py", "--map", map_name,
+                  "--snapshots", shQuote("data/processed/**/snapshots.parquet"),
+                  "--demo-dir", "demos", "--out", "data/analysis/nav", "--zones", "25")
+
+# Outputs from an older version of the script are rebuilt too (version stamp).
+nav_version_needed <- "4"
+nav_version_file <- file.path(nav_dir, "nav_version.txt")
+nav_outdated <- !file.exists(nav_version_file) ||
+  !identical(trimws(readLines(nav_version_file, warn = FALSE)[1]), nav_version_needed)
+
+# Runs one of the project's Python scripts with uv (offline first, online if the cache
+# misses), writes its log to data/analysis/<log_name> and stops with the log tail on failure.
+run_uv_script <- function(cmd_args, script, log_name, what) {
+  uv <- Sys.which("uv")
+  if (!nzchar(uv)) {
+    cand <- file.path(Sys.getenv(c("USERPROFILE", "HOME")), ".local", "bin",
+                      c("uv.exe", "uv"))
+    uv <- cand[file.exists(cand)][1]
+  }
+  if (is.na(uv) || !nzchar(uv)) {
+    stop("`uv` was not found from R. Run the command below in a terminal instead ",
+         "(RStudio: Terminal tab), then render again:\n  cd ", project_dir, "\n  uv ",
+         paste(cmd_args, collapse = " "), call. = FALSE)
+  }
+  if (!file.exists(file.path(project_dir, "scripts", script))) {
+    stop("scripts/", script, " is not in ", project_dir,
+         ". Put the script back there (it is a Python step this notebook runs).", call. = FALSE)
+  }
+  log_file <- file.path(project_dir, "data", "analysis", log_name)
+  # Output goes straight to the log file while the script runs (unbuffered Python), so
+  # progress can be followed during the render, e.g. in PowerShell:
+  #   Get-Content data\analysis\<log_name> -Wait
+  message(what, " missing or outdated for ", map_name, ": running ", script,
+          " (one-off; reads every demo, several minutes). Progress: ", log_file)
+  owd <- setwd(project_dir)
+  on.exit(setwd(owd), add = TRUE)
+  old_env <- Sys.getenv("PYTHONUNBUFFERED", unset = NA)
+  Sys.setenv(PYTHONUNBUFFERED = "1")
+  on.exit(if (is.na(old_env)) Sys.unsetenv("PYTHONUNBUFFERED") else Sys.setenv(PYTHONUNBUFFERED = old_env),
+          add = TRUE)
+  run <- function(args) {
+    st <- suppressWarnings(system2(uv, args, stdout = log_file, stderr = log_file))
+    list(status = if (identical(as.integer(st), 0L)) NULL else st,
+         log = if (file.exists(log_file)) readLines(log_file, warn = FALSE) else character())
+  }
+  # First try uv's local cache only (--offline): packages were downloaded on the first
+  # run, so this works without network. Fall back to an online run if the cache misses.
+  res <- run(c("--offline", cmd_args))
+  if (!is.null(res$status) &&
+      any(grepl("offline|not found in the cache|No solution found", res$log, ignore.case = TRUE))) {
+    message("Offline run could not resolve the packages from the cache; retrying online...")
+    res <- run(cmd_args)
+  }
+  log <- res$log
+  status <- res$status
+  if (!is.null(status)) {
+    hint <- if (identical(as.integer(status), 2L)) {
+      paste0("Exit status 2 comes from uv itself or from Python not finding the script, ",
+             "not from the script's own checks (those exit with 1). Common causes: ",
+             "scripts/", script, " missing; uv unable to fetch packages ",
+             "(no access to pypi.org and nothing cached); or .venv locked by another program ",
+             "(e.g. a VS Code Python/Jupyter kernel) - close it and render again.")
+    } else ""
+    stop(script, " failed (exit status ", status, ").\n",
+         "Last lines of its output:\n  ", paste(tail(log, 15), collapse = "\n  "), "\n",
+         "Full log: ", log_file, "\n", hint, call. = FALSE)
+  }
+  invisible(log)
+}
+
+# One-off: build the nav-mesh outputs with the project's uv environment (several minutes).
+if ((!all(file.exists(nav_files)) || nav_outdated) && run_nav_step) {
+  run_uv_script(nav_cmd_args, "cs2_nav_callouts.py", "nav_step.log", "Nav-mesh outputs")
+}
+
+if (!all(file.exists(nav_files))) {
+  stop(
+    "Nav-mesh outputs for ", map_name, " not found in:\n  ", nav_dir, "\n",
+    "Run the Python step once per map from the project folder (PowerShell or RStudio Terminal):\n",
+    "  cd ", project_dir, "\n",
+    "  uv ", paste(nav_cmd_args, collapse = " "), "\n",
+    "Missing: ", paste(basename(nav_files[!file.exists(nav_files)]), collapse = ", "),
+    call. = FALSE)
+}
+# mmap = FALSE everywhere: keeps the files unlocked so the Python steps can rewrite them.
+corners <- arrow::read_parquet(file.path(nav_dir, "nav_area_corners.parquet"), mmap = FALSE) |> as_tibble()
+areas   <- arrow::read_parquet(file.path(nav_dir, "nav_areas.parquet"), mmap = FALSE) |> as_tibble()
+sa      <- arrow::read_parquet(file.path(nav_dir, "snapshot_areas.parquet"), mmap = FALSE) |> as_tibble()
+
+# Map control (awpy.map_control) at the snapshot ticks of every time in snapshot_times,
+# from scripts/cs2_map_control.py. Optional: without it the map-control feature sets are skipped.
+mc_file        <- file.path(nav_dir, "map_control.parquet")
+mc_places_file <- file.path(nav_dir, "map_control_places.parquet")
+mc_version_file <- file.path(nav_dir, "map_control_version.txt")
+mc_times <- sort(unique(c(snapshot_times, if (run_time_grid) grid_times)))
+mc_cmd_args <- c("run", "python", "scripts/cs2_map_control.py", "--map", map_name,
+                 "--snapshots", shQuote("data/processed/**/snapshots.parquet"),
+                 "--rounds", "data/analysis/rounds.parquet", "--demo-dir", "demos",
+                 "--nav-out", "data/analysis/nav",
+                 "--times", as.character(mc_times),
+                 "--methods", "reachability", "vision")
+mc_needs_run <- function() {
+  if (!file.exists(mc_file) || !file.exists(mc_version_file)) return(TRUE)
+  if (!identical(trimws(readLines(mc_version_file, warn = FALSE)[1]), "1")) return(TRUE)
+  # mmap = FALSE: a memory-mapped file stays locked on Windows, and the Python step
+  # could then not overwrite it ("user-mapped section open", WinError 1224).
+  have <- unique(arrow::read_parquet(mc_file, col_select = "snapshot_s", mmap = FALSE)$snapshot_s)
+  invisible(gc())
+  !all(mc_times %in% have)                # rebuild if a new prediction time was added
+}
+if (run_mc_step && (mc_needs_run() || nav_outdated)) {
+  run_uv_script(mc_cmd_args, "cs2_map_control.py", "map_control_step.log", "Map-control outputs")
+}
+mc <- mc_places <- NULL
+if (file.exists(mc_file) && file.exists(mc_places_file)) {
+  mc        <- arrow::read_parquet(mc_file, mmap = FALSE) |> as_tibble()
+  mc_places <- arrow::read_parquet(mc_places_file, mmap = FALSE) |> as_tibble()
+} else {
+  message("No map-control outputs: map-control feature sets are skipped. To build them:\n  cd ",
+          project_dir, "\n  uv ", paste(mc_cmd_args, collapse = " "))
+}
+
+# Callout -> region hierarchy (L3: hierarchical granularity). Falls back to region = callout.
+if (file.exists(region_file)) {
+  regions <- read.csv(region_file, stringsAsFactors = FALSE) |>
+    as_tibble() |>
+    transmute(place, region = ifelse(is.na(region) | region == "", place, region))
+} else {
+  regions <- tibble(place = unique(areas$place), region = place)
+}
+areas <- areas |> left_join(regions, by = "place") |>
+  mutate(region = coalesce(region, place))
+unmapped <- setdiff(unique(areas$place), regions$place)
+if (file.exists(region_file) && length(unmapped)) {
+  cat("Callouts missing from place_regions.csv (each kept as its own region):",
+      paste(unmapped, collapse = ", "), "\n")
+}
+
+dist_cols <- grep("^dist_to_", names(areas), value = TRUE)
+
+# Rounds and the Part 2 numeric snapshot come from the shared loader.
+dat <- load_snapshot_data(rounds_file, round_states_file, snapshot_s = snapshot_s)
+rounds <- dat$rounds |>
+  filter(map == map_name) |>
+  mutate(live_at_snapshot = round_duration_s > snapshot_s)
+
+# Standardise side labels ("CT"/"T") whatever the parser wrote.
+side_std <- function(s) {
+  s <- tolower(as.character(s))
+  case_when(startsWith(s, "c") ~ "CT", startsWith(s, "t") ~ "T", TRUE ~ NA_character_)
+}
+
+# (match_id, round_num) is unique per map in rounds (checked in Part 2), so `part` is not needed.
+sa <- sa |>
+  mutate(side = side_std(side), alive = health > 0) |>
+  select(-any_of(c("place", "region", dist_cols))) |>             # re-attach from `areas` below
+  left_join(areas |> select(area_id, place, region, all_of(dist_cols)), by = "area_id") |>
+  # The outcome is renamed ct_win01: snapshot files already have a `y` coordinate column.
+  inner_join(rounds |> select(match_id, round_num, freeze_end_tick, round_duration_s,
+                              ct_win01 = y, regime, live_at_snapshot, ct_buy_type, t_buy_type),
+             by = c("match_id", "round_num")) |>
+  filter(tick > freeze_end_tick) |>          # freeze time removed using the real freeze end
+  mutate(seconds = (tick - freeze_end_tick) / tick_rate)
+
+kable(count(sa, side, alive), caption = "Post-freeze snapshot rows by side and alive status")
+```
+
+# Quality of the position → polygon matching
+
+* `inside`: the point lies in a polygon, with a floor within tolerance.
+* `inside_z_far`: in a polygon in XY, but mid-air (jumps, boosts).
+* `snapped`: just off the mesh, attached to the nearest area within 64 units.
+* `none`: unassigned.
+
+For alive players, the callout reported by the demo (`place_reported`) is compared with the callout of the assigned polygon. Some disagreement is expected near callout borders, because the demo keeps the *last* named place a player passed through.
+
+On Mirage 77 % of alive-player positions lie inside a polygon, 22 % are snapped from just outside (the nav mesh is inset slightly from walls) and 0.1 % stay unassigned. The polygon callout agrees with the demo's callout for 91 % of alive players. Of the 2,544 nav areas, 2,004 got their callout from observed players and 540 by propagation over the nav graph.
+
+```{r}
+#| label: qa
+sa |>
+  count(alive, assigned_by) |>
+  group_by(alive) |> mutate(share = n / sum(n)) |> ungroup() |>
+  kable(digits = 3)
+
+areas |> count(label_source) |> kable(caption = "How nav areas got their callout")
+
+if ("place_reported" %in% names(sa)) {
+  sa |>
+    filter(alive, area_id >= 0, !is.na(place_reported), place_reported != "") |>
+    summarise(agreement = mean(place == place_reported)) |>
+    kable(digits = 3, caption = "Alive players: polygon callout == demo callout")
+}
+```
+
+# Callout map from nav polygons
+
+Every nav area is drawn as a polygon and coloured by its callout. Areas whose callout was observed in the demos take that label; areas no player visited inherit the label of their neighbours on the nav graph. Polygons are drawn bottom-up by height, so upper floors sit on top of lower ones.
+
+```{r}
+#| label: callout-map
+#| fig-height: 9
+poly_df <- corners |>
+  inner_join(areas |> select(area_id, place, region, centroid_z, size), by = "area_id") |>
+  arrange(centroid_z, area_id, corner_idx) |>
+  mutate(area_id = factor(area_id, levels = unique(area_id)))
+
+place_labels <- areas |>
+  group_by(place) |>
+  summarise(x = weighted.mean(centroid_x, size), y = weighted.mean(centroid_y, size),
+            .groups = "drop")
+
+ggplot(poly_df, aes(x, y, group = area_id)) +
+  geom_polygon(aes(fill = place), colour = "white", linewidth = 0.05) +
+  geom_label(data = place_labels, aes(x, y, label = place), inherit.aes = FALSE,
+             size = 2.3, alpha = 0.7, label.size = 0) +
+  coord_fixed() + guides(fill = "none") +
+  labs(title = paste(map_name, "— nav areas coloured by callout"), x = NULL, y = NULL)
+```
+
+# Occupancy and deaths per polygon
+
+Occupancy and deaths are counted per polygon and per side, with three rules:
+
+* **Occupancy** counts *alive* players only.
+* **Deaths** are counted **once per player per round**, at the first snapshot where the player is dead. (A dead player stays at the death spot in every later snapshot; counting those rows would weight early deaths by how much of the round remains.)
+* Freeze time is removed with each round's `freeze_end_tick`.
+
+```{r}
+#| label: occupancy-deaths
+#| fig-height: 9
+alive_rows <- sa |> filter(alive, area_id >= 0, !is.na(side))
+
+deaths <- sa |>
+  filter(!alive, !is.na(side)) |>
+  group_by(match_id, round_num, name) |>
+  slice_min(tick, n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  filter(area_id >= 0)
+
+occ_area <- alive_rows |> count(side, area_id, name = "alive_snapshots")
+death_area <- deaths |> count(side, area_id, name = "deaths")
+
+area_stats <- tidyr::expand_grid(side = c("CT", "T"), area_id = areas$area_id) |>
+  left_join(occ_area, by = c("side", "area_id")) |>
+  left_join(death_area, by = c("side", "area_id")) |>
+  mutate(across(c(alive_snapshots, deaths), \(v) coalesce(v, 0L))) |>
+  left_join(areas |> select(area_id, size, place), by = "area_id") |>
+  mutate(occupancy_density = alive_snapshots / size)
+
+plot_area_stat <- function(stat, title, trans = "log10") {
+  poly_df |>
+    select(area_id, corner_idx, x, y) |>
+    mutate(area_id = as.integer(as.character(area_id))) |>
+    inner_join(area_stats, by = "area_id", relationship = "many-to-many") |>
+    mutate(area_id = factor(area_id, levels = levels(poly_df$area_id))) |>
+    ggplot(aes(x, y, group = area_id, fill = .data[[stat]])) +
+    geom_polygon(colour = NA) +
+    scale_fill_viridis_c(trans = trans, na.value = "grey90") +
+    facet_wrap(~ side) + coord_fixed() +
+    labs(title = title, x = NULL, y = NULL, fill = NULL)
+}
+plot_area_stat("occupancy_density", "Alive-player occupancy per unit area (post-freeze)")
+plot_area_stat("deaths", "Deaths (once per player-round)", trans = "sqrt")
+```
+
+## Callout risk: deaths per minute spent in the callout
+
+Raw death counts are highest where players spend the most time. Dividing deaths by the player-minutes spent alive in a callout gives a risk rate: how dangerous it is to be there.
+
+```{r}
+#| label: callout-risk
+callout_stats <- area_stats |>
+  group_by(side, place) |>
+  summarise(alive_minutes = sum(alive_snapshots) / 60,  # snapshots are 1 s apart
+            deaths = sum(deaths), .groups = "drop") |>
+  filter(alive_minutes >= 5) |>
+  mutate(deaths_per_minute = deaths / alive_minutes) |>
+  arrange(side, desc(deaths_per_minute))
+
+callout_stats |> group_by(side) |> slice_head(n = 12) |> ungroup() |>
+  kable(digits = 2, caption = "Most dangerous callouts per side (≥ 5 player-minutes observed)")
+```
+
+On Mirage the riskiest places for Ts are the entries onto A: Stairs (3.3 deaths per player-minute), Sniper's Nest (2.1), A site itself (2.0) and Connector (1.9). For CTs the most dangerous positions are the mid fights: Middle (1.2), Top of Mid (1.1) and Stairs (1.1). CTs on a bomb site die at about 0.65 per minute, a third of the T rate there.
+
+# Round-level spatial features at the snapshot
+
+The prediction time is the same as in Part 2: the latest snapshot at or before 30 s after freeze end, for regulation rounds still being played at 30 s. Each round is described by the following features, computed from the alive players' nav areas:
+
+| feature | meaning |
+|---|---|
+| `{side}_n_{region}` | alive players of that side in the region |
+| `{side}_{dist_to_X}_min / _mean` | walking distance (nav graph) to bomb site X: nearest / average alive player |
+| `{side}_n_regions` | number of distinct regions occupied (spread) |
+| `n_contested_regions` | regions with both sides present |
+| `T_lean_A` | share of alive Ts closer (by walking distance) to the first target than to the second |
+
+The feature builder is a function of the prediction time, so the same code produces the features at the later times in the [time section](#spatial-value-over-time). Rarely occupied regions are removed by the near-zero-variance filter.
+
+```{r}
+#| label: round-features
+# Remaining NAs (a side with nobody alive / no path): distances get the column max
+# (= "far away"), other columns the median.
+fill_na <- function(v, how) {
+  if (all(is.na(v))) return(coalesce(v, 0))
+  coalesce(v, if (how == "max") max(v, na.rm = TRUE) else median(v, na.rm = TRUE))
+}
+
+# Near-zero-variance filter (L2; caret::nearZeroVar as in Lab 3): rarely occupied regions are dropped.
+drop_nzv <- function(df, vars) {
+  if (!length(vars)) return(list(keep = vars, dropped = 0L))
+  nz <- caret::nearZeroVar(as.data.frame(df[vars]), saveMetrics = TRUE)
+  flags <- nz$zeroVar | nz$nzv
+  list(keep = vars[!flags], dropped = sum(flags))
+}
+
+# Spatial features at prediction time at_s: latest snapshot at or before t, rounds still live at t.
+spatial_features_at <- function(at_s) {
+  target_tick <- sa |>
+    filter(seconds <= at_s) |>
+    group_by(match_id, round_num) |>
+    summarise(tick = max(tick), .groups = "drop")
+
+  at_snap <- sa |>
+    semi_join(target_tick, by = c("match_id", "round_num", "tick")) |>
+    filter(round_duration_s > at_s, regime %in% main_regimes, seconds > at_s - 1)
+
+  alive_snap <- at_snap |>
+    filter(alive, !is.na(side), area_id >= 0) |>
+    mutate(region_key = make.names(region))
+
+  round_keys <- at_snap |> distinct(match_id, round_num, tick, ct_win01, ct_buy_type, t_buy_type)
+
+  region_counts <- alive_snap |>
+    count(match_id, round_num, side, region_key) |>
+    pivot_wider(names_from = c(side, region_key), values_from = n, values_fill = 0,
+                names_glue = "{side}_n_{region_key}")
+
+  dist_feats <- alive_snap |>
+    group_by(match_id, round_num, side) |>
+    summarise(across(all_of(dist_cols),
+                     list(min = \(v) suppressWarnings(min(v, na.rm = TRUE)),
+                          mean = \(v) mean(v, na.rm = TRUE))),
+              n_regions = n_distinct(region_key), .groups = "drop") |>
+    mutate(across(-c(match_id, round_num, side), \(v) ifelse(is.finite(v), v, NA_real_))) |>
+    pivot_wider(names_from = side, values_from = -c(match_id, round_num, side),
+                names_glue = "{side}_{.value}")
+
+  contested <- alive_snap |>
+    distinct(match_id, round_num, side, region_key) |>
+    count(match_id, round_num, region_key) |>
+    group_by(match_id, round_num) |>
+    summarise(n_contested_regions = sum(n == 2), .groups = "drop")
+
+  lean <- if (length(dist_cols) >= 2) {
+    alive_snap |>
+      filter(side == "T") |>
+      group_by(match_id, round_num) |>
+      summarise(T_lean_A = mean(.data[[dist_cols[1]]] < .data[[dist_cols[2]]], na.rm = TRUE),
+                .groups = "drop")
+  } else tibble(match_id = character(), round_num = integer())
+
+  spatial <- round_keys |>
+    left_join(region_counts, by = c("match_id", "round_num")) |>
+    left_join(dist_feats, by = c("match_id", "round_num")) |>
+    left_join(contested, by = c("match_id", "round_num")) |>
+    left_join(lean, by = c("match_id", "round_num")) |>
+    mutate(across(matches("_n_|n_contested"), \(v) coalesce(v, 0)))
+
+  feature_names <- setdiff(names(spatial), names(round_keys))
+  spatial <- spatial |>
+    mutate(across(all_of(feature_names) & contains("dist_to_"), \(v) fill_na(v, "max")),
+           across(all_of(feature_names) & !contains("dist_to_"), \(v) fill_na(v, "median")))
+  nzv <- drop_nzv(spatial, feature_names)
+
+  list(spatial = spatial, feature_names = nzv$keep, dropped_nzv = nzv$dropped,
+       round_keys = round_keys, alive_snap = alive_snap)
+}
+
+# Map-control features at time at_s (NULL if cs2_map_control.py has not been run):
+#   mc_<method>_{ct, t, contested, net}: share of the map held by each side (net = ct - t);
+#   mc_<method>_net_<region>: CT-held minus T-held share of each region's walkable area.
+mc_features_at <- function(at_s) {
+  if (is.null(mc) || !at_s %in% mc$snapshot_s) return(NULL)
+  glob_mc <- mc |>
+    filter(snapshot_s == at_s) |>
+    transmute(match_id, round_num, tick_mc = tick, method,
+              ct, t, contested, net = net_control) |>
+    pivot_wider(names_from = method, values_from = c(ct, t, contested, net),
+                names_glue = "mc_{method}_{.value}")
+  reg_mc <- mc_places |>
+    filter(snapshot_s == at_s) |>
+    left_join(regions, by = "place") |>
+    mutate(region_key = make.names(coalesce(region, place))) |>
+    group_by(match_id, round_num, method, region_key) |>
+    summarise(net = (sum(ct_size) - sum(t_size)) / sum(size), .groups = "drop") |>
+    pivot_wider(names_from = c(method, region_key), values_from = net,
+                names_glue = "mc_{method}_net_{region_key}")
+  inner_join(glob_mc, reg_mc, by = c("match_id", "round_num"))
+}
+
+sf <- spatial_features_at(snapshot_s)
+spatial               <- sf$spatial
+spatial_feature_names <- sf$feature_names
+round_keys            <- sf$round_keys
+alive_snap            <- sf$alive_snap
+
+tibble(rounds = nrow(spatial), features = length(spatial_feature_names),
+       dropped_nzv = sf$dropped_nzv) |> kable()
+```
+
+# T setups: clustering with histogram and set distances (L3)
+
+A setup is the **distribution of alive players of `setup_side` over regions** at the snapshot (proportions, so a 4v5 and a 5v5 are comparable). Three dissimilarities from the L3 similarity-measure tables are compared:
+
+* **Chi-square distance** for comparing histograms: d(p, q) = ½ Σ (p − q)² / (p + q).
+* **Manhattan (L1) distance** on the proportions. The clustering lab recommends it for count/sparse data; on proportions it equals twice the total-variation distance.
+* **Jaccard distance** on the *set* of occupied regions (`dist(method = "binary")`).
+
+All three go into PAM, because k-medoids accepts any dissimilarity and its medoids are real rounds. k is chosen on the chi-square distance by silhouette **and** match-bootstrap stability, as in Part 2; the other two distances are then compared with it at the same k.
+
+```{r}
+#| label: setups
+setup_mat <- spatial |>
+  select(match_id, round_num, starts_with(paste0(setup_side, "_n_")),
+         -any_of(paste0(setup_side, "_n_regions"))) |>
+  select(where(\(v) !is.numeric(v) || sum(v) > 0))
+P <- as.matrix(setup_mat |> select(-match_id, -round_num))
+if (ncol(P) < 2) {
+  stop("Only ", ncol(P), " occupied region(s) for ", setup_side, ": setups cannot be clustered. ",
+       "Check that the nav areas got callout labels (table 'How nav areas got their callout').",
+       call. = FALSE)
+}
+keep_rows <- rowSums(P) > 0
+P <- P[keep_rows, , drop = FALSE] / rowSums(P[keep_rows, , drop = FALSE])
+setup_keys <- setup_mat[keep_rows, c("match_id", "round_num")] |>
+  left_join(round_keys, by = c("match_id", "round_num"))
+
+# chisq_dist(), pam_diss_stability() and pam_k_table() are in cs2_helpers.R.
+dissims <- list(chisq     = chisq_dist(P),
+                manhattan = stats::dist(P, method = "manhattan"),   # L1; recommended for counts (clustering lab)
+                jaccard   = stats::dist((P > 0) * 1, method = "binary"))
+
+setup_k_tbl <- pam_k_table(dissims, setup_keys$match_id, k_grid, B = B_stab, seed = seed)
+
+setup_k_tbl |>
+  pivot_longer(c(avg_silhouette, bootstrap_ari)) |>
+  ggplot(aes(k, value, colour = dissimilarity)) + geom_line() + geom_point() +
+  facet_wrap(~ name, scales = "free_y") +
+  labs(title = paste(setup_side, "setups: choosing k"))
+
+# Default choice: chi-square, most stable k (ties -> smaller k). Override if the plots disagree.
+setup_k <- setup_k_tbl |> filter(dissimilarity == "chisq") |>
+  arrange(desc(round(bootstrap_ari, 2)), k) |> slice(1) |> pull(k)
+setup_fit <- cluster::pam(dissims$chisq, setup_k, diss = TRUE)
+setup_keys$setup <- factor(setup_fit$clustering)
+
+# Same k under the other dissimilarities: does the partition depend on the distance choice?
+purrr::imap_dfr(dissims, \(D, nm) tibble(
+  dissimilarity = nm,
+  ari_vs_chisq = mclust::adjustedRandIndex(setup_fit$clustering,
+                                           cluster::pam(D, setup_k, diss = TRUE, cluster.only = TRUE)))) |>
+  kable(digits = 2, caption = paste("Agreement with the chi-square partition at k =", setup_k))
+
+print(factoextra::fviz_silhouette(cluster::silhouette(setup_fit), print.summary = FALSE) +
+        labs(title = paste(setup_side, "setups — silhouette widths (chi-square, PAM)")))
+```
+
+```{r}
+#| label: setup-profiles
+#| fig-height: 7
+as_tibble(P) |>
+  mutate(setup = setup_keys$setup) |>
+  group_by(setup) |>
+  summarise(across(everything(), mean), n = n(), .groups = "drop") |>
+  pivot_longer(-c(setup, n), names_to = "region", values_to = "share") |>
+  mutate(region = sub(paste0("^", setup_side, "_n_"), "", region)) |>
+  ggplot(aes(paste0(setup, " (n=", n, ")"), region, fill = share)) +
+  geom_tile() + geom_text(aes(label = sprintf("%.2f", share)), size = 2.6) +
+  scale_fill_gradient(low = "white", high = "darkorange") +
+  labs(title = paste(setup_side, "setup clusters: mean share of alive players per region"),
+       x = "Setup cluster", y = NULL)
+
+# Win rates with match-bootstrap CIs (rounds within a match are correlated)
+set.seed(seed)
+idx_by_match <- split(seq_len(nrow(setup_keys)), setup_keys$match_id)
+boot <- replicate(2000, {
+  idx <- unlist(idx_by_match[sample(names(idx_by_match), replace = TRUE)], use.names = FALSE)
+  tapply(setup_keys$ct_win01[idx], setup_keys$setup[idx], mean)
+})
+setup_keys |>
+  group_by(setup) |>
+  summarise(rounds = n(), ct_win_rate = mean(ct_win01), .groups = "drop") |>
+  mutate(boot_lo = apply(boot, 1, quantile, 0.025, na.rm = TRUE),
+         boot_hi = apply(boot, 1, quantile, 0.975, na.rm = TRUE)) |>
+  kable(digits = 3, caption = "CT win rate by setup cluster")
+
+setup_keys[setup_fit$id.med, ] |>
+  mutate(setup = seq_along(setup_fit$id.med)) |>
+  select(setup, match_id, round_num, ct_buy_type, t_buy_type, ct_win01) |>
+  kable(caption = "Medoid round of each setup — open these demos to see the setup")
+```
+
+The chi-square distance gives the clearest partition at k = 3; Manhattan agrees closely (ARI 0.74), while Jaccard, which only sees which regions are occupied, gives a different split (0.20). The three setups are:
+
+* **Setup 1, B side** (124 rounds): 72 % of alive Ts on the B approach (Apartments, House, Back Alley). CT win rate 0.67 (0.58–0.75).
+* **Setup 2, A take** (111 rounds): Ts on the A approach and already on A site. CT win rate 0.57 (0.49–0.66).
+* **Setup 3, mid-heavy default** (298 rounds): Ts spread with 42 % in mid. CT win rate 0.50 (0.42–0.58).
+
+Setups 1 and 3 are the only pair with non-overlapping intervals. The medoid of setup 1 is a T eco round, and eco rounds are often played passively on the B side, so part of its high CT win rate reflects the economy rather than the setup itself.
+
+# Do positions add predictive value? (caret, match-grouped CV)
+
+The Part 2 numeric features at the same snapshot come from the shared loader in `cs2_helpers.R`, so the comparison uses exactly the Part 2 rounds and variables. Following Lab 3, every model is a `caret::train()` call with preprocessing inside the resampling loop, and all of them use **one set of match-grouped folds** (`grouped_index()`), so `resamples()` and `diff()` give paired comparisons:
+
+* feature sets: `numeric` (Part 2 primary set), `spatial`, `numeric_plus_spatial`;
+* models: elastic net (`glmnet`, α and λ tuned), PLS-DA, random forest and GBM (the tree models can pick up interactions such as "man advantage × site").
+
+```{r}
+#| label: numeric-features
+numeric_vars <- cs2_feature_sets$primary
+numeric_feats <- dat$snapshot_all |>
+  filter(map == map_name, live_at_snapshot, regime %in% main_regimes) |>
+  transform_features() |>
+  select(match_id, round_num, outcome, all_of(numeric_vars))
+
+model_df <- spatial |>
+  inner_join(numeric_feats, by = c("match_id", "round_num"))
+kable(tibble(rounds_in_model = nrow(model_df), matches = n_distinct(model_df$match_id)))
+```
+
+```{r}
+#| label: cv-spatial
+spatial_sets <- list(
+  numeric = numeric_vars,
+  spatial = spatial_feature_names,
+  numeric_plus_spatial = c(numeric_vars, spatial_feature_names)
+)
+spatial_models <- c("glmnet", "pls", if (run_nonlinear) c("rf", "gbm"))
+cv_index <- grouped_index(model_df$match_id, k = cv_folds, repeats = cv_repeats, seed = seed)
+
+sp_bench <- purrr::map(spatial_sets, \(vars) {
+  fit_benchmarks(make_matrix(model_df, vars), model_df$outcome, cv_index,
+                 models = spatial_models, seed = seed)
+})
+sp_fits <- unlist(sp_bench, recursive = FALSE)   # names like "spatial.glmnet"
+
+sp_long <- resample_long(sp_fits) |>
+  tidyr::separate(model, into = c("set", "learner"), sep = "\\.", extra = "merge")
+
+sp_long |>
+  filter(metric %in% c("ROC", "logLoss", "Brier")) |>
+  group_by(set, learner, metric) |>
+  summarise(mean = mean(value), sd = sd(value), .groups = "drop") |>
+  pivot_wider(names_from = metric, values_from = c(mean, sd)) |>
+  arrange(mean_logLoss) |>
+  select(set, learner, mean_ROC, sd_ROC, mean_logLoss, mean_Brier) |>
+  kable(digits = 3, caption = "Out-of-match performance (same match-grouped folds for every row)")
+
+sp_long |>
+  filter(metric == "ROC") |>
+  ggplot(aes(set, value, fill = learner)) +
+  geom_boxplot(outlier.size = 0.5) +
+  labs(title = "Do positions add predictive value?", x = NULL, y = "ROC AUC (resamples)")
+
+# Paired differences per learner (same folds): does adding spatial features help?
+purrr::map_dfr(spatial_models, \(lr) paired_diff_table(list(
+  numeric = sp_bench$numeric[[lr]],
+  numeric_plus_spatial = sp_bench$numeric_plus_spatial[[lr]],
+  spatial = sp_bench$spatial[[lr]]), metric = "ROC") |>
+    mutate(learner = lr, .before = 1)) |>
+  kable(digits = 4, caption = "Paired ROC AUC differences per learner (model_a minus model_b; Bonferroni-adjusted p)")
+```
+
+On Mirage the numeric state alone has the highest AUC for every learner (elastic net AUC 0.809, log-loss 0.525). Spatial features alone reach 0.69, so positions do contain outcome information, but almost all of it is already in the numeric state: adding them lowers the elastic net to 0.798 and PLS to 0.788 (paired differences 0.011 and 0.019, adjusted p < 0.01), and leaves random forest unchanged.
+
+The elastic-net coefficients at the tuned (α, λ), on the standardised scale, and the random-forest importance show which features the models use. glmnet models the probability of the **second** outcome level (`T_win`), so the signs are flipped to read as "favours CT".
+
+```{r}
+#| label: coefficients
+en <- sp_bench$numeric_plus_spatial$glmnet
+b <- as.matrix(coef(en$finalModel, s = en$bestTune$lambda))
+tibble(feature = rownames(b), coef_favours_ct = -b[, 1]) |>
+  filter(feature != "(Intercept)", coef_favours_ct != 0) |>
+  arrange(desc(abs(coef_favours_ct))) |>
+  slice_head(n = 20) |>
+  kable(digits = 3, caption = paste0("Elastic net (alpha = ", en$bestTune$alpha,
+                                     "): largest standardised coefficients"))
+
+if ("rf" %in% spatial_models) {
+  suppressPackageStartupMessages(library(randomForest))   # varImp() calls it unqualified
+  vi <- caret::varImp(sp_bench$numeric_plus_spatial$rf)$importance
+  tibble(feature = rownames(vi), importance = vi[[1]]) |>
+    slice_max(importance, n = 20) |>
+    ggplot(aes(importance, reorder(feature, importance))) + geom_col() +
+    labs(title = "Random forest variable importance (numeric + spatial)", x = "Importance", y = NULL)
+}
+```
+
+The lasso (α = 1) selects only numeric variables: equipment value of both sides, players alive and armour. No spatial feature survives the penalty at 30 s.
+
+# Spatial value over time {#spatial-value-over-time}
+
+At 30 s, positions mostly reflect default setups, and the economy already determines what each side can do. Later in the round, positions carry what has been decided: a site take, a rotation, a lurk. This section repeats the comparison at 30, 45, 60 and 75 s, with the same rules at every time: latest snapshot at or before t, **rounds still being played at t**, regulation rounds only, match-grouped folds.
+
+The comparison differs from the 30 s benchmark in four ways:
+
+1. **A stronger baseline.** At 60–75 s many rounds are post-plant, and "Ts stand on a site" is partly a stand-in for "the bomb is down". The baseline therefore also knows whether the bomb is planted, where, and for how long. Time remaining before a plant is the same for every round at a fixed t, so it carries no information within a time.
+2. **A compact spatial set** of about ten hand-picked features instead of 25–50. With roughly 400–550 rounds, many weak features add variance to the elastic net without adding signal.
+3. **Position slots**: five data-driven "player-like" positions per side (next subsection).
+4. **Target-site features**: the same distances, counts and map control, but only for the site that matters in this round. Before a plant that is the site the Ts lean towards; after a plant, the planted site, plus the retake distance of the nearest CT.
+
+## Position slots: five positions per side
+
+A team has five players, and at a given moment of the round each player usually holds one of a few habitual positions. The slots learn those positions from the data, so a round can be described by **which slots are occupied** instead of by hand-made regions:
+
+* Per side and per time, k-means with k = `r n_slots` on the (x, y, z) positions of all alive players, pooled over rounds (z weighted ×2 so that floors separate). The centres are the slots.
+* Each player is assigned to the **nearest slot centre**, i.e. 1-nearest-neighbour classification against the five slot prototypes. New rounds get slots the same way.
+* Round features: players per slot (`{side}_slot_<label>`, 0–5), number of distinct slots filled, and the mean distance of the side's players from their slot centres (`{side}_slot_dev`, "how far off the usual positions").
+* Slots are labelled by the region most of their players are in.
+
+Properties of the slots:
+
+* Five slots do **not** mean one player per slot. Stacks put two or three players in one slot, and dead players leave slots empty, so the features are counts, not one-hot roles. The table below checks how role-like the slots are: with five players alive, how often does every slot hold exactly one?
+* Euclidean (x, y, z) distance ignores walls. Slots are compact clusters of players who are usually in the same place, so this matters less than for distances between sites; the nav-graph distances remain in the compact set.
+* The slots are fitted on all rounds at that time, outside the CV folds. k-means uses no outcome information, so the leak is small, but it is not zero.
+* k = 5 follows the number of players; the table compares k = `r min(slot_k_grid)`–`r max(slot_k_grid)`.
+
+```{r}
+#| label: slots-functions
+# k-means slots for one side; players are assigned to the nearest centre.
+fit_slots <- function(d, k, z_weight = 2, seed = 2026) {
+  X <- cbind(d$x, d$y, z_weight * d$z)
+  set.seed(seed)
+  km <- stats::kmeans(X, centers = k, nstart = 25, iter.max = 100)
+  lab <- tibble(slot = km$cluster, region = d$region) |>
+    count(slot, region) |>
+    group_by(slot) |> slice_max(n, n = 1, with_ties = FALSE) |> ungroup() |>
+    arrange(slot)
+  labels <- make.unique(make.names(lab$region), sep = "_")
+  list(km = km, X = X, labels = labels,
+       d = d |> mutate(slot = labels[km$cluster],
+                       slot_dist = sqrt(rowSums((X - km$centers[km$cluster, , drop = FALSE])^2))))
+}
+
+# Round-level slot features for both sides from the alive players at one snapshot.
+slot_features_at <- function(alive_snap, k = n_slots, seed = 2026) {
+  fits <- list(); out <- list()
+  for (sd_ in c("CT", "T")) {
+    f <- fit_slots(alive_snap |> filter(side == sd_), k, seed = seed)
+    counts <- f$d |>
+      count(match_id, round_num, slot) |>
+      pivot_wider(names_from = slot, values_from = n, values_fill = 0,
+                  names_prefix = paste0(sd_, "_slot_"))
+    summ <- f$d |>
+      group_by(match_id, round_num) |>
+      summarise("{sd_}_slots_filled" := n_distinct(slot),
+                "{sd_}_slot_dev" := mean(slot_dist), .groups = "drop")
+    out[[sd_]] <- full_join(counts, summ, by = c("match_id", "round_num"))
+    fits[[sd_]] <- f
+  }
+  list(features = full_join(out$CT, out$T, by = c("match_id", "round_num")), fits = fits)
+}
+```
+
+```{r}
+#| label: slots-choose-k
+# How well do k slots describe positions at the main snapshot (30 s)?
+slot_eval <- purrr::map_dfr(c("CT", "T"), \(sd_) {
+  d <- alive_snap |> filter(side == sd_)
+  set.seed(seed)
+  sub <- sample(nrow(d), min(1500, nrow(d)))
+  D <- stats::dist(cbind(d$x, d$y, 2 * d$z)[sub, ])
+  purrr::map_dfr(slot_k_grid, \(k) {
+    f <- fit_slots(d, k, seed = seed)
+    role <- f$d |>
+      group_by(match_id, round_num) |>
+      filter(n() == 5) |>                                   # rounds with all five alive
+      summarise(distinct = n_distinct(slot), .groups = "drop")
+    tibble(side = sd_, k = k,
+           avg_silhouette   = mean(cluster::silhouette(f$km$cluster[sub], D)[, "sil_width"]),
+           between_ss_share = f$km$betweenss / f$km$totss,
+           mean_slots_used_5_alive = mean(role$distinct),
+           one_player_per_slot     = mean(role$distinct == pmin(k, 5)))
+  })
+})
+kable(slot_eval, digits = 3,
+      caption = paste0("Slot clustering at ", snapshot_s, " s: fit, and how role-like the slots are ",
+                       "(one_player_per_slot: share of 5-alive rounds where five players fill five different slots; k <= 5 only)"))
+
+slot_eval |>
+  pivot_longer(c(avg_silhouette, mean_slots_used_5_alive)) |>
+  ggplot(aes(k, value, colour = side)) + geom_line() + geom_point() +
+  geom_vline(xintercept = n_slots, linetype = 2) +
+  facet_wrap(~ name, scales = "free_y") +
+  labs(title = "Choosing the number of position slots", x = "k (slots per side)", y = NULL)
+```
+
+```{r}
+#| label: slots-map
+#| fig-height: 6
+slots_main <- slot_features_at(alive_snap)
+slot_pts <- purrr::imap_dfr(slots_main$fits, \(f, sd_) f$d |> transmute(side = sd_, x, y, slot))
+slot_ctr <- purrr::imap_dfr(slots_main$fits, \(f, sd_) tibble(
+  side = sd_, x = f$km$centers[, 1], y = f$km$centers[, 2],
+  label = paste0(f$labels, "\n", round(100 * f$km$size / sum(f$km$size)), "%")))
+set.seed(seed)
+ggplot() +
+  geom_polygon(data = poly_df, aes(x, y, group = area_id), fill = "grey92", colour = NA) +
+  geom_point(data = slice_sample(slot_pts, n = min(5000, nrow(slot_pts))),
+             aes(x, y, colour = slot), size = 0.4, alpha = 0.4) +
+  geom_label(data = slot_ctr, aes(x, y, label = label), size = 2.3, alpha = 0.8, label.size = 0) +
+  facet_wrap(~ side) + coord_fixed() + guides(colour = "none") +
+  labs(title = paste0(n_slots, " position slots per side at ", snapshot_s,
+                      " s (k-means; share of alive players per slot)"), x = NULL, y = NULL)
+```
+
+On Mirage, five slots fit the CT positions best (average silhouette 0.49, the highest over k = 3–8): B site, mid, the A CT side (Jungle, Connector, Stairs; 32 % of CT players), A site and a second position behind A. They are positions rather than roles, though: with all five CTs alive, the five players occupy five different slots in only 14 % of rounds, because the A CT side usually holds two players. T positions show no preferred number of slots, and five Ts fill five different slots in only 2 % of rounds: at 30 s the Ts stack and default rather than hold fixed spots.
+
+## Feature sets
+
+| set | features |
+|---|---|
+| `numeric` | Part 2 primary set at t (players alive, HP, armour, equipment, money) |
+| `numeric_plant` | + bomb planted, plant site (A/B), seconds since plant. **Baseline for the gains below** |
+| `plant_compact` | + T lean towards A, nearest player of each side to each site (walking distance), contested regions, net map control overall and on each site |
+| `plant_target` | compact + the same features for the **relevant site** only: the planted site, or before a plant the site the Ts lean towards (CT and T distance to it, players on it, net control on it, and the retake distance once the bomb is down) |
+| `plant_slots` | + players per position slot, slots filled, distance from usual positions |
+| `plant_all` | + everything: region counts, all distances, all map control, slots |
+
+Map control uses two awpy models. **Reachability** gives an area to the side that can walk there first over the nav graph; burning molotovs block paths. **Vision** gives an area to the side that can see it within a 90° field of view; smokes block sight and flashed players see nothing. An area held by both sides is contested. Rounds without map control (no usable demo) are dropped at every time, so all sets are compared on identical rows.
+
+Learners: elastic net, **k-nearest neighbours** (predicts from the k most similar rounds in the training matches; k tuned, features standardised inside the folds) and random forest. Each time has its own match-grouped folds, shared by all sets and learners at that time.
+
+```{r}
+#| label: time-features
+plant_vars <- c("bomb_planted", "plant_A", "plant_B", "since_plant")
+add_plant_features <- function(df) {
+  site <- as.character(df$plant_site)
+  site <- toupper(substring(site, nchar(site)))        # "BombsiteA" / "A" -> "A"
+  planted <- as.numeric(coalesce(as.logical(df$bomb_planted), FALSE))
+  df |> mutate(bomb_planted = planted,
+               plant_A = as.numeric(planted == 1 & site %in% "A"),
+               plant_B = as.numeric(planted == 1 & site %in% "B"),
+               since_plant = ifelse(planted == 1, coalesce(as.numeric(seconds_since_plant), 0), 0))
+}
+
+numeric_at <- function(at_s) {
+  load_snapshot_data(rounds_file, round_states_file, snapshot_s = at_s)$snapshot_all |>
+    filter(map == map_name, live_at_snapshot, regime %in% main_regimes) |>
+    transform_features() |>
+    add_plant_features() |>
+    select(match_id, round_num, outcome, all_of(c(numeric_vars, plant_vars))) |>
+    filter(if_all(all_of(numeric_vars), \(v) !is.na(v)))
+}
+
+compact_candidates <- c(
+  "T_lean_A", "n_contested_regions",
+  paste0(rep(c("CT_", "T_"), each = length(dist_cols)), dist_cols, "_min"),
+  "mc_reachability_net", "mc_reachability_net_A_site", "mc_reachability_net_B_site", "mc_vision_net")
+
+# Target-site features: the site that matters in this round is the planted site if the bomb is
+# down, otherwise the site the Ts lean towards. Two-site features become one "relevant site" set,
+# which lets a linear model use "how far are the CTs from where the fight will be".
+target_vars <- c("target_is_A", "CT_dist_target_min", "CT_dist_target_mean", "T_dist_target_min",
+                 "CT_n_target_site", "T_n_target_site", "mc_net_target_site", "retake_distance")
+add_target_features <- function(df) {
+  get_col <- \(nm) if (nm %in% names(df)) as.numeric(df[[nm]]) else rep(NA_real_, nrow(df))
+  by_site <- \(a, b, is_a) ifelse(is_a == 1, a, b)
+  is_a <- case_when(df$plant_A == 1 ~ 1, df$plant_B == 1 ~ 0,
+                    coalesce(get_col("T_lean_A"), 0.5) >= 0.5 ~ 1, TRUE ~ 0)
+  dA <- dist_cols[1]; dB <- dist_cols[min(2, length(dist_cols))]
+  out <- df |> mutate(
+    target_is_A         = is_a,
+    CT_dist_target_min  = by_site(get_col(paste0("CT_", dA, "_min")),  get_col(paste0("CT_", dB, "_min")),  is_a),
+    CT_dist_target_mean = by_site(get_col(paste0("CT_", dA, "_mean")), get_col(paste0("CT_", dB, "_mean")), is_a),
+    T_dist_target_min   = by_site(get_col(paste0("T_", dA, "_min")),   get_col(paste0("T_", dB, "_min")),   is_a),
+    CT_n_target_site    = by_site(coalesce(get_col("CT_n_A_site"), 0), coalesce(get_col("CT_n_B_site"), 0), is_a),
+    T_n_target_site     = by_site(coalesce(get_col("T_n_A_site"), 0),  coalesce(get_col("T_n_B_site"), 0),  is_a),
+    mc_net_target_site  = by_site(get_col("mc_reachability_net_A_site"), get_col("mc_reachability_net_B_site"), is_a))
+  # Post-plant retake distance: how far the nearest CT is from the planted site (0 before a plant).
+  out$retake_distance <- out$bomb_planted * coalesce(out$CT_dist_target_min, 0)
+  out |> mutate(across(c(CT_dist_target_min, CT_dist_target_mean, T_dist_target_min),
+                       \(v) fill_na(v, "max")),
+                mc_net_target_site = fill_na(mc_net_target_site, "median"))
+}
+
+# Everything the time comparisons need at one prediction time.
+build_time_data <- function(at_s, with_slots = TRUE) {
+  sf_t <- spatial_features_at(at_s)
+  df <- sf_t$spatial |> inner_join(numeric_at(at_s), by = c("match_id", "round_num"))
+
+  mcf <- mc_features_at(at_s)
+  mc_names <- character()
+  tick_agree <- NA_real_
+  if (!is.null(mcf)) {
+    df <- df |> inner_join(mcf, by = c("match_id", "round_num"))
+    tick_agree <- mean(df$tick == df$tick_mc)   # same snapshot picked in R and in Python?
+    mc_names <- grep("^mc_", names(mcf), value = TRUE)
+    df <- df |> mutate(across(all_of(mc_names), \(v) fill_na(v, "median")))
+    mc_names <- drop_nzv(df, mc_names)$keep
+  }
+
+  slot_names <- character()
+  if (with_slots) {
+    slots <- slot_features_at(sf_t$alive_snap)
+    slot_names <- setdiff(names(slots$features), c("match_id", "round_num"))
+    df <- df |>
+      left_join(slots$features, by = c("match_id", "round_num")) |>
+      mutate(across(all_of(slot_names) & !ends_with("_slot_dev"), \(v) coalesce(v, 0)),
+             across(all_of(slot_names) & ends_with("_slot_dev"), \(v) fill_na(v, "median")))
+    slot_names <- drop_nzv(df, slot_names)$keep
+  }
+
+  df <- add_target_features(df)
+  # Rare at early times (few plants by 30 s): near-zero-variance bomb / target columns are dropped there.
+  plant_names  <- drop_nzv(df, plant_vars)$keep
+  target_names <- drop_nzv(df, if (is.null(mcf)) setdiff(target_vars, "mc_net_target_site") else target_vars)$keep
+
+  list(df = df, spatial_names = sf_t$feature_names, mc_names = mc_names, slot_names = slot_names,
+       plant_names = plant_names, target_names = target_names,
+       compact_names = intersect(compact_candidates, c(sf_t$feature_names, mc_names)),
+       tick_agree = tick_agree)
+}
+
+time_data <- purrr::map(setNames(snapshot_times, paste0("t", snapshot_times)), build_time_data)
+
+purrr::imap_dfr(time_data, \(td, nm) tibble(
+  t = as.numeric(sub("^t", "", nm)), rounds = nrow(td$df), matches = n_distinct(td$df$match_id),
+  ct_win_rate = mean(td$df$outcome == "CT_win"),
+  planted = mean(td$df$bomb_planted), bomb_features = length(td$plant_names),
+  spatial = length(td$spatial_names), compact = length(td$compact_names),
+  target = length(td$target_names), slots = length(td$slot_names), map_control = length(td$mc_names),
+  same_tick_as_python = td$tick_agree)) |>
+  kable(digits = 3, caption = "Rounds still live at each time (regulation), share with the bomb planted, and feature counts")
+
+# Plant sanity check: the raw plant_site values, and CT win rate with / without a plant.
+purrr::imap_dfr(time_data, \(td, nm) td$df |> mutate(t = as.numeric(sub("^t", "", nm)))) |>
+  mutate(state = case_when(plant_A == 1 ~ "planted A", plant_B == 1 ~ "planted B",
+                           bomb_planted == 1 ~ "planted (site unknown)", TRUE ~ "not planted")) |>
+  group_by(t, state) |>
+  summarise(rounds = n(), ct_win_rate = mean(outcome == "CT_win"), .groups = "drop") |>
+  kable(digits = 3, caption = "CT win rate by bomb state at each time")
+```
+
+The share of live rounds with the bomb planted grows from 1 % at 30 s to 18 % at 75 s. Once the bomb is down, CTs win only 18–25 % of rounds at 60–75 s, against 56–57 % of rounds without a plant. Plants are too rare at 30 s for the bomb features to pass the near-zero-variance filter, so `numeric_plant` equals `numeric` there.
+
+Fewer rounds are still being played at later times, and those rounds are a selected sample (slower rounds, retakes, saves), so the AUC at 75 s is not directly comparable with the AUC at 30 s. The comparison that matters is **within each time**: does a set beat `numeric_plant` on the same rounds and folds?
+
+```{r}
+#| label: time-mc-descriptive
+#| fig-height: 4
+if (any(lengths(purrr::map(time_data, "mc_names")) > 0)) {
+  mc_method <- if ("mc_reachability_net" %in% names(time_data[[1]]$df)) "reachability" else
+    sub("^mc_(.*)_net$", "\\1", grep("^mc_[a-z]+_net$", names(time_data[[1]]$df), value = TRUE)[1])
+  purrr::imap_dfr(time_data, \(td, nm) td$df |>
+    transmute(t = paste0(sub("^t", "", nm), " s"), outcome,
+              net = .data[[paste0("mc_", mc_method, "_net")]])) |>
+    mutate(t = factor(t, levels = paste0(snapshot_times, " s"))) |>
+    ggplot(aes(net, fill = outcome)) +
+    geom_density(alpha = 0.5) + facet_wrap(~ t, nrow = 1) +
+    geom_vline(xintercept = 0, linetype = 2) +
+    labs(title = paste0("Net map control (", mc_method, ", CT minus T share of the map) by round outcome"),
+         x = "net control (> 0: CT holds more)", y = NULL, fill = NULL)
+}
+```
+
+By reachability, CTs hold about 57 % of Mirage's walkable area at every time and Ts about 35 %; the CT advantage is a property of the map layout (CTs reach both sites first) rather than of the round. The distributions of net control by outcome overlap at 30 s and separate by 75 s, when T wins show a tail of rounds in which the Ts hold more of the map. Vision control covers less than 17 % of the map and shrinks slowly over the round.
+
+```{r}
+#| label: time-cv
+time_sets <- function(td) {
+  base <- c(numeric_vars, td$plant_names)
+  list(numeric       = numeric_vars,
+       numeric_plant = base,
+       plant_compact = c(base, td$compact_names),
+       plant_target  = unique(c(base, td$compact_names, td$target_names)),
+       plant_slots   = c(base, td$slot_names),
+       plant_all     = unique(c(base, td$spatial_names, td$mc_names, td$slot_names, td$target_names)))
+}
+
+time_bench <- purrr::map(time_data, \(td) {
+  idx <- grouped_index(td$df$match_id, k = cv_folds, repeats = cv_repeats, seed = seed)
+  purrr::map(time_sets(td), \(vars)
+    fit_benchmarks(make_matrix(td$df, vars), td$df$outcome, idx, models = time_models, seed = seed))
+})
+
+time_long <- purrr::imap_dfr(time_bench, \(b, nm) {
+  resample_long(unlist(b, recursive = FALSE)) |>
+    tidyr::separate(model, into = c("set", "learner"), sep = "\\.", extra = "merge") |>
+    mutate(snapshot_s = as.numeric(sub("^t", "", nm)))
+})
+set_levels <- c("numeric", "numeric_plant", "plant_compact", "plant_target", "plant_slots", "plant_all")
+time_long <- time_long |> mutate(set = factor(set, levels = intersect(set_levels, unique(set))))
+
+time_long |>
+  filter(metric %in% c("ROC", "logLoss")) |>
+  group_by(snapshot_s, learner, set, metric) |>
+  summarise(mean = mean(value), .groups = "drop") |>
+  pivot_wider(names_from = metric, values_from = mean) |>
+  arrange(learner, snapshot_s, set) |>
+  kable(digits = 3, caption = "Mean out-of-match ROC AUC and log-loss per time, learner and feature set")
+
+time_long |>
+  filter(metric %in% c("ROC", "logLoss")) |>
+  group_by(snapshot_s, learner, set, metric) |>
+  summarise(mean = mean(value), se = sd(value) / sqrt(n()), .groups = "drop") |>
+  ggplot(aes(snapshot_s, mean, colour = set)) +
+  geom_line() + geom_point() +
+  geom_errorbar(aes(ymin = mean - se, ymax = mean + se), width = 1.5) +
+  facet_grid(metric ~ learner, scales = "free_y") +
+  scale_x_continuous(breaks = snapshot_times) +
+  labs(title = "Predictive performance by prediction time",
+       subtitle = "Each time has its own rounds (live at t); compare sets within a time",
+       x = "seconds after freeze end", y = NULL, colour = NULL)
+
+# Best model at each time (lowest log-loss), whatever the learner and set.
+time_long |>
+  filter(metric %in% c("ROC", "logLoss")) |>
+  group_by(snapshot_s, learner, set, metric) |>
+  summarise(mean = mean(value), .groups = "drop") |>
+  pivot_wider(names_from = metric, values_from = mean) |>
+  group_by(snapshot_s) |> slice_min(logLoss, n = 3) |> ungroup() |>
+  kable(digits = 3, caption = "Three best learner x set combinations at each time (by log-loss)")
+```
+
+The elastic net on the numeric features is the best model at 30, 45 and 60 s. At 75 s the elastic net with the target-site or compact set is best (AUC 0.896, log-loss 0.413 and 0.415, against 0.426 for numeric + bomb). Random forest benefits from the compact and target-site sets at every time but stays below the elastic net. k-nearest neighbours performs well on the numeric features alone (AUC 0.79–0.88) and loses accuracy with every added feature set, up to 0.06 AUC with all features: its distances are dominated by irrelevant columns.
+
+The gain over `numeric_plant` is computed **per resample** (same training and test matches for both sets), which removes most of the fold-to-fold noise. The `numeric` row shows the opposite direction: how much is lost **without** the bomb features. The band is the 10–90 % range over the `r cv_folds * cv_repeats` resamples. The p-value is a paired t-test on the resamples; because resamples share training data, it is optimistic.
+
+```{r}
+#| label: time-gain
+#| fig-height: 7
+time_gain <- time_long |>
+  filter(metric %in% c("ROC", "logLoss")) |>
+  mutate(set = as.character(set)) |>
+  select(snapshot_s, learner, Resample, set, metric, value) |>
+  pivot_wider(names_from = set, values_from = value) |>
+  pivot_longer(-c(snapshot_s, learner, Resample, metric, numeric_plant),
+               names_to = "set", values_to = "value") |>
+  filter(!is.na(value)) |>
+  mutate(gain = value - numeric_plant) |>
+  group_by(snapshot_s, learner, metric, set) |>
+  summarise(mean_gain = mean(gain),
+            lo = quantile(gain, 0.1), hi = quantile(gain, 0.9),
+            share_better = mean(if (cur_group()$metric == "ROC") gain > 0 else gain < 0),
+            p_value = tryCatch(t.test(gain)$p.value, error = \(e) NA_real_),
+            .groups = "drop") |>
+  mutate(set = factor(set, levels = set_levels))
+
+time_gain |>
+  arrange(metric, learner, set, snapshot_s) |>
+  kable(digits = 3, caption = paste("Paired gain over `numeric_plant` (ROC: higher is better;",
+                                    "logLoss: lower is better). share_better = resamples where the set wins"))
+
+ggplot(time_gain, aes(snapshot_s, mean_gain, colour = set)) +
+  geom_hline(yintercept = 0, linetype = 2) +
+  geom_pointrange(aes(ymin = lo, ymax = hi), position = position_dodge(width = 5)) +
+  geom_line(position = position_dodge(width = 5)) +
+  facet_grid(metric ~ learner, scales = "free_y") +
+  scale_x_continuous(breaks = snapshot_times) +
+  labs(title = "Gain over the numeric + bomb baseline",
+       subtitle = "ROC: above 0 helps; logLoss: below 0 helps. 'numeric' = baseline without the bomb features",
+       x = "seconds after freeze end", y = "set minus numeric_plant (paired by resample)", colour = NULL)
+```
+
+For the elastic net, every spatial set costs a little at 30–45 s (0.002–0.016 AUC) and the compact and target-site sets gain at 75 s (log-loss −0.011 and −0.013, better in 76 % of resamples). For random forest the compact set gains at every time (+0.008 to +0.014 AUC, better in 72–80 % of resamples, log-loss −0.007 to −0.017), and the slots help at 60 s only. The bomb features themselves add almost nothing on top of the numeric state (gains of ±0.002).
+
+The elastic net fitted with every feature at the latest time shows which spatial quantities carry weight once the numeric state and the bomb are known. Signs are flipped to read as "favours CT". When the tuned α is 0 (ridge), the weight is spread over correlated features, so the signs are more informative than the sizes.
+
+```{r}
+#| label: time-coefficients
+last_t <- paste0("t", max(snapshot_times))
+if ("glmnet" %in% time_models) {
+  en_t <- time_bench[[last_t]]$plant_all$glmnet
+  b_t <- as.matrix(coef(en_t$finalModel, s = en_t$bestTune$lambda))
+  tibble(feature = rownames(b_t), coef_favours_ct = -b_t[, 1]) |>
+    filter(feature != "(Intercept)", coef_favours_ct != 0) |>
+    mutate(group = case_when(feature %in% numeric_vars ~ "numeric",
+                             feature %in% plant_vars ~ "bomb",
+                             startsWith(feature, "mc_") ~ "map control",
+                             grepl("_slot", feature) ~ "slots",
+                             TRUE ~ "spatial")) |>
+    arrange(desc(abs(coef_favours_ct))) |>
+    slice_head(n = 25) |>
+    kable(digits = 3, caption = paste0("Elastic net at ", max(snapshot_times), " s (plant_all, alpha = ",
+                                       en_t$bestTune$alpha, "): largest standardised coefficients"))
+}
+```
+
+At 75 s the tuned model is ridge (α = 0). The numeric variables still carry the largest weights, but several spatial terms have clear, interpretable signs: CTs on B site, CT net reachability control of B site, CT vision control and more contested regions favour CT; T vision share, Ts on the relevant site and a long walking distance from the nearest CT to that site favour T.
+
+## Calibration: can the predicted probabilities be read as win chances?
+
+AUC only says whether CT wins get higher scores than T wins. For a win-probability model the numbers themselves must be right: of the rounds given 70 %, about 70 % should be CT wins. Below are the **out-of-fold** predictions (each round predicted only by models that never saw its match; averaged over the `r cv_repeats` repeats), binned into deciles of predicted probability.
+
+```{r}
+#| label: calibration
+#| fig-height: 7
+oof_probs <- function(fit, df) {
+  fit$pred |>
+    group_by(rowIndex) |>
+    summarise(p_ct = mean(CT_win), .groups = "drop") |>
+    mutate(ct_win = as.integer(df$outcome[rowIndex] == "CT_win"))
+}
+cal_sets <- intersect(c("numeric_plant", "plant_target"), levels(time_long$set))
+calib <- purrr::imap_dfr(time_bench, \(b, nm) purrr::map_dfr(cal_sets, \(st)
+  oof_probs(b[[st]]$glmnet, time_data[[nm]]$df) |>
+    mutate(t = paste0(sub("^t", "", nm), " s"), set = st)))
+calib <- calib |> mutate(t = factor(t, levels = paste0(snapshot_times, " s")))
+
+calib |>
+  group_by(t, set) |>
+  summarise(brier = mean((p_ct - ct_win)^2),
+            # expected calibration error over deciles
+            ece = {
+              bin <- dplyr::ntile(p_ct, 10)
+              sum(tapply(seq_along(bin), bin, \(i) length(i) * abs(mean(p_ct[i]) - mean(ct_win[i])))) / length(bin)
+            },
+            .groups = "drop") |>
+  kable(digits = 3, caption = "Out-of-fold Brier score and expected calibration error (elastic net)")
+
+calib |>
+  group_by(t, set) |> mutate(bin = dplyr::ntile(p_ct, 10)) |>
+  group_by(t, set, bin) |>
+  summarise(pred = mean(p_ct), obs = mean(ct_win), n = n(), .groups = "drop") |>
+  ggplot(aes(pred, obs, colour = set)) +
+  geom_abline(linetype = 2, colour = "grey50") +
+  geom_line() + geom_point(aes(size = n)) +
+  facet_wrap(~ t, ncol = 2) + coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+  scale_size_area(max_size = 2.5, guide = "none") +
+  labs(title = "Calibration of out-of-fold CT win probabilities (elastic net)",
+       x = "predicted P(CT win), decile mean", y = "observed CT win rate", colour = NULL)
+```
+
+Out-of-fold probabilities lie close to the diagonal at every time. The Brier score falls from 0.175 at 30 s to 0.13–0.14 at 75 s as the outcome becomes more predictable, and the expected calibration error stays between 0.03 and 0.06 for both sets. The elastic-net probabilities can therefore be read as win chances.
+
+## When do positions start to matter? A finer time grid
+
+The four times above are coarse. Here the baseline (`numeric_plant`) and the target-site set (`plant_target`) are compared every 5 s from `r min(grid_times)` to `r max(grid_times)` s with elastic net and random forest. Each time has its own rounds (still live at t) and its own match-grouped folds; the gain is paired by resample as before. The shaded band is the 10–90 % range over resamples.
+
+Neighbouring times share most of their rounds and the snapshots are a few seconds apart, so the points are **not independent**: read the curve as a smoothed picture, not 13 separate tests.
+
+```{r}
+#| label: time-grid
+#| fig-height: 7
+if (run_time_grid) {
+  grid_bench <- purrr::map(setNames(grid_times, paste0("t", grid_times)), \(at_s) {
+    td <- build_time_data(at_s, with_slots = FALSE)
+    base <- c(numeric_vars, td$plant_names)
+    sets <- list(numeric_plant = base,
+                 plant_target  = unique(c(base, td$compact_names, td$target_names)))
+    idx <- grouped_index(td$df$match_id, k = cv_folds, repeats = cv_repeats, seed = seed)
+    list(n = nrow(td$df), planted = mean(td$df$bomb_planted),
+         fits = purrr::map(sets, \(vars)
+           fit_benchmarks(make_matrix(td$df, vars), td$df$outcome, idx, models = grid_models, seed = seed)))
+  })
+
+  grid_long <- purrr::imap_dfr(grid_bench, \(g, nm)
+    resample_long(unlist(g$fits, recursive = FALSE)) |>
+      tidyr::separate(model, into = c("set", "learner"), sep = "\\.", extra = "merge") |>
+      mutate(snapshot_s = as.numeric(sub("^t", "", nm))))
+
+  grid_gain <- grid_long |>
+    filter(metric %in% c("ROC", "logLoss")) |>
+    pivot_wider(names_from = set, values_from = value) |>
+    mutate(gain = plant_target - numeric_plant) |>
+    group_by(snapshot_s, learner, metric) |>
+    summarise(mean_gain = mean(gain), lo = quantile(gain, 0.1), hi = quantile(gain, 0.9),
+              share_better = mean(if (cur_group()$metric == "ROC") gain > 0 else gain < 0),
+              baseline = mean(numeric_plant), .groups = "drop")
+
+  grid_info <- purrr::imap_dfr(grid_bench, \(g, nm) tibble(
+    snapshot_s = as.numeric(sub("^t", "", nm)), rounds = g$n, planted = g$planted))
+
+  print(
+    ggplot(grid_gain, aes(snapshot_s, mean_gain, colour = learner, fill = learner)) +
+      geom_hline(yintercept = 0, linetype = 2) +
+      geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.15, colour = NA) +
+      geom_line() + geom_point() +
+      facet_wrap(~ metric, ncol = 1, scales = "free_y") +
+      scale_x_continuous(breaks = grid_times) +
+      labs(title = "Gain from target-site positions over numeric + bomb, by prediction time",
+           subtitle = "ROC: above 0 helps; logLoss: below 0 helps. Band: 10-90 % over resamples",
+           x = "seconds after freeze end", y = "plant_target minus numeric_plant", colour = NULL, fill = NULL))
+
+  print(
+    grid_info |>
+      pivot_longer(c(rounds, planted)) |>
+      ggplot(aes(snapshot_s, value)) + geom_line() + geom_point() +
+      facet_wrap(~ name, scales = "free_y", labeller = as_labeller(
+        c(rounds = "rounds still live", planted = "share with the bomb planted"))) +
+      scale_x_continuous(breaks = grid_times) +
+      labs(title = "Sample behind each point of the grid", x = "seconds after freeze end", y = NULL))
+}
+```
+
+```{r}
+#| label: time-grid-table
+#| eval: !expr run_time_grid
+grid_gain |>
+  filter(metric == "logLoss") |>
+  select(snapshot_s, learner, baseline, mean_gain, share_better) |>
+  pivot_wider(names_from = learner, values_from = c(baseline, mean_gain, share_better)) |>
+  left_join(grid_info, by = "snapshot_s") |>
+  kable(digits = 3, caption = "Log-loss of the baseline, and paired change from adding target-site features (negative = better)")
+```
+
+On the 5-second grid, the target-site features cost the elastic net 0.005–0.012 AUC up to 50 s and help slightly from 55 s onwards, with log-loss gains of 0.006–0.016 from 70 to 90 s. For random forest the gain becomes positive at 45 s and stays between 0.004 and 0.014 AUC until 90 s. On Mirage, positions therefore start to add information about 45–55 s into the round, roughly when site takes are executed.
+
+# Death hotspots with HDBSCAN (L3)
+
+Death locations are clustered per side to find hotspots. Density-based clustering suits this better than k-means: it finds groups of any shape along corridors and choke points and labels isolated deaths as noise. With thousands of deaths pooled over all matches, plain DBSCAN with a single `eps` chains whole attack lanes into one cluster, because every step along a busy corridor passes the density test. **HDBSCAN**, the hierarchical version, needs no global `eps` and keeps dense cores of different densities apart, so it returns compact hotspots. Noise is cluster 0. The k-NN distance plots show the `eps` that plain DBSCAN would need (the knee of each curve).
+
+```{r}
+#| label: dbscan-deaths
+#| fig-height: 8
+min_pts <- 30   # roughly 1 % of each side's deaths
+
+# k-NN distance plot per side: the knee shows a sensible eps if plain DBSCAN is preferred
+op <- par(mfrow = c(1, 2))
+for (sd_ in c("CT", "T")) {
+  m <- as.matrix(filter(deaths, side == sd_)[, c("x", "y")])
+  dbscan::kNNdistplot(m, k = min_pts); title(sd_)
+}
+par(op)
+
+# HDBSCAN: dense cores of varying density, no global eps, no chaining along corridors
+hotspots <- deaths |>
+  filter(!is.na(side)) |>
+  group_by(side) |>
+  group_modify(\(d, key) {
+    h <- dbscan::hdbscan(as.matrix(d[, c("x", "y")]), minPts = min_pts)
+    mutate(d, hotspot = as.integer(h$cluster), member_prob = h$membership_prob)
+  }) |>
+  ungroup()
+
+hotspots |>
+  filter(hotspot > 0) |>
+  group_by(side, hotspot) |>
+  summarise(deaths = n(), main_callout = names(which.max(table(place))),
+            ct_win_rate_when_died_here = mean(ct_win01), .groups = "drop") |>
+  arrange(side, desc(deaths)) |>
+  kable(digits = 2, caption = "Death hotspots (cluster 0 = noise, not shown)")
+
+ggplot() +
+  geom_polygon(data = poly_df, aes(x, y, group = area_id), fill = "grey92", colour = NA) +
+  geom_point(data = hotspots |> filter(hotspot == 0), aes(x, y), colour = "grey60", size = 0.4) +
+  geom_point(data = hotspots |> filter(hotspot > 0), aes(x, y, colour = factor(hotspot)), size = 0.7) +
+  facet_wrap(~ side) + coord_fixed() + guides(colour = "none") +
+  labs(title = "Death hotspots by side (HDBSCAN; grey = noise)", x = NULL, y = NULL)
+```
+
+HDBSCAN separates compact hotspots on Mirage. The largest CT hotspot is B site (288 deaths); when a CT dies there, CT wins only 32 % of those rounds. Several separate hotspots on A site follow. For Ts the largest hotspots are A site (346 deaths), Apartments (317) and Top of Mid (190); T deaths at Top of Mid go with a CT win 80 % of the time. These win rates describe the rounds in which such deaths happen; they are associations, not effects of dying there.
+
+# Conclusions and limitations
+
+On Mirage, nav-mesh positions describe rounds well: setups, risky callouts, death hotspots and map control are all interpretable and consistent with how the map is played. As predictors they matter only late in the round. At 30 s the economy and the number of players alive contain everything that positions add. From about 45–55 s a small set of position features (distances to the relevant site, players on it, net control of each site) improves the models, and at 75 s it gives the best model of the study. Large feature sets, data-driven slots and k-nearest neighbours do not help with this sample size.
+
+**Limitations.**
+
+* **Sample size.** About 30 matches and 400–550 rounds per prediction time. AUC differences below about 0.01 are within resampling noise, and the paired p-values are optimistic because repeated-CV resamples overlap.
+* **Granularity.** The analysis uses three levels: nav area (`r nrow(areas)` on Mirage), callout (`r n_distinct(areas$place)`) and region (`r n_distinct(areas$region)`, from `place_regions.csv`). The regions are a tactical grouping chosen by hand; a different grouping could change the region-count features, though not the distances, slots or map control.
+* **Distances.** The `dist_to_*` features are shortest walking paths on the directed nav graph (the "custom similarity for graphs" of L3), so they respect walls; the position slots use straight-line (x, y, z) distance.
+* **Map control is a model, not an observation.** Reachability ignores what players can see; vision ignores where they can go and assumes a 90° field of view around the view angle at that tick. Both use awpy's default parameters (`MapControlParams`).
+* **Slots are habitual positions, not roles.** A slot count says how many players hold a spot, not which player has which role.
+* **Selection over time.** Each later prediction time uses only the rounds still being played, so results at different times describe different subsets of rounds.
+
+```{r}
+#| label: teardown
+stop_parallel()
+```
