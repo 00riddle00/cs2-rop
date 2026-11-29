@@ -1,8 +1,4 @@
 {
-  "9z-vs-g2-m1-dust2.dem": {
-    "drive_id": "1xx8eDCFNppcfRQh-N5DKnOkB4JAo0TDm",
-    "sha256": "8810f8ebb726886e4df9bbd69938be99f8161fd72b2b487741502d1d7678cab3"
-  },
   "aurora-vs-spirit-m1-mirage.dem": {
     "drive_id": "1o8DslGGzYG_wKF3wcSru8DxeYo-HpKZW",
     "sha256": "17accc02fe6ec2727063ba225593cab0efbf096033bb84e1f81c77173317eff7"
@@ -39,10 +35,6 @@
     "drive_id": "1M_VP0CCpUwpjvDQ3FjpnvB0nDH3hPfWK",
     "sha256": "bc6251413daa2447c1ff8ffea3029f92cfe5c53a6e71f286419abdc421eae410"
   },
-  "faze-vs-spirit-m1-dust2.dem": {
-    "drive_id": "1Y6YdGMr_6HbEXa3eGpZUo0MGJTdL40tB",
-    "sha256": "788f9141aacbd8298f62ce18761c7add373ad6a5c8e3c9f8180b63241777ff92"
-  },
   "faze-vs-vitality-m1-dust2.dem": {
     "drive_id": "1vjT1sp-bjZu7c1h9yfBSWXGG1ErH6EdI",
     "sha256": "2575e4e22ce1616daca4b5b4f5796d80a0a70e8d791e823fd27f5b8ee5d87ddc"
@@ -67,17 +59,9 @@
     "drive_id": "1sTZuAlGlAkl-dehhawp2FbUJrPGIHa-0",
     "sha256": "8800d56bb4ed02833612f03056d642b836435e35f4eabff4bfc8d0b8e53f91d6"
   },
-  "furia-vs-fut-m3-dust2.dem": {
-    "drive_id": "1Nc938S7U4q3EC6_l64KFmdlosBP45a5U",
-    "sha256": "c239935a46fa53719e25292c020c365559469283223b0748d756347231b1fbad"
-  },
   "furia-vs-g2-m2-dust2.dem": {
     "drive_id": "1TlPHDFFB8d3uk5D7WCipfQhGa17A5XOQ",
     "sha256": "6431eb36d0351b3d9774fd533348fa54038a46131bf71149e9efefb28e6c0641"
-  },
-  "furia-vs-legacy-m3-dust2.dem": {
-    "drive_id": "1_qGQXyaspB37qktl9q73pw-LffsLDYDe",
-    "sha256": "f3079a77e5b6b276bc792740c5d43513070723af4976315ca3888e428cc69eb4"
   },
   "furia-vs-mouz-m2-mirage.dem": {
     "drive_id": "1JMFHIHPyVLHxfq46M72uWDSubjJehaJ8",
@@ -86,14 +70,6 @@
   "furia-vs-vitality-m3-dust2.dem": {
     "drive_id": "107QEkBt8--VbLzGIglliedF2roASZBMp",
     "sha256": "11f095dc6dd0dc9d10976f1b929ee6a1272a6651c85f3fb7247356e3da709be3"
-  },
-  "fut-vs-mouz-m1-dust2.dem": {
-    "drive_id": "17PwJW1H2yKqSP2V4Nb5q7F8sKuK4cGfV",
-    "sha256": "fb8538dc32ef170220c9703ec879c10e6c56a4326c1c5e305937e0e3c19c2157"
-  },
-  "fut-vs-mouz-m3-mirage.dem": {
-    "drive_id": "105y017QlHiLPGD_NBHltqzbZyJkLyiJ0",
-    "sha256": "5a837c8300474f2927998a6b82edd86053344933653f812490e761b7f4690a3c"
   },
   "fut-vs-vitality-m2-dust2.dem": {
     "drive_id": "1T1iTovmLD2cXpS0amkXooXdBtacFlV3D",
@@ -111,25 +87,13 @@
     "drive_id": "1gzvaRwzq--wOGgYK0X9HZ-jGfbEjB_0G",
     "sha256": "0bdc35274f874fcbb1f250f0b37209c3ea6e9bd015de88c22826f80ad40c2629"
   },
-  "legacy-vs-falcons-m1-mirage.dem": {
-    "drive_id": "1GXvPMRzs05L7gK2lhyADhnQislFSA21i",
-    "sha256": "deeda64a7c879f69a10c1bd344e6966e4db44e75d74af1d26a733ee7add4e093"
-  },
   "legacy-vs-falcons-m1-mirage_08-29.dem": {
     "drive_id": "1YcNKMD1cPOGDBKxrKSrn0jtPbVAtNo2e",
     "sha256": "162670cf5a470898f05e265f6d72c83618baba7d671eff2f7c094656581a247b"
   },
-  "legacy-vs-falcons-m2-dust2.dem": {
-    "drive_id": "1bDYTFw_A5PlQ39rNNzuUNoTYw6qNn3Ln",
-    "sha256": "8fc1bae5b52a7580b89053f3896cb3bd77b39e89e073787fe002bb4b552934f9"
-  },
   "legacy-vs-falcons-m3-dust2.dem": {
     "drive_id": "1BpgMA8FDZjUFR3u7BlH-7ZyoXZ5YUza9",
     "sha256": "85960b4725578c22fc4dc7f84a9b9636278049dc954a5653c5bf1d083a168a16"
-  },
-  "legacy-vs-faze-m2-mirage.dem": {
-    "drive_id": "1g_tksjkNhJnVjzu5nYetIfcFjEfpSSKa",
-    "sha256": "c2f492c3f30ec0532c9e0cf0925f5dc8321da55dfa7fea6c11819ba23ec226bb"
   },
   "legacy-vs-furia-m1-mirage.dem": {
     "drive_id": "145dJ3-oEXkOLvR5L1l3kOvOyB3Zf2kpc",
@@ -146,10 +110,6 @@
   "legacy-vs-g2-m3-dust2.dem": {
     "drive_id": "12qshj8i1FQfjOweJQBC6ueTgaUJLuRVd",
     "sha256": "3831a2ff57773f59f89879132cf5df23dff0c77abb0d26ecf688d8fc44415278"
-  },
-  "legacy-vs-spirit-m1-dust2.dem": {
-    "drive_id": "1KNX4r40dyK2bIl6avRCugCFsWm-jf3WO",
-    "sha256": "a0928b4638d8674cb2f8134465f14f1ba400c80b1fdf994a1f1d59169513e085"
   },
   "mouz-vs-furia-m2-mirage.dem": {
     "drive_id": "1VnImQ2T_MkFZDBcyxjC-6tPbfkj4kZmY",
@@ -202,10 +162,6 @@
   "spirit-vs-mouz-m2-mirage_10-05.dem": {
     "drive_id": "15GhWmfjtUnMnNgGIcyod9oEYb_2P9xGP",
     "sha256": "21a2c34da37a8e81c42740861111db00cdb839aa533fa8191e9da8ca2106a95d"
-  },
-  "vitality-vs-9z-m1-dust2.dem": {
-    "drive_id": "1TDa3xzar9LYRLdzNFougb0Y4qJaQa93l",
-    "sha256": "9abc6a520f089608cfc2967b10ec97c5e71973fe16656a147a80e6ba6eeefd4d"
   },
   "vitality-vs-falcons-m2-dust2.dem": {
     "drive_id": "1Qkxlz7pzVx02TqE13Y8T_UIhLxadzIy9",

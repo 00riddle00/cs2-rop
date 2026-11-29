@@ -59,11 +59,13 @@
 \maketitle
 
 \begin{abstract}%   <- trailing '%' for backward compatibility of .sty file
-The Counter Strike 2 Round Outcome Prediction (CS2-ROP) project aims to predict the outcome of
-rounds played in the video game Counter Strike 2 using in-game metrics, with a primary focus on
-player location data in the game map. Machine learning models are used that take the selected
-in-game metrics at snapshot time frames during a round as input, and produce a quasi-real time
-prediction of which team is more probable to win the round.
+Predicting outcomes from in-game information is an established research direction in sports and
+esports, where game states offer measurable signals about competitive performance. However,
+research on Counter-Strike 2 round-outcome prediction using evolving in-game states, particularly
+player positioning, remains limited. Therefore, the Counter-Strike 2 Round Outcome Prediction
+(CS2-ROP) project investigates round outcomes using game-state variables extracted at one-second
+intervals from 49 professional map games. The analysis examines player positions, side, health,
+equipment, and economy as potential predictors, with the aim of developing round-win predictions.
 \end{abstract}
 
 \begin{keywords}
@@ -71,9 +73,6 @@ prediction of which team is more probable to win the round.
 \end{keywords}
 
 \section{Introduction}
-
-\textit{Note: This introduction is unfinished and unpolished. It is included only to help the reader
-understand the subject matter.}
 
 Our data mining research investigates the game of Counter-Strike 2 (CS2) by trying to predict the
 outcome of the round based on a player's position on the map and other factors like side, health,
@@ -136,23 +135,20 @@ outcomes are more predictable due to better connectivity quality, uniformity of 
 is, all players play in one area, rather than in separate locations) and other factors which in
 on-line games are harder to define quantitatively.
 
-For our research, we chose to investigate professional games of the top 10 teams playing each other
-based on hltv.org CS Rating 3.0 (teams) which is, if not one of the most robust rating systems for
-CS2 player performance ranking, at least the most widely accepted and used. The hltv.org database
-evaluates whether the teams at the time of their match were in the top 10 and filters out only these
-results. Of all types of matches, only LAN (Local Area Network) tournament matches were selected.
-The time frame chosen spanned from 2026-08-01 to 2026-10-11, totaling 72 days, during which 60
-matches were played. These matches consisted of games played in a "best-of" format, and for each
-game a different map is picked. The majority of matches were BO3 (Best of 3), with BO5 occurring
-rarely, and BO1 only once. 150 games overall were played. We've used convenient in-built data
-filtering options in hltv.org/stats for queries and slicing. We chose the two most played maps,
-Dust2 and Mirage. Of the 150 games played in the 60 matches of the period, 30 were on Dust2 and 30
-on Mirage, together making up 40\% of all games. At least one of the two maps was played in 47 of
-the 60 matches (78.3\%).
+For our research, we investigated professional LAN games in which both competing teams ranked
+among the top 10 in the weekly HLTV world team rankings applicable to the match date. We checked
+historical weekly rankings rather than relying solely on HLTV's Top 10 filter,
+which also returned matches involving teams outside the top 10. The selected period ran from
+2026-08-01 to 2026-10-11 (72 days). Across the eligible population, 44 best-of match series
+comprised 114 individual map games. We selected Dust2 and Mirage, the two most frequently played
+maps among these seven maps. There were 22 Dust2 and 27 Mirage games, together accounting for
+49 of 114 games (43.0\%). At least one selected map appeared in 36 of the 44 match series
+(81.8\%): 23 featured exactly one of these maps, 13 featured both, and eight featured neither.
+The 49 selected-map games represent 36 match series and constitute our analyzed dataset.
 
 Other than their popularity, there were other reasons that these two maps were picked. For the map
-Dust2, the CT/T round win-rate distribution is 49.7\%/50.3\% respectively, almost an ideal 50-50
-"coin-toss", so to say. Mirage has greater variance, with 55.8\%/44.2\% distribution. We find this
+Dust2, the CT/T round win-rate distribution is 48.8\%/51.2\% respectively, almost an ideal 50-50
+"coin-toss", so to say. Mirage has greater variance, with 55.1\%/44.9\% distribution. We find this
 difference an interesting point of investigation, by trying to see how our model will fare for maps
 which have side-oriented and side-independent round outcomes. These two maps are well-known in
 pro-play and have been played for decades, so win-rate distribution isn't a sort of recency-bias,
@@ -173,12 +169,11 @@ machine learning model training. In an initial data test, a single match played 
 between variables will be extremely high, thus narrowing will make it more manageable for the
 intended scope of our research.
 
-One of the key challenges in initializing a relevant database is parsing the Demo files that store
-the entire information about a game tick-by-tick. Tick rate is the rate of recorded instances per
-second. Actual matches have 128 tick rate, CS2 Demo files have 64 tick rate to save space. While
-this may incur some loss of information, 64 instances per second is considered enough to account for
-all of the important events, except micromovements or minuscule information about crosshair
-placement or accurate hitbox hit instances.
+One of the key challenges in constructing the dataset is parsing demo files containing game-state
+information recorded over time. Counter-Strike 2 servers operate at 64 ticks per second and use
+sub-tick timing for player actions; the demo recordings do not represent a reduction from a
+128-tick CS2 server rate. For this study, game-state observations were extracted at one-second
+intervals to make the analysis computationally manageable.
 
 \section{Literature Review}
 
@@ -192,7 +187,7 @@ this literature review mainly seeks to highlight the studies which have the most
 established goal, that is round outcome prediction using in-game metrics, as well as reviewing
 publicly available tools that have sought to achieve similar goals.
 
-Of primary interest was the work done by \cite{xia2025_cs} To the best of our knowledge, it is the
+Of primary interest was the work done by \cite{xia2025_cs}. To the best of our knowledge, it is the
 only study focused on round win and match win prediction using spatial positioning as one of the key
 predictors. XGBoost, Logistic regression and Decision tree ML methods were implemented. While the
 data was limited to CS:GO professional matches in 2022 and only the Dust2 map, the results showed
@@ -299,13 +294,17 @@ translation.
 
 \subsection{Data set}
 
-From the hltv.org database (hltv), the top 10 teams by hltv ranking were chosen and 60 matches were
-downloaded as demo files for the maps Dust2 and Mirage in which these teams were playing. Awpy was
-used to parse the data in the demo files. A total of 1257 rounds were parsed, generating various
-categories of parsed data, such as economy, kill and death, round state data, etc.
+We included 49 individual map games (22 Dust2 and 27 Mirage) drawn from 36 best-of match
+series meeting the historical HLTV Top 10 eligibility criterion described in the Introduction.
+The demo recordings were parsed with Awpy. In total, 1011 rounds were extracted, along with
+round-level data on economy, kills, deaths, and game state. Fifty physical demo files represent
+these 49 map games because one game (Falcons versus Natus Vincere on Mirage) was recorded in two
+parts and is combined during processing.
 
-The names of the top 10 teams selected were: 9z, Aurora, FURIA, FUT, FaZe, Falcons, G2, Legacy,
-MOUZ, NAVI (also referred to as Natus Vincere), Spirit, Vitality
+The 12 distinct teams represented across the analyzed games were: 9z, Aurora, FURIA, FUT,
+FaZe, Falcons, G2, Legacy, MOUZ, NAVI (also referred to as Natus Vincere), Spirit, and Vitality.
+Because the weekly rankings changed over the study period, 12 distinct teams qualified by
+ranking in the Top 10 at the time of at least one included match series.
 
 For exploratory data analysis purposes, round state data (round\_states) was created by aggregating
 round, bomb, equipment, economy and health data team-wide for each 1 s snapshot during a round. This
@@ -316,59 +315,66 @@ variables contained within the enriched round data dataset are presented in Appe
 \begin{table}[H]
   \centering
   \caption{Information about the round, round state and enriched round state datasets}
-  \label{tab:placeholder}
+  \label{tab:dataset-overview}
   \begin{tabular}{|c|c|c|c|c|c|}\hline
-    Dataset & Rows & Columns & Missing values & Matches & Rounds\\
+    Dataset & Rows & Columns & Missing values & Map games & Rounds\\
     \hline
-    rounds & 1257 & 26 & 1288 & 60 & 1257 \\
+    rounds & 1011 & 26 & 1038 & 49 & 1011 \\
     \hline
-    round\_states & 116201 & 45 & 195710 & 60 & 1257 \\
+    round\_states & 93935 & 45 & 158622 & 49 & 1011 \\
     \hline
-    round\_states\_enriched & 116201 & 59 & 250917 & 60 & 1257 \\
+    round\_states\_enriched & 93935 & 59 & 203666 & 49 & 1011 \\
     \hline
   \end{tabular}
 \end{table}
+
+The processed datasets contain 49 distinct map-game identifiers and 1011 unique rounds. The
+round-level checks found no duplicate combinations of game identifier, map, and round number.
+Enriching the per-second snapshots with round-level information preserved all 93935 snapshot rows.
+These checks establish structural consistency, but do not independently validate every extracted
+feature against a second parser or official match records.
 
 \subsection{Exploratory data analysis}
 
 Using the data in the enriched round states dataset, exploratory data analysis was performed. First
 we present some information about the dataset itself.
 
-Table 2 lists the missing values in the enriched round dataset. seconds\_since\_plant, plant\_site
-and plant\_tick have many missing values because they are computed only if a bomb plant occurs
-during a round. ct\_won\_previous\_round can only be computed from the second round onwards, thus
-values are missing for the first round. The remaining missing values belong to the match Falcons vs
-Natus Vincere on the Mirage map, due to an error during demo file parsing. Data imputation was not
-attempted. If imputing the missing data for this match will prove to be impossible, then it will be
-removed from the dataset.
-
+Table 2 lists missing values in the enriched round-state dataset. The planting-related fields
+\texttt{seconds\_since\_plant}, \texttt{plant\_site}, and \texttt{plant\_tick} are unavailable
+when no bomb plant occurs. The field \texttt{ct\_won\_previous\_round} is unavailable in the
+first round of each game. In Falcons versus Natus Vincere on Mirage, the recording was split into
+two parts, and some first-half round-end events were unavailable. All 21 rounds and their winners
+were reconstructed from the available game-state and score information. However, the end reasons
+for the first 12 rounds and buy-type values for 11 rounds could not be recovered. These missing
+round-level values also appear repeatedly in the snapshot-level dataset after enrichment. The
+game remains in the analyzed dataset.
 \begin{table}[H]
   \centering
   \caption{Missing variables in the enriched round data dataset}
-  \label{tab:placeholder}
+  \label{tab:missing-values}
   \begin{tabular}{|c|c|c|}\hline
     Variable & Missing values & \% Missing \\\hline
-    seconds\_since\_plant & 97855 & 84.2\\\hline
-    plant\_site & 97855 & 84.2\\\hline
-    plant\_tick & 47215 & 40.6\\\hline
-    ct\_won\_previous\_round & 4116 & 3.5\\\hline
-    reason\_name & 1263 & 1.1\\\hline
-    ct\_buy\_type & 1198 & 1.0\\\hline
-    t\_buy\_type & 1198 & 1.0\\\hline
-    first\_death\_side & 217 & 0.2\\ \hline
+    seconds\_since\_plant & 79311 & 84.4\\\hline
+    plant\_site & 79311 & 84.4\\\hline
+    plant\_tick & 37913 & 40.4\\\hline
+    ct\_won\_previous\_round & 3365 & 3.6\\\hline
+    reason\_name & 1263 & 1.3\\\hline
+    ct\_buy\_type & 1198 & 1.3\\\hline
+    t\_buy\_type & 1198 & 1.3\\\hline
+    first\_death\_side & 107 & 0.1\\ \hline
   \end{tabular}
 \end{table}
 
-Table 3 lists the number of matches and rounds played for each map.
+Table 3 lists the number of map games and rounds played for each map.
 
 \begin{table}[H]
   \centering
-  \caption{Number of rounds and matches played by map}
-  \label{tab:placeholder}
+  \caption{Number of rounds and map games played by map}
+  \label{tab:map-coverage}
   \begin{tabular}{|c|c|c|}\hline
-    Map name & Matches played & \% Rounds played \\\hline
-    Dust2 & 30 & 628\\\hline
-    Mirage & 30 & 629\\\hline
+    Map name & Map games & Rounds played \\\hline
+    Dust2 & 22 & 447\\\hline
+    Mirage & 27 & 564\\\hline
   \end{tabular}
 \end{table}
 
@@ -382,7 +388,7 @@ occuring.
   \centering
   \includegraphics[width=1.0\linewidth]{figures/cs2_combined_analysis/01_round_duration_distribution.pdf}
   \caption{Round duration distribution by map type}
-  \label{fig:placeholder}
+  \label{fig:round-duration}
 \end{figure}
 
 \newpage
@@ -393,12 +399,13 @@ balanced win share for both sides, while Mirage favors the CT side.
   \centering
   \includegraphics[width=1.0\linewidth]{figures/cs2_combined_analysis/02_side_win_share_by_map.pdf}
   \caption{Side win share by map}
-  \label{fig:placeholder}
+  \label{fig:side-win-share}
 \end{figure}
 
 \newpage
-Table 4 and Figure 3 shows the win types by map. The missing values the Mirage map are from the
-previously mentioned match with error in data parsing. ct\_win and terrorist\_win types are achieved
+Table 4 and Figure 3 show the win types by map. The 12 missing Mirage win conditions
+correspond to unavailable round-end reasons in the reconstructed Falcons versus Natus Vincere
+game. ct\_win and terrorist\_win types are achieved
 by one side killing all players from the other side without a bomb being planted. target\_bombed is
 a T side victory by bomb plant with the CT side not being able to defuse it in time, and
 bomb\_defused is the CT victory type where they manage to defuse the bomb in time. target\_saved is
@@ -407,20 +414,20 @@ a CT side win by running out the timer, that is the T side is unable to plant th
 \begin{table}[H]
   \centering
   \caption{Win types by map}
-  \label{tab:placeholder}
+  \label{tab:win-conditions}
   \begin{tabular}{|c|c|c|c|}\hline
     Map & Win type & Rounds with this win type & \% Rounds\\\hline
-    Dust2 & bomb\_defused & 79 & 12.6\\\hline
-    Dust2 & ct\_win & 210 & 33.4\\\hline
-    Dust2 & target\_bombed & 129 & 20.5\\\hline
-    Dust2 & target\_saved & 23 & 3.7\\\hline
-    Dust2 & terrorists\_win & 187 & 29.8\\\hline
-    Mirage & bomb\_defused & 75 & 11.9\\\hline
-    Mirage & ct\_win & 225 & 35.8\\\hline
-    Mirage & target\_bombed & 105 & 16.7\\\hline
-    Mirage & target\_saved & 43 & 6.8\\\hline
-    Mirage & terrorists\_win & 169 & 26.9\\\hline
-    Mirage & NA & 12 & 1.9\\\hline
+    Dust2 & bomb\_defused & 49 & 11.0\\\hline
+    Dust2 & ct\_win & 152 & 34.0\\\hline
+    Dust2 & target\_bombed & 91 & 20.4\\\hline
+    Dust2 & target\_saved & 17 & 3.8\\\hline
+    Dust2 & terrorists\_win & 138 & 30.9\\\hline
+    Mirage & bomb\_defused & 69 & 12.2\\\hline
+    Mirage & ct\_win & 195 & 34.6\\\hline
+    Mirage & target\_bombed & 93 & 16.5\\\hline
+    Mirage & target\_saved & 39 & 6.9\\\hline
+    Mirage & terrorists\_win & 156 & 27.7\\\hline
+    Mirage & NA & 12 & 2.1\\\hline
   \end{tabular}
 \end{table}
 
@@ -428,25 +435,26 @@ a CT side win by running out the timer, that is the T side is unable to plant th
   \centering
   \includegraphics[width=0.85\linewidth]{figures/cs2_combined_analysis/03_win_condition_distribution.pdf}
   \caption{Win type distribution by map}
-  \label{fig:placeholder}
+  \label{fig:win-condition}
 \end{figure}
 
 \newpage
-Figure 4 shows the win shares by side and map among different teams. While the shares are more or
-less even, it can be inferred that some teams are better at playing the T side, likely due to being
-better attackers, and some being better on the CT side, likely being better defenders.
+Figure 4 shows the win shares by side and map among different teams. The observed shares differ
+across teams, maps, and sides, but several team-map combinations
+contain only a small number of games. These descriptive differences should not be interpreted as
+reliable evidence of persistent attacking or defending strengths.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/04_team_win_rate_by_map_side.pdf}
   \caption{Share of rounds won by side, map and team}
-  \label{fig:placeholder}
+  \label{fig:team-map-side}
 \end{figure}
 
 \newpage
 Figure 5 shows a heatmap of CT win rate based on how many players are alive on each side.
 Unsurprisingly, CT win rates remain high if the CT side has an advantage in player number, and vice
-versa. The seemingly peculiar case of CTs losing some matches with 0 T players being alive is due to
+versa. The seemingly peculiar case of CTs losing some rounds with 0 T players being alive is due to
 the CT side killing all T players, but not having enough time to defuse the planted bomb, resulting
 in a T victory.
 
@@ -454,20 +462,20 @@ in a T victory.
   \centering
   \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/06_alive_player_win_rate_heatmap.pdf}
   \caption{Heatmap of CT win rate according to how many players are alive on each side}
-  \label{fig:placeholder}
+  \label{fig:alive-heatmap}
 \end{figure}
 
 \newpage
 Figure 6 shows box plots of the number of players alive at the end of rounds along with their
 average health. The T side being the attacking side usually has a lower average health at the end of
 a round. Figure 7 shows more clearly the distribution of alive players by side and map at the end of
-a round, with the most common occurrence being that only one player survives on both sides.
+a round, with the distributions of surviving player counts varying by side and map.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/07_round_end_alive_and_health.pdf}
   \caption{Number of players and their average health at the end of round by side and map}
-  \label{fig:placeholder}
+  \label{fig:round-end-health}
 \end{figure}
 
 \newpage
@@ -476,7 +484,7 @@ a round, with the most common occurrence being that only one player survives on 
   \centering
   \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/08_round_end_alive_distribution.pdf}
   \caption{Distribution of alive players at the end of round by side and map}
-  \label{fig:placeholder}
+  \label{fig:round-end-survivors}
 \end{figure}
 
 \newpage
@@ -494,7 +502,7 @@ likely to win the round.
   \centering
   \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/09_bomb_plant_rate.pdf}
   \caption{Percentage of rounds with bomb plant by map}
-  \label{fig:placeholder}
+  \label{fig:bomb-plant-rate}
 \end{figure}
 
 \newpage
@@ -503,14 +511,14 @@ likely to win the round.
   \centering
   \includegraphics[width=0.7\linewidth]{figures/cs2_combined_analysis/10_bomb_plant_site_distribution.pdf}
   \caption{Distribution of which bomb site was chosen for planting by map}
-  \label{fig:placeholder}
+  \label{fig:bomb-site}
 \end{figure}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/11_t_win_rate_by_plant_status.pdf}
   \caption{Distribution of T side wins by bomb plant and bomb site choice status}
-  \label{fig:placeholder}
+  \label{fig:plant-status}
 \end{figure}
 
 \newpage
@@ -535,18 +543,18 @@ than the CT side.
 \begin{table}[H]
   \centering
   \caption{CT and T buy types with corresponding CT win rates}
-  \label{tab:placeholder}
+  \label{tab:buy-type}
   \begin{tabular}{|c|c|c|c|}\hline
-    CT buy type & T buy type & \% CT win rate & Number of CT win rounds \\\hline
-    pistol & pistol & 0.53 & 120\\\hline
-    eco & force & 0 & 5\\\hline
-    eco & full & 0.075 & 40\\\hline
-    force & eco & 1 & 12\\\hline
-    force & force & 0.22 & 37\\\hline
-    force & full & 0.21 & 150\\\hline
-    full & eco & 0.92 & 78\\\hline
-    full & force & 0.72 & 191\\\hline
-    full & full & 0.54 & 613\\\hline
+    CT buy type & T buy type & CT win proportion & Rounds \\\hline
+    pistol & pistol & 0.52 & 98\\\hline
+    eco & force & 0 & 4\\\hline
+    eco & full & 0.08 & 36\\\hline
+    force & eco & 1 & 10\\\hline
+    force & force & 0.25 & 32\\\hline
+    force & full & 0.23 & 119\\\hline
+    full & eco & 0.91 & 65\\\hline
+    full & force & 0.70 & 152\\\hline
+    full & full & 0.53 & 484\\\hline
   \end{tabular}
 \end{table}
 
@@ -556,7 +564,7 @@ than the CT side.
   \centering
   \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/13_buy_type_matchup_heatmap.pdf}
   \caption{CT Win rate by side buy type across both maps}
-  \label{fig:placeholder}
+  \label{fig:buy-types}
 \end{figure}
 
 \newpage
@@ -571,12 +579,12 @@ winning the round.
   \centering
   \caption{Alive player by side advantage and CT win rates with corresponding statistics, at 30s
 snapshot. Rounds indicates how many rounds had such an advantage. }
-  \label{tab:placeholder}
+  \label{tab:alive-advantage}
   \begin{tabular}{|c|c|c|c|c|}\hline
     Advantage & Rounds & \% CT win \\\hline
-    More CTs alive & 300 & 81\\\hline
-    Equal player counts & 749 & 50.7\\\hline
-    More Ts alive & 208 & 19.2\\\hline
+    More CTs alive & 244 & 81.2\\\hline
+    Equal player counts & 604 & 50.0\\\hline
+    More Ts alive & 163 & 17.8\\\hline
   \end{tabular}
 \end{table}
 
@@ -584,7 +592,7 @@ snapshot. Rounds indicates how many rounds had such an advantage. }
   \centering
   \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/14_alive_advantage_at_30s.pdf}
   \caption{Change in CT win rate by side alive player count advantage}
-  \label{fig:placeholder}
+  \label{fig:alive-advantage}
 \end{figure}
 
 \newpage
@@ -594,12 +602,12 @@ snapshot. Rounds indicates how many rounds had such an advantage. }
   \caption{Equipment advantage and CT win rates with corresponding statistics, at 30s snapshot. Rounds
   indicates how many rounds had such an advantage. Means calculated by taking every round (CT - T)
 value and then taking the mean of those values}
-  \label{tab:placeholder}
+  \label{tab:equipment-advantage}
   \begin{tabular}{|c|c|c|c|c|}\hline
     Advantage & Rounds & \% CT win & Mean equip. val. diff. & Mean money diff. \\\hline
-    CT higher equipment value & 793 & 68.7 & 9770 & 5265 \\\hline
-    Equal equipment value & 6 & 50 & 0 & -617 \\\hline
-    T higher equipment value & 458 & 25.1 & -8162 & -5151 \\\hline
+    CT higher equipment value & 638 & 67.9 & 9741 & 5205 \\\hline
+    Equal equipment value & 5 & 40.0 & 0 & 1910 \\\hline
+    T higher equipment value & 368 & 25.5 & -8187 & -5445 \\\hline
   \end{tabular}
 \end{table}
 
@@ -608,12 +616,12 @@ value and then taking the mean of those values}
   \caption{Player health point and armor advantage and CT win rates with corresponding statistics, at
 30s snapshot. Means calculated by taking every round (CT - T) value and then taking the mean of
 those values}
-  \label{tab:placeholder}
+  \label{tab:health-armor}
   \begin{tabular}{|c|c|c|c|c|}\hline
     Advantage & Rounds & \% CT Win & Mean HP diff. & Mean armor diff. \\\hline
-    CTs higher HP & 551 & 68.4 & 95.5 & 120.1 \\\hline
-    Equal HP & 342 & 51.8 & 0 & 27.6 \\\hline
-    Ts higher HP & 364 & 29.9 & -76.7 & -84.4 \\\hline
+    CTs higher HP & 446 & 68.2 & 94.0 & 117.8 \\\hline
+    Equal HP & 278 & 52.2 & 0 & 33.9 \\\hline
+    Ts higher HP & 287 & 27.9 & -74.1 & -87.3 \\\hline
   \end{tabular}
 \end{table}
 
