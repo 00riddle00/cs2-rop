@@ -2,7 +2,7 @@
 
 For every round of one map, the script picks the same snapshot that Part 3 uses for
 each prediction time t: the latest ``snapshots.parquet`` tick with
-``freeze_end_tick < tick`` and ``(tick - freeze_end_tick) / tick_rate <= t``.
+``freeze_end_tick <= tick`` and ``(tick - freeze_end_tick) / tick_rate <= t``.
 At those ticks it runs awpy's map-control model and writes, per method:
 
 * ``map_control.parquet``: match_id, round_num, snapshot_s, tick, method, ct, t,
@@ -76,7 +76,7 @@ def read_targets(snap_glob: str, rounds_file: str, map_name: str, times: list[fl
         ["match_id", "round_num"])
 
     ticks = ticks.merge(rounds, on=["match_id", "round_num"], how="inner")
-    ticks = ticks[ticks["tick"] > ticks["freeze_end_tick"]]
+    ticks = ticks[ticks["tick"] >= ticks["freeze_end_tick"]]   # freeze-end snapshot = round start (t = 0)
     ticks["seconds"] = (ticks["tick"] - ticks["freeze_end_tick"]) / tick_rate
 
     out = []
@@ -165,7 +165,7 @@ def main(argv=None):
     ap.add_argument("--demo-dir", default="demos")
     ap.add_argument("--nav-out", default="data/analysis/nav",
                     help="folder of cs2_nav_callouts.py outputs (per-map sub-folder); outputs go there too")
-    ap.add_argument("--times", nargs="+", type=float, default=[30, 45, 60, 75])
+    ap.add_argument("--times", nargs="+", type=float, default=[0, 15, 30, 45, 60, 75])
     ap.add_argument("--methods", nargs="+", default=["reachability", "vision"],
                     choices=["reachability", "vision", "raycast"])
     ap.add_argument("--tick-rate", type=float, default=64.0)

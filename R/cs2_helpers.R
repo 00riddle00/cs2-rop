@@ -122,7 +122,7 @@ par_lapply <- function(X, FUN, packages = character()) {
 # Reads rounds.parquet and round_states.parquet and returns
 #   $rounds        one row per round, with the outcome coded three ways (`response`,
 #                  `outcome`, `y`) and the regime (pistol / overtime / regulation);
-#   $snapshot_all  one row per round: the latest post-freeze state at or before
+#   $snapshot_all  one row per round: the latest state from freeze end onwards at or before
 #                  `snapshot_s` seconds, joined with round-level fields (buy types,
 #                  freeze-end equipment, previous-round result, round duration).
 # `live_at_snapshot` is TRUE when the round lasted longer than `snapshot_s`. Rounds that
@@ -150,7 +150,9 @@ load_snapshot_data <- function(rounds_file, round_states_file, snapshot_s = 30) 
     dplyr::as_tibble() |>
     dplyr::select(-dplyr::any_of(setdiff(names(join_fields), c("match_id", "map", "part", "round_num")))) |>
     dplyr::inner_join(join_fields, by = c("match_id", "map", "part", "round_num")) |>
-    dplyr::filter(!is.na(tick), tick > freeze_end_tick, seconds <= snapshot_s) |>
+    # tick >= freeze_end_tick: the snapshot taken exactly at freeze end (seconds = 0) is the
+    # round-start state; later snapshot times always pick a later snapshot.
+    dplyr::filter(!is.na(tick), tick >= freeze_end_tick, seconds <= snapshot_s) |>
     dplyr::group_by(match_id, map, part, round_num) |>
     dplyr::slice_max(order_by = seconds, n = 1, with_ties = FALSE) |>
     dplyr::ungroup() |>

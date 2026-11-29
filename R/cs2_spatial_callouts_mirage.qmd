@@ -85,12 +85,12 @@ run_nav_step  <- TRUE   # run scripts/cs2_nav_callouts.py automatically if its o
 k_grid        <- 2:8
 B_stab        <- 100
 # Prediction times for the "value of positions over time" section (s after freeze end).
-snapshot_times <- c(30, 45, 60, 75)
+snapshot_times <- c(0, 15, 30, 45, 60, 75)
 time_models    <- c("glmnet", "knn", if (run_nonlinear) "rf")   # kept small: 4 times x 5 feature sets
 n_slots        <- 5     # "player-like" position slots per side (5 players per team)
 # Fine time grid: when do positions start to add value? (numeric + bomb vs + target-site features)
 run_time_grid  <- TRUE
-grid_times     <- seq(30, 90, by = 5)
+grid_times     <- c(0, 15, seq(30, 90, by = 5))
 grid_models    <- c("glmnet", if (run_nonlinear) "rf")
 slot_k_grid    <- 3:8   # k values compared for the slot clustering
 run_mc_step    <- TRUE  # run scripts/cs2_map_control.py automatically if its outputs are missing
@@ -269,7 +269,9 @@ sa <- sa |>
   inner_join(rounds |> select(match_id, round_num, freeze_end_tick, round_duration_s,
                               ct_win01 = y, regime, live_at_snapshot, ct_buy_type, t_buy_type),
              by = c("match_id", "round_num")) |>
-  filter(tick > freeze_end_tick) |>          # freeze time removed using the real freeze end
+  # Freeze time removed using the real freeze end. The snapshot taken exactly at freeze
+  # end (seconds = 0) is kept: it is the state at round start, used for the 0 s checkpoint.
+  filter(tick >= freeze_end_tick) |>
   mutate(seconds = (tick - freeze_end_tick) / tick_rate)
 
 kable(count(sa, side, alive), caption = "Post-freeze snapshot rows by side and alive status")
@@ -726,7 +728,9 @@ The lasso (α = 1) selects only numeric variables: equipment value of both sides
 
 # Spatial value over time {#spatial-value-over-time}
 
-At 30 s, positions mostly reflect default setups, and the economy already determines what each side can do. Later in the round, positions carry what has been decided: a site take, a rotation, a lurk. This section repeats the comparison at 30, 45, 60 and 75 s, with the same rules at every time: latest snapshot at or before t, **rounds still being played at t**, regulation rounds only, match-grouped folds.
+At 30 s, positions mostly reflect default setups, and the economy already determines what each side can do. Later in the round, positions carry what has been decided: a site take, a rotation, a lurk. This section repeats the comparison at 0, 15, 30, 45, 60 and 75 s, with the same rules at every time: latest snapshot at or before t, **rounds still being played at t**, regulation rounds only, match-grouped folds.
+
+The two early checkpoints anchor the time axis. At **0 s** (the snapshot taken exactly at freeze end) every player is alive at full health and standing on a spawn point, so the state contains only the economy: what each side bought and how much money remains. Position features there describe spawn points and serve as a check that the models find no signal where none should exist. At **15 s** players have reached their first positions and only a few early fights have happened, so the round state is still mostly the economy plus the opening setup.
 
 The comparison differs from the 30 s benchmark in four ways:
 
@@ -756,6 +760,7 @@ Properties of the slots:
 # k-means slots for one side; players are assigned to the nearest centre.
 fit_slots <- function(d, k, z_weight = 2, seed = 2026) {
   X <- cbind(d$x, d$y, z_weight * d$z)
+  k <- min(k, nrow(unique(X)))   # at round start players stand on a limited set of spawn points
   set.seed(seed)
   km <- stats::kmeans(X, centers = k, nstart = 25, iter.max = 100)
   lab <- tibble(slot = km$cluster, region = d$region) |>
@@ -974,7 +979,7 @@ Fewer rounds are still being played at later times, and those rounds are a selec
 
 ```{r}
 #| label: time-mc-descriptive
-#| fig-height: 4
+#| fig-height: 6
 if (any(lengths(purrr::map(time_data, "mc_names")) > 0)) {
   mc_method <- if ("mc_reachability_net" %in% names(time_data[[1]]$df)) "reachability" else
     sub("^mc_(.*)_net$", "\\1", grep("^mc_[a-z]+_net$", names(time_data[[1]]$df), value = TRUE)[1])
@@ -983,7 +988,7 @@ if (any(lengths(purrr::map(time_data, "mc_names")) > 0)) {
               net = .data[[paste0("mc_", mc_method, "_net")]])) |>
     mutate(t = factor(t, levels = paste0(snapshot_times, " s"))) |>
     ggplot(aes(net, fill = outcome)) +
-    geom_density(alpha = 0.5) + facet_wrap(~ t, nrow = 1) +
+    geom_density(alpha = 0.5) + facet_wrap(~ t, nrow = 2) +
     geom_vline(xintercept = 0, linetype = 2) +
     labs(title = paste0("Net map control (", mc_method, ", CT minus T share of the map) by round outcome"),
          x = "net control (> 0: CT holds more)", y = NULL, fill = NULL)
@@ -1121,7 +1126,7 @@ AUC only says whether CT wins get higher scores than T wins. For a win-probabili
 
 ```{r}
 #| label: calibration
-#| fig-height: 7
+#| fig-height: 10
 oof_probs <- function(fit, df) {
   fit$pred |>
     group_by(rowIndex) |>
@@ -1162,7 +1167,7 @@ Out-of-fold probabilities lie close to the diagonal at every time. The Brier sco
 
 ## When do positions start to matter? A finer time grid
 
-The four times above are coarse. Here the baseline (`numeric_plant`) and the target-site set (`plant_target`) are compared every 5 s from `r min(grid_times)` to `r max(grid_times)` s with elastic net and random forest. Each time has its own rounds (still live at t) and its own match-grouped folds; the gain is paired by resample as before. The shaded band is the 10–90 % range over resamples.
+The four times above are coarse. Here the baseline (`numeric_plant`) and the target-site set (`plant_target`) are compared at 0 and 15 s and then every 5 s from 30 to `r max(grid_times)` s, with elastic net and random forest. Each time has its own rounds (still live at t) and its own match-grouped folds; the gain is paired by resample as before. The shaded band is the 10–90 % range over resamples.
 
 Neighbouring times share most of their rounds and the snapshots are a few seconds apart, so the points are **not independent**: read the curve as a smoothed picture, not 13 separate tests.
 
