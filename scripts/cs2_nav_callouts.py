@@ -10,7 +10,9 @@ What it does
     with stacked floors resolved by the area's height at that (x, y) — a plane
     fitted through the corners — so a player in a tunnel is not put on the bridge
     above. Points that fall just outside the mesh (edges, jumps) are snapped to
-    the nearest area within ``snap_dist`` units.
+    the nearby area (within ``snap_dist`` units) whose floor height is closest; the
+    same applies to points inside a polygon of another floor (e.g. a player in a lower
+    passage just outside its polygon, below an upper-floor area).
 3.  Labels nav areas with callouts. CS2 .nav files contain **no place names**;
     callouts come from the demo field ``last_place_name`` (m_szLastPlaceName).
     The callout of an area is the majority ``last_place_name`` of alive players
@@ -55,7 +57,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
-NAV_OUTPUT_VERSION = "4"  # bump when outputs change; Part 3 rebuilds older outputs
+NAV_OUTPUT_VERSION = "5"  # bump when outputs change; Part 3 rebuilds older outputs
 PLACE_COLUMNS = ("place", "last_place_name", "player_last_place_name", "area_name", "place_reported")
 XYZ_ALIASES = {"X": "x", "Y": "y", "Z": "z"}
 
@@ -215,14 +217,21 @@ class AreaLocator:
         return a + b * x + c * y
 
     def locate(self, x, y, z, z_below: float = 48.0, z_above: float = 96.0,
-               snap_dist: float = 64.0, snap_z: float = 96.0) -> pd.DataFrame:
+               snap_dist: float = 64.0, snap_z: float = 64.0, snap_k: int = 48) -> pd.DataFrame:
         """Return area_id, assigned_by, dz (player z - floor z) and snap_dist per point.
 
         assigned_by: 'inside'  — XY inside polygon and -z_below <= dz <= z_above
-                     'inside_z_far' — inside in XY, but no floor within tolerance
-                                      (closest floor used; treat with care)
-                     'snapped' — outside all polygons, nearest area within snap_dist
+                     'snapped' — no polygon on the player's level contains the point;
+                                 assigned to the nearby area (within snap_dist in XY)
+                                 whose floor is closest in height (|dz| <= snap_z)
+                     'inside_z_far' — inside a polygon in XY, but neither that floor nor
+                                      any nearby area is within the height tolerance
+                                      (closest floor kept; usually mid-air: jumps, drops)
                      'none'    — unassigned
+
+        Points inside an upper-floor polygon but standing on the level below (for example
+        in a passage just outside the lower area's polygon) are snapped to the lower level:
+        among nearby areas the one with the closest floor height wins, not the nearest edge.
         """
         x, y, z = (np.asarray(v, dtype=float) for v in (x, y, z))
         n = len(x)
@@ -258,23 +267,30 @@ class AreaLocator:
         assigned_by = np.where(z_ok, "inside", np.where(inside, "inside_z_far", "none")).astype(object)
         snap_d = np.where(inside, 0.0, np.nan)
 
-        # Snap points that fall outside every polygon to the nearest area.
-        # ('inside_z_far' points keep their closest floor; they are usually mid-air.)
-        todo = np.where(~inside)[0]
+        # Snap every point without a polygon on its own level: points outside all polygons
+        # and points inside a polygon of another floor ('inside_z_far'). Candidates are the
+        # areas owning the snap_k nearest edge samples within snap_dist (XY); the winner is
+        # the candidate whose floor is closest in height, with XY distance as tie-breaker.
+        todo = np.where(~z_ok)[0]
         if len(todo):
-            kq = min(16, len(self.samples))
+            kq = min(snap_k, len(self.samples))
             d, j = self.tree.query(np.column_stack([x[todo], y[todo]]), k=kq)
             d, j = np.atleast_2d(d), np.atleast_2d(j)
-            for r, p in enumerate(todo):
-                for dd, jj in zip(d[r], j[r]):
-                    if dd > snap_dist:
-                        break
-                    k = self.sample_owner[jj]
-                    dz = z[p] - self.area_height(k, x[p], y[p])
-                    if -snap_z <= dz <= snap_z:
-                        best_k[p], best_dz[p], snap_d[p] = k, dz, dd
-                        assigned_by[p] = "snapped"
-                        break
+            owner = self.sample_owner[j]                                   # (m, kq)
+            a, b, c = (self.planes[owner, i] for i in range(3))
+            dz_c = z[todo, None] - (a + b * x[todo, None] + c * y[todo, None])
+            ok = (d <= snap_dist) & (np.abs(dz_c) <= snap_z)
+            score = np.where(ok, np.abs(dz_c) + 1e-3 * d, np.inf)
+            pick = np.argmin(score, axis=1)
+            rows = np.arange(len(todo))
+            found = np.isfinite(score[rows, pick])
+            # A snapped candidate replaces an 'inside_z_far' floor only if it is closer in height.
+            better = found & (np.abs(dz_c[rows, pick]) < best_abs[todo])
+            p = todo[better]
+            best_k[p] = owner[rows, pick][better]
+            best_dz[p] = dz_c[rows, pick][better]
+            snap_d[p] = d[rows, pick][better]
+            assigned_by[p] = "snapped"
 
         area_id = np.where(best_k >= 0, self.ids[np.clip(best_k, 0, None)], -1)
         return pd.DataFrame({"area_id": area_id, "assigned_by": assigned_by,

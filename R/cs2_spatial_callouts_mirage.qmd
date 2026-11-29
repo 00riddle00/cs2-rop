@@ -113,7 +113,7 @@ nav_cmd_args <- c("run", "--with", "scipy", "--with", "scikit-learn", "python",
                   "--demo-dir", "demos", "--out", "data/analysis/nav", "--zones", "25")
 
 # Outputs from an older version of the script are rebuilt too (version stamp).
-nav_version_needed <- "4"
+nav_version_needed <- "5"
 nav_version_file <- file.path(nav_dir, "nav_version.txt")
 nav_outdated <- !file.exists(nav_version_file) ||
   !identical(trimws(readLines(nav_version_file, warn = FALSE)[1]), nav_version_needed)
@@ -301,6 +301,20 @@ if ("place_reported" %in% names(sa)) {
     summarise(agreement = mean(place == place_reported)) |>
     kable(digits = 3, caption = "Alive players: polygon callout == demo callout")
 }
+```
+
+Stacked areas are the hardest case for the assignment. Catwalk and Mid sit above Underpass, so their polygons overlap in (x, y). The table below compares, for alive players assigned to these callouts, the callout of the assigned polygon with the callout reported by the demo, separately for points inside a polygon and points snapped from just outside. Agreement close to 1 for each callout means the two levels are kept apart.
+
+```{r}
+#| label: qa-stacked-levels
+sa |>
+  filter(alive, place %in% c("Underpass", "Catwalk", "Middle")) |>
+  count(place, assigned_by, place_reported) |>
+  group_by(place, assigned_by) |>
+  mutate(share = n / sum(n)) |>
+  ungroup() |>
+  arrange(place, assigned_by, desc(n)) |>
+  kable(digits = 3, caption = "Stacked callouts: polygon callout vs. demo callout, by how the point was assigned")
 ```
 
 # Callout map from nav polygons
