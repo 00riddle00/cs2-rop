@@ -1,0 +1,283 @@
+################################################################################
+# CS2-ROP — CONTEXT HANDOFF FOR CLAUDE  (written 2026-11-29 19:40 Europe/Vilnius)
+# Purpose: give a new Claude session the full working context of a long chat.
+# NOT a verbatim transcript: the early part of the chat was compacted into a summary
+# before this file was written, so sections 1-3 are condensed; sections 4-12 are a
+# detailed record. Dense on purpose. Numbers are from real renders unless marked (pilot).
+################################################################################
+
+=== 0. HOW TO USE THIS FILE (for the receiving Claude) ===
+- User = student on a CS2 round-outcome-prediction course project (R/Quarto + Python/awpy, Windows,
+  project root C:/Projects/cs2-rop, renders with Quarto on Windows, uv env for Python).
+- Source of truth = the files in C:/Projects/cs2-rop/R and scripts/. Read them before editing.
+  Earlier sessions used container-only builder scripts (/home/claude/build/*.py) to generate the
+  Part 3 / _winstreak files from templates; those builders are NOT in the project. Edit the .qmd
+  files directly now, and keep normal and _winstreak versions in sync by hand (see 9).
+- R was never available to the assistant: all R code was written/checked statically (bracket
+  balance, inline-before-definition, cross-chunk definition order). Expect render errors; user
+  pastes them, assistant fixes. Python/sklearn was available for pilots on CSVs.
+- User preferences: prose in notebooks must read as finished work (no "to do"/preamble text);
+  explain what code does and achieves; keep Part 1 (teammate's EDA) untouched; keep Part 2 a
+  30-s-only analysis; name new variants with suffix _winstreak; honest reporting of null results.
+- Pitfalls seen: (a) device commit tool once wrote a stale copy because the file had just been
+  written -> after copying to outputs wait ~15 s, commit, then verify md5 on device
+  (`tr -d '\r' < f | md5sum`, files on device end up CRLF). (b) inline `r x` evaluated before the
+  chunk defining x -> error. (c) objects defined in a later chunk. (d) chunks with
+  `#| eval: !expr flag` skipped but later inline text using their objects -> error; wrap such text
+  in an asis chunk guarded by the flag. (e) caret's knn needs library(caret) attached.
+
+=== 1. DATA ===
+- 60 pro matches: 30 de_dust2, 30 de_mirage (Mirage has 29 usable at some steps). ~1257 rounds
+  total (rounds.csv 1257 rows; 12 rounds with reason_name NA = incomplete, excluded by loader).
+- data/analysis/: rounds.parquet/.csv (round level: match_id,map,part,round_num,is_overtime,
+  is_pistol_round,ct_team,t_team,ct_score_before,t_score_before,ct_won_previous_round,
+  ct_buy_type,t_buy_type,ct/t_equipment_freeze_end,bomb_planted,plant_site,first_death_side,
+  freeze_end_tick,plant_tick,end_tick,round_duration_s,winner_side,winner_team,ct_win,reason_name);
+  round_states.parquet/.csv (1-s snapshots from freeze end, ~116k rows, ~92 per round: alive,hp,
+  armor,helmets,defusers,equipment,money,weapons,utility per side, bomb state, seconds,
+  seconds_since_plant ...); round_states_enriched.* (same + round fields; used by Part 1);
+  data/processed/**/snapshots.parquet (per-player 1-s snapshots: x,y,z,side,health,armor,
+  equipment_value,has_bomb,has_defuser,is_in_bomb_zone,steamid,name,velocity,...),
+  bomb.parquet, kills.
+- Snapshot definition (everywhere): for prediction time t, the latest snapshot at or before t s
+  after freeze end (freeze-end snapshot = 0 s included); only rounds still live at t
+  (round_duration_s > t); regulation rounds only (pistol rounds 1 & 13 and overtime are separate
+  regimes, excluded). Time-expiry rounds end at 115.00 s, so at 115 s only planted rounds remain.
+- Outcome factor levels c("CT_win","T_win"); P(CT win) is the modelled probability.
+
+=== 2. FILES (project) ===
+R/cs2_helpers.R ............ shared library (sections 1-10): need(), start/stop_parallel,
+   load_snapshot_data(rounds_file, round_states_file, snapshot_s), feature sets
+   cs2_feature_sets (primary/fine/advantage/economy/condition), transform_features (signed sqrt
+   money), grouped_index (Parts 2-3 folds), cs2_control/cs2_summary (ROC,Sens,Spec,logLoss,Brier),
+   benchmark_specs (glm, glmnet a=0/.5/1, pls, pca_glm, kmeans_rate, knn k=5..75, rf 500, gbm),
+   fit_benchmarks, resample_long, paired_diff_table, custom caret models cs2_pca_glm/
+   cs2_kmeans_rate (.strip_env), clustering utils (chisq_dist, pam_diss_stability, pam_k_table,
+   pac_score, bcubed, nmi ...).
+   Section 9 (Part 4): cs2_xgb (xgb.train, grid nrounds{100,200} x depth{1,2}, eta .05, mcw 5,
+   subsample/colsample .8, lambda 1, nthread 1), cs2_lgbm (lgb.train, nrounds{100,200,400} x
+   leaves{2,4}, lr .05, min_data_in_leaf 20, ff/bf .8, l2 1, num_threads 1, model string kept for
+   re-load), optional mono_signs passed via train(...) -> fit(); cs2_monotone_signs(vars).
+   Section 10: make_match_folds(match_ids,k,repeats,seed) (one fold matrix per map shared by all
+   times), index_from_folds, part4_specs(p, vars) (glmnet/knn get preProcess zv,center,scale),
+   binary_metrics, fit_slim (caret fit -> OOF preds, resample metrics, bestTune, importance:
+   glmnet coefs signed to favour CT, xgb mean|SHAP| via predcontrib, lgbm gain, rf importance),
+   final_importance, pred_metrics, build_ensembles (avg_*, weighted = softmax simplex weights on
+   other folds of same repeat, stacked = glm on logits on other folds; attr "weights"),
+   paired_gain (mean, 10-90% range, share_better, t-test p), placebo_block (row-permute a block),
+   cached(file, inputs, key, expr) (MD5 of inputs; legacy files without md5 accepted if key same).
+R/cs2_helpers_winstreak.R .. copy + streak: load_snapshot_data carries any_of(streak_all_vars);
+   streak_vars = c("ct_streak","t_streak"); streak_all_vars adds streak_diff, *_streak_half;
+   ensure_winstreak_files(project_dir) runs R/build_winstreak.R if outputs missing/stale.
+R/build_winstreak.R ......... vectorised rewrite of the user's winstreaks.R (see 7).
+R/cs2_combined_analysis_final.qmd  Part 1 (teammate's EDA) — DO NOT TOUCH.
+R/cs2_pca_clustering.qmd ... Part 2 (30 s only).   R/cs2_pca_clustering_winstreak.qmd
+R/cs2_spatial_callouts_mirage.qmd / _dust2.qmd ... Part 3 (identical code, map via YAML
+   params$map_name; prose map-specific).   + _winstreak versions.
+R/cs2_part4_boosting_ensembles.qmd ... Part 4 (both maps).  + _winstreak version.
+scripts/cs2_nav_callouts.py (NAV_OUTPUT_VERSION "5") and scripts/cs2_map_control.py
+   (MC_OUTPUT_VERSION "1") — run automatically from Part 3's load chunk via uv (logs in
+   data/analysis/nav_step.log, map_control_step.log).
+Outputs: data/analysis/nav/<map>/ (areas, snapshot_areas, place_regions.csv: Dust2 9 regions
+   A_site,A_long,A_long_T,A_short,Mid,CT_spawn,B_approach_T,B_site,T_spawn; Mirage 8),
+   data/analysis/features/<map>/ {round_features.parquet, feature_groups.csv,
+   round_features_dense.parquet, player_setup_labels.parquet/.csv,
+   round_features_pistol.parquet, round_features_dense_pistol.parquet};
+   data/analysis/features_winstreak/<map>/ same set; data/analysis/part4_cache/*.rds,
+   part4_winstreak_cache/*.rds; data/analysis/*_winstreak.{parquet,csv}.
+Last verified md5 (LF-normalised) on device:
+   cs2_part4_boosting_ensembles.qmd bdb2db8bf534..., _winstreak 2eec86af18a9...
+   cs2_spatial_callouts_mirage.qmd 18b4392ff1aa, dust2 481472ea95df, mirage_ws 3e367f8fdc9e,
+   dust2_ws f875c80545ee; cs2_pca_clustering.qmd 2029ef04892c, _winstreak f2bd4ca7683a.
+
+=== 3. HISTORY BEFORE THIS FILE'S DETAILED PART (condensed) ===
+- Part 2 (30 s): PCA (4 components ~82% var; Dust2 PC1 = CT-vs-T equipment, Mirage PC1 =
+  survival), clustering (PAM/k-means/ward/GMM/consensus; groups = economic regimes cut by early
+  fights; Hopkins weak), mixed-type clustering (k-modes, k-prototypes, Gower PAM), DBSCAN/OPTICS,
+  PLS-DA, caret benchmark: elastic net on primary set AUC ~0.81 (Dust2/Mirage), RF/GBM/PCA/PLS no
+  better; cluster label as predictor loses 0.04-0.07 AUC.
+- Part 3: nav-mesh assignment (point-in-polygon + height; v5 snapping: 48 nearest edge samples
+  within 64 xy units, min |dz| <= 64; fixed ~1000 Mirage Underpass positions mapped to Catwalk);
+  callout->region; walking distances to sites; occupancy, deaths per player-minute, HDBSCAN death
+  hotspots (minPts 30); T setups = chi-square distance PAM on T region shares at 30 s (Mirage 3:
+  B-side 0.67 CT win, A take 0.57, mid default 0.50; Dust2 6 incl. early B execute 22 rounds CT
+  win 0.18); position slots (k-means, 5 per side; places not roles); awpy map control
+  (reachability, vision) at grid times.
+- Early modelling: placebo at 0 s showed RF gains are spurious -> elastic net is the judge;
+  Mirage elastic-net gain 70-90 s (plant_target 75 s logLoss 0.408 vs 0.426); Dust2 none.
+- kNN k=3 claim checked: k=3 worst; best k 15-55 (~sqrt n).
+- Checkpoints standardised: 0,15,30,45,60,75,90,105,115 s (all multi-time analyses); Part 2
+  stays 30 s.
+
+=== 4. RESTRUCTURE (this session): Part 3 = description + features; Part 4 = all modelling ===
+Part 3 sections: Summary; Setup (flags below); Load (nav + map-control steps, mmap=FALSE);
+ QA (+stacked levels); callout map; occupancy & deaths; callout risk; HDBSCAN hotspots;
+ round positions at 30 s (spatial_features_at(at_s, regimes)); T setups; position slots;
+ "Round features for prediction": objective-constants chunk (run_speed 230, bomb_timer 40,
+ defuse 5/10, near_target 1000, fp_radius 1500, iso_radius 700, contact_radius 1200,
+ move_window 3, z_weight 2) placed BEFORE the families text; feature families table;
+ time-features (numeric_at(at_s, regimes), add_plant_features, compact_candidates,
+ add_target_features: relevant site = planted site else T lean side), objective-functions
+ (players_at, objective_features_at, isolation_features_at, movement_features_at,
+ place_weights/mc_objective_at), build_time_data(at_s, mc_s=at_s, with_slots=TRUE,
+ regimes=main_regimes) -> list(df, groups, tick_agree, alive_snap); build-all-times over
+ feature_times; univariate AUC heatmap; map-control density by outcome; export-features;
+ player-labels; export-dense; export-pistol; conclusions.
+Setup flags: snapshot_s 30; snapshot_times = 9 checkpoints; export_grid TRUE; grid_times
+ c(0,15,seq(30,115,5)); feature_times = union; n_slots 5; export_dense TRUE; dense_step 1;
+ export_pistol TRUE; main_regimes "regulation".
+Feature families (groups in feature_groups.csv): numeric, bomb (bomb_planted, plant_A, plant_B,
+ since_plant), [streak in _winstreak], compact, target (target_is_A, CT/T_dist_target_min/mean,
+ CT/T_n_target_site, mc_net_target_site, retake_distance), retake (bomb_time_left,
+ retake_margin, CT_can_retake), race (race_margin, CT_in_time, T_near_target), carrier
+ (bomb_dropped, bomb_dist_target, carrier_in_zone), isolation (CT/T_isolated, CT/T_nn_mate,
+ min_enemy_dist, contact_pairs), firepower (CT/T_fp_target, fp_diff_target), movement
+ (CT/T_approach, CT/T_rotating), mc_objective (mc_<method>_obj_A/B/target), slots, regions,
+ distances, map_control. Fills: counts 0, distances column max, others median (per time).
+Dense export: every 1 s 0-115, fixed columns (numeric, bomb, [streak], compact, target, new
+ families, mc_obj), map control carried forward from latest grid time (mc_snapshot_s column),
+ movement NA->0 for t<3. ~50k rows/map (554 Dust2 / 534 Mirage rounds).
+Player labels (player_setup_labels.*): one row per player x round (all regimes): map, match_id,
+ round_num, round_id ("<match>_r<n>"), setup_T_k, player_id (steamid), player_name, side,
+ tick_30s, setup_T (round-level chi-sq PAM setup; NA for pistol/OT/ended<30s/no T alive),
+ setup_T_is_medoid, slot_30s, slot_dist_30s, place_30s, region_30s, alive_30s, regime,
+ live_at_30s. Bug fixed: blank-id entity rows (11th row per round) removed.
+Pistol export: separate *_pistol files, no slots, times with < 10 live pistol rounds skipped
+ (crash at 115 s fixed). Main files unchanged so Part 4 cache stays valid.
+
+=== 5. PART 4 DESIGN ===
+Inputs: features/<map>/round_features.parquet + feature_groups.csv (+ dense for section 9).
+Folds: make_match_folds per map, 5 folds x 5 repeats (seed 2026), same assignment at every
+ time and for the pooled model -> all comparisons paired by Resample name "FoldX.RepYY".
+Sets: numeric; baseline = numeric+bomb (reference); [baseline+streak]; compact; target;
+ target+<family> for each new family; objective = target + all new families; slots; all;
+ placebo = baseline + row-permuted copy of (objective minus baseline), columns pl_*.
+ nzv filter per time (numeric: sd>0 only).
+fit_time(m,t,mode): "full" at checkpoints = glmnet on every set; knn, rf, xgb, lgbm on
+ baseline/objective/placebo; xgb_mono, lgbm_mono on baseline/objective. "grid" = glmnet, xgb,
+ lgbm on baseline/objective. Cached per map/time/mode (cache_version "p4-v1").
+Sections: 5 feature value (sets over time, family ablation heatmap, coefficients 60/90/115);
+ 6 boosting (learners, placebo noise floor + excess table, monotone, XGB SHAP family shares);
+ 7 ensembles (hybrid_boost xgb+lgbm, linear_lgbm, linear_boost, all4, weighted, stacked;
+ weights plot; calibration Brier/ECE + reliability at 30/75/105); 8 fine time grid
+ (run_grid); 9 pooled "One model for the whole round" (run_pooled, pool_step 1): glmnet on
+ X + X*tau + tau + tau^2 (tau = t/115), xgb/lgbm on X + snapshot_s with grids xgb
+ nrounds{200,500} x depth{3,4}, mcw 50; lgbm nrounds{200,500} x leaves{8,16},
+ min_data_in_leaf 200; compared at checkpoints vs per-time objective models; "mix" = per-time
+ glmnet + pooled lgbm per round; per-second log-loss curve; pooled XGB SHAP incl. time;
+ 10 conclusions (inline-computed).
+Pilot (Python, numeric+bomb, before writing): boosters best at depth 1-2 / 2-4 leaves, 100-400
+ trees, still ~0.025 log-loss worse than logistic; residual boosting no help; glm+lgbm avg
+ helped Mirage 30-60 s (pilot only).
+
+=== 6. RESULTS (Part 4 renders, normal version) ===
+Elastic net per-time log-loss, baseline vs objective (Dust2 | Mirage):
+ t:      0     15    30    45    60    75    90    105   115
+ D base .573  .564  .523  .483  .448  .413  .351  .256  .211
+ D obj  .578  .571  .526  .488  .450  .418  .364  .269  .217
+ M base .588  .573  .520  .492  .463  .426  .372  .272  .286
+ M obj  .589  .571  .527  .501  .469  .408  .360  .240  .269
+- Positions help per-time only Mirage >=75 s (-0.012..-0.032); new families add most at
+  Mirage 105/115 (carrier -0.022 at 105, movement -0.020 at 115, 80% resamples). Dust2: only
+  compact at 115 (0.194 vs 0.211). slots/all worse than baseline in 26/36 cells.
+- Placebo: makes EVERY learner worse (glmnet +0.015 mean, xgb +0.009, lgbm +0.010, rf +0.009,
+  knn +0.065); real features beat placebo for all (excess glmnet -0.015 ... knn -0.058). I had
+  first written "elastic net placebo gain is zero" — wrong; text corrected (inline-computed).
+- Learners: glmnet best single model in 16/18 cells; boosters +0.01..+0.13 worse; monotone
+  helps boosters on baseline slightly (-0.001..-0.002, 12-14/18), not on objective; knn worst.
+- Ensembles vs glmnet (objective, mean over cells): weighted +0.0005 (1/18 better, glmnet
+  weight 86%), linear_lgbm +0.008 (3/18), hybrid_boost +0.028, stacked +0.019.
+- Calibration: glmnet ECE 0.02-0.06; objective worse at 30 s Mirage (0.077).
+- Fine grid onset (glmnet): Dust2 first gain 40 s, best 70 s -0.005; Mirage first 75 s, best
+  105 s -0.032.
+- POOLED (section 9): pooled glmnet vs per-time glmnet objective: -0.0096 mean, better 15/18:
+  Dust2 -0.001,-0.010,-0.010,-0.010,-0.011,-0.013,-0.020,-0.026,-0.020; Mirage +0.006,+0.004,
+  -0.005,-0.005,-0.010,-0.010,-0.022,-0.003,-0.008. Versus best per-time (arith.): Dust2 beats
+  baseline from 15 s (first ever); Mirage best from 60 s. Pooled xgb +0.030, lgbm +0.043
+  (leaves of 50/200 rows = 1-2 rounds -> memorise rounds); pooled avg +0.009; mix +0.005 (6/18,
+  late Dust2 -0.009..-0.014). Pooled XGB SHAP: numeric 80-82%, firepower 5-7%, time 0.1%.
+Reference models (Python logistic, same folds) for context:
+ economy-only logLoss Dust2 .577 .579 .583 .589 .600 .612 .617 .556 .421; Mirage .592 .592
+ .598 .611 .621 .632 .633 .595 .451. Baseline AUC/acc Dust2 0s .75/65%, 30s .81/72%, 60s
+ .87/78%, 90s .92/83%, 105s .97/91% (Mirage similar). "Uncertainty explained"
+ (1 - LL/LL_base_rate): Dust2 baseline 17%->64%, best 17%->66%; Mirage 15%->48-61%, best up
+ to 66% at 105 s.
+Story given to user: economy explains round start; alive + bomb mid-round; positions add a
+ measurable gain late, mainly Mirage, mainly via the pooled elastic net; boosting, ensembles,
+ win streaks add nothing.
+
+=== 7. WIN STREAKS ===
+- User's winstreaks.R: loop with row offsets; t_start_streak/ct_start_streak include the
+  CURRENT round's result -> leaks the outcome. Reproduced exactly (1257/1257) by vectorised
+  logic.
+- R/build_winstreak.R writes rounds_winstreak.*, round_states_enriched_winstreak.*,
+  winstreaks_winstreak.csv. Columns: ct_streak, t_streak (consecutive wins of the team now on
+  CT/T, counted to the previous round), streak_diff, ct_streak_half, t_streak_half (reset at side
+  switch; halves detected from ct_team change), + old start-side columns (leaky, kept only in
+  winstreaks_winstreak.csv). Verified vs Python: identical.
+- _winstreak notebooks: Part 2 adds section "Win streaks before the round" (win rate by streak
+  bin with match bootstrap, equipment diff, glm with/without economy), streak_diff in cluster
+  profiles, pam_gower_streak variant in mixed clustering, primary_streak benchmark set +
+  section "Does the win streak add anything?". Part 3: streak family exported, setups-by-streak
+  table. Part 4: set baseline+streak, streak family in ablation and objective.
+- Results (Part 2 _winstreak render): CT win 62-75% when CT on run, 19-44% when T on run;
+  logit coef per streak round +0.18 alone, ~0 given equipment (-0.06 D2, -0.01 Mirage, n.s.);
+  cor(streak_diff, equip diff) 0.60-0.62; glmnet primary_streak vs primary: AUC +0.0007/-0.0034,
+  logLoss +0.0008/+0.0032 (D2/Mirage); lasso zeroes streaks on Dust2. Pilot predicted Part 4
+  baseline+streak +0.001..+0.005 log-loss (null result). Part 3/4 _winstreak renders: Mirage
+  Part 3 was in progress at last contact.
+
+=== 8. EXTERNAL REPO CHECK (github.com/ratulsarker/CS2_RoundPrediction) ===
+Reported KNN 93.8% acc / AUC .978, LR 76%/.854: snapshots (start, every 10 s, 5 ticks after each
+kill incl. last, plant; ~16/round, 161k from 9.7k rounds) split with random
+train_test_split at SNAPSHOT level -> sister snapshots of same round in train and test; scaler
+fit on all; no live-round filter. Replicated on our data: random split knn k3 AUC .953 vs
+match split .730; logreg barely changes (.835 vs .849). Conclusion: leak; only their LR is
+comparable to ours.
+
+=== 9. KEEPING VERSIONS IN SYNC ===
+- Normal vs _winstreak differences: helpers file name; rounds_file = rounds_winstreak.parquet +
+  ensure_winstreak_files(); streak_vars added to numeric_at select, groups$streak, family
+  lists (new_families incl. "streak"), dense_fixed; export dirs features_winstreak, cache
+  part4_winstreak_cache; Part 4 set `baseline+streak`, streak-gain chunk, show_sets,
+  position_sets excludes baseline+streak/target+streak; titles/cross-file names *_winstreak.
+- Mirage vs Dust2 Part 3: identical code except params default map and the qa-stacked-levels
+  callouts; prose differs (summary findings, QA, risk, setups, slots, hotspots, map control).
+
+=== 10. EVALUATION PROTOCOL (as explained to user) ===
+No single split: repeated grouped CV, whole matches per fold (~24 train / ~6 test matches),
+25 resamples, balanced fold sizes; preprocessing inside folds; ensembles' weights from other
+folds of same repeat. Caveats: no nested CV (tuning on reported folds, mild uniform optimism);
+slots/setups/fills/nzv use all matches (no outcome); teams recur across matches; no
+chronological split; maps modelled separately.
+
+=== 11. OPEN / PLANNED NEXT STEPS (user had not yet chosen) ===
+1. Decompose pooled gain: pooled glmnet on baseline only (and +streak) vs pooled with positions.
+2. Time-blend: per-time model 0-15 s, pooled after (switch or OOF-learned weight by time).
+3. Round-aware pooled boosters: min leaf ~2000 rows (~20 rounds), round weights 1/n_snapshots,
+   optional 5-s step; XGBoost on pooled-glmnet base_margin (residual boosting).
+4. Optional: one pooled model for both maps with map indicator / interactions.
+5. Final hold-out: 6 matches per map untouched, tune by CV on 24, score once with match-
+   bootstrap CIs (asked user; no answer yet — decide before 1-4 if yes).
+6. Presentation: progress table chunk (base rate -> economy -> baseline -> best, % explained),
+   win-probability curves for example rounds, update Part 2/3 prose for streak findings.
+7. Pistol rounds in Part 4 (separate small model or pooled with indicator) — offered, not chosen.
+8. setup_CT (CT setups via same chi-sq PAM) — offered, not chosen.
+Render order: Part 3 (Dust2, Mirage) -> Part 4; _winstreak: Part 2_ws, Part 3_ws x2, Part 4_ws.
+
+=== 12. CHRONOLOGY OF USER REQUESTS IN THIS SESSION (short) ===
+- Make Part 4 with LightGBM + XGBoost, test differently and in ensembles; follow up feature
+  ideas by expected value; partition Parts 3/4. -> done (sections 4-5).
+- Render errors fixed: move_window inline before definition; stale device copy; knn3 not found
+  (library(caret)); pl_lgbm inline after skipped chunk; maps undefined in Part 2 streak chunk;
+  agreement table with long string column broke PDF layout (now table + ARI heatmap + compact
+  table, also in normal Part 2); pistol kmeans crash.
+- Asked: include all 1-s snapshots? -> pooled model built (section 9).
+- Asked: label match id + PAM/chi-sq cluster per player -> player_setup_labels.
+- Asked: how GitHub repo got its values -> leak analysis (8).
+- Asked: interpret Part 4 renders; clear performance numbers; story; plan; splits explanation.
+- Asked: winstreak script optimisation + enhanced files + _winstreak Parts 2/3 (+4).
+- Asked: features file lacks first rounds -> pistol rounds excluded by design; separate pistol
+  export added.
+- Last: confirmed 4:02 PM Part 4 files are latest; then requested this context file.
+################################################################################

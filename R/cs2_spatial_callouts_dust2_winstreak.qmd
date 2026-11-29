@@ -1372,7 +1372,12 @@ family_cols <- c("bomb_time_left", "retake_margin", "CT_can_retake", "race_margi
                  "CT_approach", "T_approach", "CT_rotating", "T_rotating")
 dense_fixed <- unique(c(numeric_vars, plant_vars, streak_vars, compact_candidates, target_vars, family_cols))
 
+# Rounds of the given regimes still live at t (pistol rounds thin out late in the round).
+n_live <- function(t, regimes) sum(rounds$regime %in% regimes & rounds$round_duration_s > t, na.rm = TRUE)
+min_rounds <- 10   # times with fewer live rounds of a regime are skipped
+
 build_dense <- function(regimes) purrr::map_dfr(dense_times, \(t) {
+  if (n_live(t, regimes) < min_rounds) return(NULL)
   mc_s <- if (length(mc_avail) && any(mc_avail <= t)) max(mc_avail[mc_avail <= t]) else t
   td <- build_time_data(t, mc_s = mc_s, with_slots = FALSE, regimes = regimes)
   if (!nrow(td$df)) return(NULL)
@@ -1411,14 +1416,18 @@ dense |>
 
 Pistol rounds (the first round of each half) are a regime of their own: both sides start with the same 800 money, so the economy carries almost no information and the round is decided by the early fights. They are kept out of every analysis and of the main feature files, so that a pistol round never mixes with bought rounds. Their features are written to separate files with the same columns, for a pistol-round model in Part 4 (about 60 rounds per map, too few for much more than a description):
 
-* `data/analysis/features_winstreak/<map>/round_features_pistol.parquet` (the prediction times of the feature grid);
+* `data/analysis/features_winstreak/<map>/round_features_pistol.parquet` (the prediction times of the feature grid, without position slots; times with fewer than 10 live pistol rounds are left out);
 * `data/analysis/features_winstreak/<map>/round_features_dense_pistol.parquet` (every `r dense_step` s).
 
 ```{r}
 #| label: export-pistol
 #| eval: !expr export_pistol
+# No position slots for pistol rounds: they are fitted on bought rounds, and with few pistol
+# rounds live late in the round there are too few players to cluster. Times with fewer than
+# min_rounds live pistol rounds are skipped.
 pistol_long <- purrr::map_dfr(feature_times, \(t) {
-  td <- build_time_data(t, regimes = "pistol")
+  if (n_live(t, "pistol") < min_rounds) return(NULL)
+  td <- build_time_data(t, with_slots = FALSE, regimes = "pistol")
   if (!nrow(td$df)) return(NULL)
   keep <- intersect(c("match_id", "round_num", "outcome", "tick", group_tbl$feature), names(td$df))
   td$df |>
