@@ -165,7 +165,7 @@ def main(argv=None):
     ap.add_argument("--demo-dir", default="demos")
     ap.add_argument("--nav-out", default="data/analysis/nav",
                     help="folder of cs2_nav_callouts.py outputs (per-map sub-folder); outputs go there too")
-    ap.add_argument("--times", nargs="+", type=float, default=[0, 15, 30, 45, 60, 75])
+    ap.add_argument("--times", nargs="+", type=float, default=[0, 15, 30, 45, 60, 75, 90, 105, 115])
     ap.add_argument("--methods", nargs="+", default=["reachability", "vision"],
                     choices=["reachability", "vision", "raycast"])
     ap.add_argument("--tick-rate", type=float, default=64.0)

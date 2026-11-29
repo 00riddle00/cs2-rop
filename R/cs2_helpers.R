@@ -376,6 +376,10 @@ benchmark_specs <- function(p) {
 fit_benchmarks <- function(x, y, index, models, seed = 2026) {
   x <- as.data.frame(x)
   specs <- benchmark_specs(ncol(x))
+  # k-NN cannot use more neighbours than a training fold has rounds (small late-round
+  # samples): keep k values up to half of the smallest training fold.
+  n_train <- min(lengths(index))
+  specs$knn$tuneGrid <- subset(specs$knn$tuneGrid, k <= max(5, floor(n_train / 2)))
   ctrl <- cs2_control(index)
   purrr::map(stats::setNames(models, models), \(m) {
     set.seed(seed)
