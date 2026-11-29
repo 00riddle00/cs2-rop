@@ -120,7 +120,7 @@ this literature review mainly seeks to highlight the studies which have the most
 established goal, that is round outcome prediction using in-game metrics, as well as reviewing
 publicly available tools that have sought to achieve similar goals.
 
-Of primary interest was the work done by \cite{xia2025_cs} To the best of our knowledge, it is the
+Of primary interest was the work done by \cite{xia2025_cs}. To the best of our knowledge, it is the
 only study focused on round win and match win prediction using spatial positioning as one of the key
 predictors. XGBoost, Logistic regression and Decision tree ML methods were implemented. While the
 data was limited to CS:GO professional matches in 2022 and only the Dust2 map, the results showed
@@ -246,7 +246,7 @@ variables contained within the enriched round data dataset are presented in Appe
   \caption{Information about the round, round state and enriched round state datasets}
   \label{tab:placeholder}
   \begin{tabular}{|c|c|c|c|c|c|}\hline
-    Dataset & Rows & Columns & Missing values & Matches & Rounds\\
+    Dataset & Rows & Columns & Missing values & Map games & Rounds\\
     \hline
     rounds & 1257 & 26 & 1288 & 60 & 1257 \\
     \hline
@@ -265,10 +265,12 @@ we present some information about the dataset itself.
 Table 2 lists the missing values in the enriched round dataset. seconds\_since\_plant, plant\_site
 and plant\_tick have many missing values because they are computed only if a bomb plant occurs
 during a round. ct\_won\_previous\_round can only be computed from the second round onwards, thus
-values are missing for the first round. The remaining missing values belong to the match Falcons vs
-Natus Vincere on the Mirage map, due to an error during demo file parsing. Data imputation was not
-attempted. If imputing the missing data for this match will prove to be impossible, then it will be
-removed from the dataset.
+values are missing for the first round. In Falcons versus Natus Vincere on Mirage, the recording
+was split into two parts, and some first-half round-end events were unavailable. All 21 rounds and
+their winners were reconstructed from the available game-state and score information. However, the
+end reasons for the first 12 rounds and buy-type values for 11 rounds could not be recovered. These
+missing round-level values also appear repeatedly in the snapshot-level dataset after enrichment.
+The game remains in the analyzed dataset.
 
 \begin{table}[H]
   \centering
@@ -287,14 +289,14 @@ removed from the dataset.
   \end{tabular}
 \end{table}
 
-Table 3 lists the number of matches and rounds played for each map.
+Table 3 lists the number of map games and rounds played for each map.
 
 \begin{table}[H]
   \centering
-  \caption{Number of rounds and matches played by map}
+  \caption{Number of rounds and map games played by map}
   \label{tab:placeholder}
   \begin{tabular}{|c|c|c|}\hline
-    Map name & Matches played & \% Rounds played \\\hline
+    Map name & Map games & Rounds played \\\hline
     Dust2 & 30 & 628\\\hline
     Mirage & 30 & 629\\\hline
   \end{tabular}
@@ -325,8 +327,9 @@ balanced win share for both sides, while Mirage favors the CT side.
 \end{figure}
 
 \newpage
-Table 4 and Figure 3 shows the win types by map. The missing values the Mirage map are from the
-previously mentioned match with error in data parsing. ct\_win and terrorist\_win types are achieved
+Table 4 and Figure 3 show the win types by map. The 12 missing Mirage win types correspond to the
+unavailable round-end reasons in the reconstructed Falcons versus Natus Vincere game. ct\_win and
+terrorist\_win types are achieved
 by one side killing all players from the other side without a bomb being planted. target\_bombed is
 a T side victory by bomb plant with the CT side not being able to defuse it in time, and
 bomb\_defused is the CT victory type where they manage to defuse the bomb in time. target\_saved is
@@ -360,9 +363,10 @@ a CT side win by running out the timer, that is the T side is unable to plant th
 \end{figure}
 
 \newpage
-Figure 4 shows the win shares by side and map among different teams. While the shares are more or
-less even, it can be inferred that some teams are better at playing the T side, likely due to being
-better attackers, and some being better on the CT side, likely being better defenders.
+Figure 4 shows the win shares by side and map among different teams. The observed shares differ
+across teams, maps and sides, but several team-map combinations contain only a small number of
+games. These descriptive differences should not be interpreted as reliable evidence of persistent
+attacking or defending strengths.
 
 \begin{figure}[H]
   \centering
@@ -374,7 +378,7 @@ better attackers, and some being better on the CT side, likely being better defe
 \newpage
 Figure 5 shows a heatmap of CT win rate based on how many players are alive on each side.
 Unsurprisingly, CT win rates remain high if the CT side has an advantage in player number, and vice
-versa. The seemingly peculiar case of CTs losing some matches with 0 T players being alive is due to
+versa. The seemingly peculiar case of CTs losing some rounds with 0 T players being alive is due to
 the CT side killing all T players, but not having enough time to defuse the planted bomb, resulting
 in a T victory.
 
@@ -465,7 +469,7 @@ than the CT side.
   \caption{CT and T buy types with corresponding CT win rates}
   \label{tab:placeholder}
   \begin{tabular}{|c|c|c|c|}\hline
-    CT buy type & T buy type & \% CT win rate & Number of CT win rounds \\\hline
+    CT buy type & T buy type & CT win proportion & Rounds \\\hline
     pistol & pistol & 0.53 & 120\\\hline
     eco & force & 0 & 5\\\hline
     eco & full & 0.075 & 40\\\hline
@@ -500,9 +504,9 @@ winning the round.
   \caption{Alive player by side advantage and CT win rates with corresponding statistics, at 30s
   snapshot. Rounds indicates how many rounds had such an advantage.}
   \label{tab:placeholder}
-  \begin{tabular}{|c|c|c|c|c|}\hline
+  \begin{tabular}{|c|c|c|}\hline
     Advantage & Rounds & \% CT win \\\hline
-    More CTs alive & 300 & 81\\\hline
+    More CTs alive & 300 & 81.0\\\hline
     Equal player counts & 749 & 50.7\\\hline
     More Ts alive & 208 & 19.2\\\hline
   \end{tabular}
