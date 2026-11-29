@@ -100,12 +100,17 @@ Ties are broken with a series of 6 rounds (switching and resetting midway) until
 rounds in a series. Maps are played in a best-of 1, 3 or 5 format to find the overall winners of the
 match.
 
-We chose to investigate professional games of the top 10 teams playing each other based on hltv.org
-CS Rating 3.0 (teams) from 2026-08-01 to 2026-10-11. Of all types of matches, only LAN (Local Area
-Network) tournament matches were selected to avoid the influence of internet connection on our
-analysis. We selected the two most played maps, Dust2 and Mirage. Of the 150 instances of a map
-played in the 60 matches of the period, 30 were on Dust2 and 30 on Mirage, together making up 40\%
-of all games. At least one of the two maps was played in 47 of the 60 matches (78.3\%).
+We chose to investigate professional games between top 10 teams from 2026-08-01 to 2026-10-11. Games
+were selected using HLTV's top-10 ranking filter at the time of data collection. Of all types of
+matches, only LAN (Local Area Network) tournament matches were selected to avoid the influence of
+internet connection on our analysis. We selected Dust2 and Mirage, the two most played of the seven
+maps in the official map pool. Of the 155 games played in 61 matches during the selected period, 62
+were played on these two maps (30 on Dust2 and 32 on Mirage), representing 40\% of all games. At
+least one of the two maps was played in 48 matches (78.7\%): exactly one was played in 34 matches,
+both in 14 matches, and neither in the remaining 13. Our dataset contains 60 of these 62 games, 30
+per map, from 46 matches. The two Mirage games against BetBoom (FURIA vs BetBoom and Aurora vs
+BetBoom, ESL Pro League Season 24) are not included because HLTV's filter did not return them at the
+time of data collection.
 
 Aside from popularity, choosing Dust2 and Mirage allows us to see if maps with unequal win
 distributions (CT/T win ratio) have an effect on our models. In Dust2, the CT/T round win-rate
@@ -232,13 +237,15 @@ translation.
 
 \subsection{Data set}
 
-From the hltv.org database (hltv), the top 10 teams by hltv ranking were chosen and 60 matches were
-downloaded as demo files for the maps Dust2 and Mirage in which these teams were playing. Awpy was
-used to parse the data in the demo files. A total of 1257 rounds were parsed, generating various
-categories of parsed data, such as economy, kill and death, round state data, etc.
+We included the 60 map games (30 on Dust2 and 30 on Mirage) from the 46 matches described in the
+Introduction. The demo recordings were parsed with Awpy. In total, 1257 rounds were extracted, along
+with round-level data on economy, kills, deaths, and game state. Sixty-one demo files represent
+these 60 map games because one game (Falcons versus Natus Vincere on Mirage) was recorded in two
+parts and is combined during processing.
 
-The names of the top 10 teams selected were: 9z, Aurora, FURIA, FUT, FaZe, Falcons, G2, Legacy,
-MOUZ, NAVI (also referred to as Natus Vincere), Spirit, Vitality
+The 12 distinct teams represented across the analyzed games were: 9z, Aurora, FURIA, FUT, FaZe,
+Falcons, G2, Legacy, MOUZ, NAVI (also referred to as Natus Vincere), Spirit, and Vitality. More than
+ten teams appear because the HLTV ranking changed over the period.
 
 For exploratory data analysis purposes, round state data (round\_states) was created by aggregating
 round, bomb, equipment, economy and health data team-wide for each 1 s snapshot during a round. This
