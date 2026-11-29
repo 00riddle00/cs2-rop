@@ -205,7 +205,7 @@ ggplot(streak_win, aes(streak_bin, ct_win_rate)) +
 
 # Does the streak say anything once the economy is known? Logistic regression of the outcome on
 # the streak with and without the freeze-end equipment of both sides (descriptive, in-sample).
-streak_glm <- purrr::map_dfr(maps, \(mp) {
+streak_glm <- purrr::map_dfr(sort(unique(snap_main$map)), \(mp) {   # `maps` is defined later
   d <- filter(snap_main, map == mp)
   m0 <- glm(y ~ streak_diff, family = binomial, data = d)
   m1 <- glm(y ~ streak_diff + ct_equipment_freeze_end + t_equipment_freeze_end, family = binomial, data = d)
@@ -583,24 +583,53 @@ Agreement with the buy combination is moderate for the primary set (ARI 0.19 on 
 
 ```{r}
 #| label: agreement
+#| fig-height: 9
+# Agreement with the buy combination (one row per set and map) ...
 agreement_tbl <- purrr::imap_dfr(final_fits, \(by_map, set) {
+  purrr::imap_dfr(by_map, \(ff, mp) {
+    buy <- pca_fits[[set]][[mp]]$data$buy_combo
+    tibble(set = set, map = mp, k = ff$k,
+           ari_pam_vs_buy_combo = mclust::adjustedRandIndex(ff$labels$pam, buy),
+           nmi_pam_vs_buy_combo = nmi(ff$labels$pam, buy),
+           !!!as.list(bcubed(buy, ff$labels$pam)),
+           gmm_share_max_posterior_below_0.8 = ff$gmm_ambiguous)
+  })
+})
+kable(agreement_tbl, digits = 2,
+      caption = "PAM partition vs. buy-type combination (ARI, NMI, BCubed), and the share of rounds the Gaussian mixture assigns with posterior < 0.8")
+
+# ... and agreement between the clustering methods (ARI for every pair of methods), as a
+# long table, a heatmap, and a compact table for the primary set.
+method_ari <- purrr::imap_dfr(final_fits, \(by_map, set) {
   purrr::imap_dfr(by_map, \(ff, mp) {
     labs <- ff$labels
     meth <- names(labs)
-    pairs <- utils::combn(meth, 2, simplify = FALSE)
-    method_ari <- purrr::map_chr(pairs, \(pr) {
-      sprintf("%s~%s=%.2f", pr[1], pr[2], mclust::adjustedRandIndex(labs[[pr[1]]], labs[[pr[2]]]))
-    })
-    buy <- pca_fits[[set]][[mp]]$data$buy_combo
-    tibble(set = set, map = mp, k = ff$k,
-           ari_pam_vs_buy_combo = mclust::adjustedRandIndex(labs$pam, buy),
-           nmi_pam_vs_buy_combo = nmi(labs$pam, buy),
-           !!!as.list(bcubed(buy, labs$pam)),
-           gmm_share_max_posterior_below_0.8 = ff$gmm_ambiguous,
-           method_agreement_ari = paste(method_ari, collapse = "; "))
+    tidyr::expand_grid(method_a = meth, method_b = meth) |>
+      mutate(ari = purrr::map2_dbl(method_a, method_b,
+                                   \(a, b) mclust::adjustedRandIndex(labs[[a]], labs[[b]])),
+             set = set, map = mp)
   })
 })
-kable(agreement_tbl, digits = 2)
+method_levels <- unique(method_ari$method_a)   # order in which the methods were fitted
+method_ari |>
+  mutate(method_a = factor(method_a, levels = method_levels),
+         method_b = factor(method_b, levels = rev(method_levels)),
+         set = factor(set, levels = names(final_fits))) |>
+  ggplot(aes(method_a, method_b, fill = ari)) +
+  geom_tile(colour = "white") +
+  geom_text(aes(label = sprintf("%.2f", ari)), size = 2) +
+  scale_fill_gradient(low = "white", high = "steelblue", limits = c(0, 1)) +
+  facet_grid(set ~ map) +
+  labs(title = "Agreement between clustering methods (ARI) at the chosen k",
+       x = NULL, y = NULL, fill = "ARI") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+method_ari |>
+  filter(set == "primary", match(method_a, method_levels) < match(method_b, method_levels)) |>
+  mutate(pair = paste(method_a, "vs", method_b)) |>
+  select(map, pair, ari) |>
+  pivot_wider(names_from = map, values_from = ari) |>
+  kable(digits = 2, caption = "Primary set: ARI between every pair of clustering methods")
 ```
 
 ## Silhouette per round (clustering lab)

@@ -99,6 +99,9 @@ feature_times  <- sort(unique(c(snapshot_times, if (export_grid) grid_times)))
 # (map control carried forward from the latest time in feature_times). About 5-10 min per map.
 export_dense   <- TRUE
 dense_step     <- 1
+# Pistol rounds (rounds 1 and 13) are a separate regime and stay out of the main files; with
+# export_pistol = TRUE their features are written to separate *_pistol files for Part 4.
+export_pistol  <- TRUE
 
 n_workers <- start_parallel()
 theme_set(theme_minimal())
@@ -493,7 +496,7 @@ drop_nzv <- function(df, vars) {
 }
 
 # Spatial features at prediction time at_s: latest snapshot at or before t, rounds still live at t.
-spatial_features_at <- function(at_s) {
+spatial_features_at <- function(at_s, regimes = main_regimes) {
   target_tick <- sa |>
     filter(seconds <= at_s) |>
     group_by(match_id, round_num) |>
@@ -501,7 +504,7 @@ spatial_features_at <- function(at_s) {
 
   at_snap <- sa |>
     semi_join(target_tick, by = c("match_id", "round_num", "tick")) |>
-    filter(round_duration_s > at_s, regime %in% main_regimes, seconds > at_s - 1)
+    filter(round_duration_s > at_s, regime %in% regimes, seconds > at_s - 1)
 
   alive_snap <- at_snap |>
     filter(alive, !is.na(side), area_id >= 0) |>
@@ -878,9 +881,9 @@ add_plant_features <- function(df) {
 }
 
 numeric_vars <- cs2_feature_sets$primary
-numeric_at <- function(at_s) {
+numeric_at <- function(at_s, regimes = main_regimes) {
   load_snapshot_data(rounds_file, round_states_file, snapshot_s = at_s)$snapshot_all |>
-    filter(map == map_name, live_at_snapshot, regime %in% main_regimes) |>
+    filter(map == map_name, live_at_snapshot, regime %in% regimes) |>
     transform_features() |>
     add_plant_features() |>
     select(match_id, round_num, outcome, all_of(c(numeric_vars, plant_vars, streak_vars))) |>
@@ -1067,9 +1070,9 @@ mc_objective_at <- function(at_s) {
 # Everything for one prediction time: the joined feature table and the feature names per family.
 # mc_s: the time whose map control is used (= at_s, or the latest earlier time with map control
 # for the dense export); with_slots = FALSE skips the slot clustering.
-build_time_data <- function(at_s, mc_s = at_s, with_slots = TRUE) {
-  sf_t <- spatial_features_at(at_s)
-  df <- sf_t$spatial |> inner_join(numeric_at(at_s), by = c("match_id", "round_num"))
+build_time_data <- function(at_s, mc_s = at_s, with_slots = TRUE, regimes = main_regimes) {
+  sf_t <- spatial_features_at(at_s, regimes)
+  df <- sf_t$spatial |> inner_join(numeric_at(at_s, regimes), by = c("match_id", "round_num"))
 
   mcf <- mc_features_at(mc_s)
   mc_names <- character()
@@ -1303,6 +1306,7 @@ name_col <- if ("name" %in% names(sa)) "name" else pid_col
 players <- sa |>
   filter(!is.na(side)) |>
   distinct(match_id, round_num, player_id = .data[[pid_col]], player_name = .data[[name_col]], side) |>
+  filter(!is.na(player_id), player_id != "") |>     # entities without a player id (not a player)
   distinct(match_id, round_num, player_id, .keep_all = TRUE)
 
 # Round-level T setup (chi-square PAM at 30 s) and its medoid rounds.
@@ -1368,9 +1372,10 @@ family_cols <- c("bomb_time_left", "retake_margin", "CT_can_retake", "race_margi
                  "CT_approach", "T_approach", "CT_rotating", "T_rotating")
 dense_fixed <- unique(c(numeric_vars, plant_vars, streak_vars, compact_candidates, target_vars, family_cols))
 
-dense <- purrr::map_dfr(dense_times, \(t) {
+build_dense <- function(regimes) purrr::map_dfr(dense_times, \(t) {
   mc_s <- if (length(mc_avail) && any(mc_avail <= t)) max(mc_avail[mc_avail <= t]) else t
-  td <- build_time_data(t, mc_s = mc_s, with_slots = FALSE)
+  td <- build_time_data(t, mc_s = mc_s, with_slots = FALSE, regimes = regimes)
+  if (!nrow(td$df)) return(NULL)
   keep <- intersect(c(dense_fixed, grep("^mc_.*_obj_", names(td$df), value = TRUE)), names(td$df))
   td$df |>
     select(match_id, round_num, outcome, tick, all_of(keep)) |>
@@ -1379,15 +1384,18 @@ dense <- purrr::map_dfr(dense_times, \(t) {
 })
 # Movement needs a snapshot move_window s earlier: 0 before that. Any other gap (a column that
 # could not be built at one time) is filled with the median of that time.
-mv_cols <- intersect(c("CT_approach", "T_approach", "CT_rotating", "T_rotating"), names(dense))
-dense <- dense |>
-  mutate(across(all_of(mv_cols), \(v) coalesce(v, 0))) |>
-  group_by(snapshot_s) |>
-  mutate(across(-c(map, match_id, round_num, outcome, tick, mc_snapshot_s),
-                \(v) coalesce(v, stats::median(v, na.rm = TRUE)))) |>
-  ungroup()
-dense <- dense[, vapply(dense, \(v) !anyNA(v), logical(1)) |
-                 names(dense) %in% c("map", "match_id", "round_num", "outcome", "snapshot_s")]
+clean_dense <- function(dense) {
+  mv_cols <- intersect(c("CT_approach", "T_approach", "CT_rotating", "T_rotating"), names(dense))
+  dense <- dense |>
+    mutate(across(all_of(mv_cols), \(v) coalesce(v, 0))) |>
+    group_by(snapshot_s) |>
+    mutate(across(-c(map, match_id, round_num, outcome, tick, mc_snapshot_s),
+                  \(v) coalesce(v, stats::median(v, na.rm = TRUE)))) |>
+    ungroup()
+  dense[, vapply(dense, \(v) !anyNA(v), logical(1)) |
+          names(dense) %in% c("map", "match_id", "round_num", "outcome", "snapshot_s")]
+}
+dense <- clean_dense(build_dense(main_regimes))
 
 arrow::write_parquet(dense, file.path(feature_dir, "round_features_dense.parquet"))
 dense |>
@@ -1397,6 +1405,39 @@ dense |>
             planted = mean(bomb_planted), .groups = "drop") |>
   kable(digits = 3, caption = paste0("Dense export: ", nrow(dense), " round x second rows, ",
                                      ncol(dense) - 7, " features"))
+```
+
+## Pistol rounds {#pistol-export}
+
+Pistol rounds (the first round of each half) are a regime of their own: both sides start with the same 800 money, so the economy carries almost no information and the round is decided by the early fights. They are kept out of every analysis and of the main feature files, so that a pistol round never mixes with bought rounds. Their features are written to separate files with the same columns, for a pistol-round model in Part 4 (about 60 rounds per map, too few for much more than a description):
+
+* `data/analysis/features_winstreak/<map>/round_features_pistol.parquet` (the prediction times of the feature grid);
+* `data/analysis/features_winstreak/<map>/round_features_dense_pistol.parquet` (every `r dense_step` s).
+
+```{r}
+#| label: export-pistol
+#| eval: !expr export_pistol
+pistol_long <- purrr::map_dfr(feature_times, \(t) {
+  td <- build_time_data(t, regimes = "pistol")
+  if (!nrow(td$df)) return(NULL)
+  keep <- intersect(c("match_id", "round_num", "outcome", "tick", group_tbl$feature), names(td$df))
+  td$df |>
+    select(all_of(keep)) |>
+    mutate(across(-c(match_id, round_num, outcome), as.numeric),
+           map = map_name, snapshot_s = t, regime = "pistol", .before = 1)
+})
+if (!nrow(pistol_long)) stop("No pistol rounds could be built for ", map_name, "; set export_pistol <- FALSE.")
+arrow::write_parquet(pistol_long, file.path(feature_dir, "round_features_pistol.parquet"))
+if (export_dense) {
+  dense_pistol <- clean_dense(build_dense("pistol"))
+  arrow::write_parquet(dense_pistol, file.path(feature_dir, "round_features_dense_pistol.parquet"))
+}
+pistol_long |>
+  filter(snapshot_s %in% snapshot_times) |>
+  group_by(snapshot_s) |>
+  summarise(rounds = n(), ct_win_rate = mean(outcome == "CT_win"), planted = mean(bomb_planted),
+            .groups = "drop") |>
+  kable(digits = 3, caption = "Pistol rounds exported per checkpoint (still live at t)")
 ```
 
 
