@@ -1058,16 +1058,26 @@ placebo_block <- function(df, cols, seed = 2026) {
   df
 }
 
-# Disk cache for slow chunks: recomputes when the file is missing or older than any of
-# the `inputs` (e.g. the feature files written by Part 3), or when `key` changed.
+# Disk cache for slow chunks. Recomputes when the file is missing, when `key` changed, or when
+# the *content* of any of the `inputs` changed (MD5 checksums, so re-rendering Part 3 with the
+# same results does not invalidate the cache just because the files were rewritten).
+# Cache files from the first version (no checksums stored) are kept if the key matches and are
+# upgraded with the current checksums.
 cached <- function(file, inputs = character(), key = NULL, expr) {
+  inputs <- inputs[file.exists(inputs)]
+  md5 <- unname(tools::md5sum(inputs))
   if (file.exists(file)) {
     obj <- readRDS(file)
-    fresh <- !length(inputs) || all(file.mtime(inputs[file.exists(inputs)]) <= file.mtime(file))
-    if (fresh && identical(obj$key, key)) return(obj$value)
+    if (identical(obj$key, key)) {
+      if (is.null(obj$md5)) {                       # legacy cache file
+        saveRDS(list(key = key, md5 = md5, value = obj$value), file)
+        return(obj$value)
+      }
+      if (identical(obj$md5, md5)) return(obj$value)
+    }
   }
   value <- force(expr)
   dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-  saveRDS(list(key = key, value = value), file)
+  saveRDS(list(key = key, md5 = md5, value = value), file)
   value
 }

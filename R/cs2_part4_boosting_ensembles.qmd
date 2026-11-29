@@ -50,6 +50,7 @@ library(purrr)
 library(ggplot2)
 library(knitr)
 library(tibble)
+library(caret)    # attached, not only loaded: caret's built-in "knn" model calls knn3() unqualified
 
 project_dir  <- "C:/Projects/cs2-rop"
 maps         <- c("de_dust2", "de_mirage")
@@ -853,7 +854,19 @@ pl_lgbm <- pool_avg |> filter(model == "pooled_lgbm")
 pl_glm  <- pool_avg |> filter(model == "pooled_glmnet")
 ```
 
-Against the per-time elastic net, the pooled LightGBM changes the log-loss by `r sprintf("%+.4f", pl_lgbm$mean_gain)` on average over maps and checkpoints (better in `r pl_lgbm$cells_better` of `r pl_lgbm$cells` cells) and the pooled elastic net by `r sprintf("%+.4f", pl_glm$mean_gain)`. The best pooled or mixed model is `r best_pool$model` (`r sprintf("%+.4f", best_pool$mean_gain)`). Pooling gives the boosters what they lacked at a single time, many rows; whether that is enough depends on how much of the signal is shared across times, which is what the curve and the table show.
+```{r}
+#| label: pooled-text
+#| results: asis
+# Written only when the pooled models were fitted (pooled_ok); otherwise the section ends with the note above.
+if (pooled_ok) {
+  cat(sprintf(paste(
+    "Against the per-time elastic net, the pooled LightGBM changes the log-loss by %+.4f on average over maps and checkpoints",
+    "(better in %d of %d cells) and the pooled elastic net by %+.4f. The best pooled or mixed model is %s (%+.4f).",
+    "Pooling gives the boosters what they lacked at a single time, many rows; whether that is enough depends on how much",
+    "of the signal is shared across times, which is what the curve and the table show.\n"),
+    pl_lgbm$mean_gain, pl_lgbm$cells_better, pl_lgbm$cells, pl_glm$mean_gain, best_pool$model, best_pool$mean_gain))
+}
+```
 
 # Conclusions {#conclusions}
 

@@ -1280,6 +1280,73 @@ group_tbl |> count(group, name = "features") |>
                          n_distinct(features_long$snapshot_s), " prediction times)"))
 ```
 
+## Player labels: T setup and position slot {#player-labels}
+
+The T setup (chi-square PAM, from the setups section) and the position slots are written back to the player level, so that every player of every round carries them, for example to filter all players in A-take rounds or to see where CTs stand against each setup.
+
+* `setup_T` belongs to the **round**: it describes how the T side was spread over the regions at 30 s, and every player of that round, CT or T, gets the same value. For a CT player it means "the setup the Ts used against this player". `setup_T_is_medoid` marks the medoid round of each setup (its most typical round).
+* `slot_30s` belongs to the **player**: the position slot the player held at 30 s (k-means, `r n_slots` slots per side, labelled by their main region), with `slot_dist_30s` the distance from that slot's centre.
+* Rounds without a label get `NA`: rounds that ended before 30 s, pistol and overtime rounds, rounds without an alive T at 30 s (no setup), and players who were dead at 30 s (no slot).
+* As predictors these labels describe the state at 30 s: they must not be used for predictions before 30 s. The clustering uses no outcome, but it was fitted on all matches.
+
+Written to `data/analysis/features_winstreak/<map>/player_setup_labels.parquet` (and `.csv`), one row per player and round.
+
+```{r}
+#| label: player-labels
+pid_col <- if ("steamid" %in% names(sa)) "steamid" else "name"
+
+# Every player of every round of this map, with the side played in that round.
+name_col <- if ("name" %in% names(sa)) "name" else pid_col
+players <- sa |>
+  filter(!is.na(side)) |>
+  distinct(match_id, round_num, player_id = .data[[pid_col]], player_name = .data[[name_col]], side) |>
+  distinct(match_id, round_num, player_id, .keep_all = TRUE)
+
+# Round-level T setup (chi-square PAM at 30 s) and its medoid rounds.
+setup_lab <- setup_keys |>
+  mutate(setup_T = as.integer(as.character(setup)),
+         setup_T_is_medoid = seq_len(n()) %in% setup_fit$id.med) |>
+  select(match_id, round_num, tick_30s = tick, setup_T, setup_T_is_medoid)
+
+# Player-level slot at 30 s (alive players only).
+slot_lab <- purrr::imap_dfr(slots_main$fits, \(f, sd_) f$d |>
+  transmute(match_id, round_num, player_id = .data[[pid_col]], slot_30s = slot, slot_dist_30s = slot_dist,
+            place_30s = place, region_30s = region, alive_30s = TRUE))
+
+player_labels <- players |>
+  left_join(setup_lab, by = c("match_id", "round_num")) |>
+  left_join(slot_lab, by = c("match_id", "round_num", "player_id")) |>
+  left_join(rounds |> select(match_id, round_num, regime, live_at_30s = live_at_snapshot),
+            by = c("match_id", "round_num")) |>
+  mutate(map = map_name, round_id = paste(match_id, round_num, sep = "_r"),
+         setup_T_k = setup_k, alive_30s = coalesce(alive_30s, FALSE), .before = 1) |>
+  relocate(map, match_id, round_num, round_id) |>
+  arrange(match_id, round_num, side, player_id)
+
+stopifnot(!anyDuplicated(player_labels[c("match_id", "round_num", "player_id")]))
+label_files <- file.path(feature_dir, c("player_setup_labels.parquet", "player_setup_labels.csv"))
+arrow::write_parquet(player_labels, label_files[1])
+write.csv(player_labels, label_files[2], row.names = FALSE)
+
+player_labels |>
+  group_by(side) |>
+  summarise(player_rounds = n(), with_setup = sum(!is.na(setup_T)), with_slot = sum(!is.na(slot_30s)),
+            .groups = "drop") |>
+  kable(caption = paste0("Player labels written: ", nrow(player_labels), " player x round rows, ",
+                         n_distinct(player_labels$round_id), " rounds"))
+
+player_labels |>
+  filter(!is.na(setup_T), !is.na(slot_30s)) |>
+  count(setup_T, side, slot_30s) |>
+  group_by(setup_T, side) |> mutate(share = n / sum(n)) |> ungroup() |>
+  ggplot(aes(factor(setup_T), slot_30s, fill = share)) +
+  geom_tile() + geom_text(aes(label = n), size = 2.6) +
+  scale_fill_gradient(low = "white", high = "darkorange") +
+  facet_wrap(~ side, scales = "free_y") +
+  labs(title = "Where players stand at 30 s in each T setup (players per slot)",
+       x = "T setup (chi-square PAM)", y = "position slot at 30 s", fill = "share")
+```
+
 ## Dense export: every second {#dense-export}
 
 Part 4 also fits **one model for the whole round**, trained on the state at every second of every round, with the time in the round as a feature. For that model the features are written again at every `r dense_step` s from 0 to 115 s, in one table with a fixed set of columns: the numeric state, the bomb, the compact and target-site sets and the new objective families. The large sets (regions, all distances, all map control, slots) are left out, because their columns differ between times. awpy's map control is computed only at the times of the feature grid; at the seconds in between, each round gets the map control of the latest earlier grid time (`mc_snapshot_s` records which), so no information from later in the round is used.
