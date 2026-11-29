@@ -32,9 +32,9 @@ Part 3 described where the players are on Dust2 and Mirage and turned positions 
 2. **Do gradient-boosted trees do better?** XGBoost and LightGBM, the two boosting libraries of Lecture 4 and Lab 3, against the elastic net, k-nearest neighbours and random forest, with and without monotone constraints.
 3. **Do ensembles help?** Lecture 4 suggests that hybrid ensembles of XGBoost and LightGBM can be considered when the best performance is needed. The notebook builds that hybrid and the other standard ways of combining models (plain averages, weights learned out of fold, stacking) and checks each against the best single model on the same folds.
 
-Everything is evaluated at the nine checkpoints of Part 3 (0, 15, 30, 45, 60, 75, 90, 105 and 115 s after freeze end) and, for the main comparisons, on a 5-second grid. The results are summarised in the [conclusions](#conclusions).
+Everything is evaluated at the nine checkpoints of Part 3 (0, 15, 30, 45, 60, 75, 90, 105 and 115 s after freeze end) and, for the main comparisons, on a 5-second grid. A last section fits [one model for the whole round](#pooled) on the state at every second and compares it with the per-time models. The results are summarised in the [conclusions](#conclusions).
 
-**Run order.** Render Part 3 for both maps first (`cs2_spatial_callouts_dust2.qmd`, `cs2_spatial_callouts_mirage.qmd`). Each writes `data/analysis/features/<map>/round_features.parquet` and `feature_groups.csv`, the only inputs of this notebook. The model fits are cached in `data/analysis/part4_cache/` and recomputed automatically when the feature files change, so re-rendering the text is fast.
+**Run order.** Render Part 3 for both maps first (`cs2_spatial_callouts_dust2.qmd`, `cs2_spatial_callouts_mirage.qmd`). Each writes `data/analysis/features/<map>/round_features.parquet`, `round_features_dense.parquet` (every second, for the pooled model) and `feature_groups.csv`, the only inputs of this notebook. The model fits are cached in `data/analysis/part4_cache/` and recomputed automatically when the feature files change, so re-rendering the text is fast.
 
 # Setup
 
@@ -64,6 +64,8 @@ checkpoints <- c(0, 15, 30, 45, 60, 75, 90, 105, 115)
 run_grid    <- TRUE                                   # fine time grid (section 8)
 grid_times  <- c(0, 15, seq(30, 115, by = 5))
 new_families <- c("retake", "race", "carrier", "isolation", "firepower", "movement", "mc_objective")
+run_pooled  <- TRUE                                   # one model for the whole round (section 9)
+pool_step   <- 1                                      # training snapshot every pool_step s
 cache_version <- "p4-v1"                              # bump to force a refit
 
 n_workers <- start_parallel()
@@ -651,6 +653,208 @@ onset <- grid_gain |>
 onset |> kable(digits = 3, caption = "Elastic net: first time with a log-loss gain below -0.003 in at least 60 % of resamples, and the largest gain")
 ```
 
+# One model for the whole round {#pooled}
+
+Every model so far is fitted separately at each prediction time, on the 100–550 rounds still live at that time. A **pooled** model instead learns from the state at every second of every round (`round_features_dense.parquet` from Part 3), with the time in the round as a feature, so it can borrow strength across times: the meaning of a 4v5 at 60 s is learned from 59 s and 61 s as well. Three points make the comparison fair:
+
+* **Same folds.** The training rows of a match are in the same test fold as at every checkpoint (`make_match_folds()`), so the pooled model at 60 s is scored on exactly the rounds and resamples of the per-time model at 60 s, and the gain is paired.
+* **Rows are not independent.** The snapshots of one round are close copies of each other, so the effective sample is still about the number of rounds, not the number of rows. Tuning happens inside caret with the match folds, which judges every setting on unseen matches whatever the row count.
+* **Time-varying effects.** The boosters get the time `snapshot_s` as a feature and can split on it. For the elastic net every feature also enters multiplied by τ = t / 115 s, plus τ and τ², so each coefficient can drift linearly over the round.
+
+The boosters get larger trees and more data per leaf than in the per-time models (XGBoost depth {3, 4}, LightGBM {8, 16} leaves, at least 50 / 200 rows per leaf, 200–500 trees), because they have tens of thousands of rows to learn from. Training uses a snapshot every `r pool_step` s; the checkpoint seconds are always included.
+
+```{r}
+#| label: pooled-check
+dense_files <- setNames(file.path(feature_root, maps, "round_features_dense.parquet"), maps)
+pooled_ok <- run_pooled && all(file.exists(dense_files))
+if (!pooled_ok) cat("Pooled model skipped:",
+                    if (!run_pooled) "run_pooled = FALSE." else
+                      paste("no dense feature file for", paste(maps[!file.exists(dense_files)], collapse = ", "),
+                            "- render Part 3 with export_dense = TRUE."), "\n")
+```
+
+```{r}
+#| label: pooled-fit
+#| eval: !expr pooled_ok
+pooled_frame <- function(m) {
+  d <- arrow::read_parquet(dense_files[[m]], mmap = FALSE) |>
+    as_tibble() |>
+    mutate(outcome = factor(as.character(outcome), levels = c("CT_win", "T_win"))) |>
+    filter(snapshot_s %% pool_step == 0 | snapshot_s %in% checkpoints) |>
+    arrange(snapshot_s, match_id, round_num)
+  id_cols <- c("map", "match_id", "round_num", "outcome", "tick", "snapshot_s", "mc_snapshot_s")
+  feats <- setdiff(names(d), id_cols)
+  feats <- feats[vapply(d[feats], \(v) !anyNA(v) && stats::sd(v) > 0, logical(1))]
+  list(df = d, feats = feats)
+}
+
+pool_specs <- function(p, vars) {
+  s <- part4_specs(p, vars)
+  s$glmnet$tuneGrid <- expand.grid(alpha = c(0, 0.5, 1), lambda = 10^seq(-5, -1, length.out = 15))
+  s$xgb$tuneGrid  <- expand.grid(nrounds = c(200, 500), max_depth = c(3, 4), eta = 0.05,
+                                 min_child_weight = 50, subsample = 0.8, colsample_bytree = 0.8, lambda = 1)
+  s$lgbm$tuneGrid <- expand.grid(nrounds = c(200, 500), num_leaves = c(8, 16), learning_rate = 0.05,
+                                 min_data_in_leaf = 200, feature_fraction = 0.8, bagging_fraction = 0.8,
+                                 lambda_l2 = 1)
+  s
+}
+
+fit_pooled <- function(m) {
+  pf <- pooled_frame(m)
+  d <- pf$df
+  idx <- index_from_folds(d$match_id, match_folds[[m]])
+  X0 <- make_matrix(d, pf$feats)
+  tau <- d$snapshot_s / 115
+  X_lin <- cbind(X0, sweep(X0, 1, tau, "*"), tau = tau, tau2 = tau^2)
+  colnames(X_lin)[ncol(X0) + seq_len(ncol(X0))] <- paste0(colnames(X0), "_x_t")
+  X_tree <- cbind(X0, snapshot_s = d$snapshot_s)
+  sp_lin  <- pool_specs(ncol(X_lin), colnames(X_lin))
+  sp_tree <- pool_specs(ncol(X_tree), colnames(X_tree))
+  list(map = m, n = nrow(d), feats = colnames(X0),
+       keys = d |> select(match_id, round_num, snapshot_s),
+       slims = list(
+         glmnet = fit_slim(X_lin, d$outcome, idx, "glmnet", sp_lin, seed = seed),
+         xgb    = fit_slim(X_tree, d$outcome, idx, "xgb", sp_tree, seed = seed, importance = TRUE),
+         lgbm   = fit_slim(X_tree, d$outcome, idx, "lgbm", sp_tree, seed = seed)))
+}
+
+pooled <- purrr::map(setNames(maps, maps), \(m) {
+  f <- file.path(cache_dir, sprintf("%s_pooled_step%d.rds", m, pool_step))
+  if (!use_cache) return(fit_pooled(m))
+  cached(f, inputs = c(dense_files[[m]], group_files[[m]]),
+         key = list(cache_version, "pooled", pool_step, seed, cv_folds, cv_repeats, checkpoints),
+         fit_pooled(m))
+})
+
+# Per-second metrics of the pooled models (and their plain average), per resample.
+pooled_met <- purrr::map_dfr(pooled, \(pr) {
+  preds <- purrr::imap_dfr(pr$slims, \(s, nm) s$pred |> mutate(learner = paste0("pooled_", nm)))
+  avg <- preds |>
+    group_by(Resample, rowIndex, y) |>
+    summarise(p = mean(p), .groups = "drop") |>
+    mutate(learner = "pooled_avg")
+  bind_rows(preds, avg) |>
+    mutate(t = pr$keys$snapshot_s[rowIndex]) |>
+    group_by(learner, Resample, t) |>
+    summarise(m = list(binary_metrics(p, y)), .groups = "drop") |>
+    tidyr::unnest_wider(m) |>
+    pivot_longer(c(ROC, logLoss, Brier), names_to = "metric", values_to = "value") |>
+    mutate(map = map_label[[pr$map]])
+})
+
+purrr::map_dfr(pooled, \(pr) tibble(map = map_label[[pr$map]], training_rows = pr$n,
+                                    rounds = n_distinct(paste(pr$keys$match_id, pr$keys$round_num)),
+                                    features = length(pr$feats),
+                                    glmnet_alpha = pr$slims$glmnet$best$alpha,
+                                    xgb = paste(pr$slims$xgb$best$nrounds, "trees, depth", pr$slims$xgb$best$max_depth),
+                                    lgbm = paste(pr$slims$lgbm$best$nrounds, "trees,", pr$slims$lgbm$best$num_leaves, "leaves"))) |>
+  kable(caption = "Pooled models: training rows, features and tuned settings")
+```
+
+## Pooled against per-time models
+
+The per-time models are those of the previous sections on the `objective` set (the pooled table has the same families except slots). `mix` averages, round by round, the per-time elastic net with the pooled LightGBM: the linear model's precision at each time with the booster's interactions learned across times.
+
+```{r}
+#| label: pooled-compare
+#| eval: !expr pooled_ok
+#| fig-height: 7
+# Round-by-round mix of the per-time elastic net and the pooled LightGBM at each checkpoint.
+mix_met <- purrr::map_dfr(maps, \(m) purrr::map_dfr(checkpoints, \(tt) {
+  keys_t <- time_frame(m, tt)$df |> transmute(rowIndex = row_number(), match_id, round_num)
+  lin <- fits[[paste(m, tt)]]$slims[["objective|glmnet"]]$pred |>
+    inner_join(keys_t, by = "rowIndex") |>
+    select(Resample, match_id, round_num, y, p_lin = p)
+  pr <- pooled[[m]]
+  boo <- pr$slims$lgbm$pred |>
+    mutate(t = pr$keys$snapshot_s[rowIndex], match_id = pr$keys$match_id[rowIndex],
+           round_num = pr$keys$round_num[rowIndex]) |>
+    filter(t == tt) |>
+    select(Resample, match_id, round_num, p_boost = p)
+  inner_join(lin, boo, by = c("Resample", "match_id", "round_num")) |>
+    group_by(Resample) |>
+    summarise(m = list(binary_metrics((p_lin + p_boost) / 2, y)), .groups = "drop") |>
+    tidyr::unnest_wider(m) |>
+    pivot_longer(c(ROC, logLoss, Brier), names_to = "metric", values_to = "value") |>
+    mutate(map = map_label[[m]], t = tt, learner = "mix")
+}))
+
+per_time <- bind_rows(
+  met |> filter(set == "objective", learner %in% c("glmnet", "xgb", "lgbm")),
+  ens_met |> filter(set == "objective", learner == "weighted")) |>
+  transmute(map, t, Resample, metric, value, learner = paste0("per_time_", learner))
+cmp <- bind_rows(per_time, pooled_met |> filter(t %in% checkpoints), mix_met)
+
+pool_gain <- paired_gain(cmp |> mutate(model = learner), reference = "per_time_glmnet", by = c("map", "t"))
+pool_gain |>
+  filter(metric == "logLoss") |>
+  select(map, t, model, mean_gain) |>
+  pivot_wider(names_from = model, values_from = mean_gain) |>
+  kable(digits = 4, caption = "Log-loss minus the per-time elastic net at each checkpoint (paired; negative = better)")
+
+pool_gain |>
+  filter(metric == "logLoss", model %in% c("pooled_glmnet", "pooled_lgbm", "pooled_avg", "mix", "per_time_weighted")) |>
+  ggplot(aes(t, mean_gain, colour = model)) +
+  geom_hline(yintercept = 0, linetype = 2) +
+  geom_line(position = position_dodge(width = 4)) +
+  geom_pointrange(aes(ymin = lo, ymax = hi), size = 0.2, position = position_dodge(width = 4)) +
+  facet_wrap(~ map, ncol = 1) +
+  scale_x_continuous(breaks = checkpoints) +
+  labs(title = "Pooled models against the per-time elastic net (objective features)",
+       subtitle = "Log-loss difference, paired by resample; below 0 = better. Bars: 10-90 % over resamples",
+       x = "seconds after freeze end", y = "model minus per-time elastic net", colour = NULL)
+
+pool_avg <- pool_gain |>
+  filter(metric == "logLoss") |>
+  group_by(model) |>
+  summarise(mean_gain = mean(mean_gain), cells_better = sum(share_better > 0.5), cells = n(), .groups = "drop") |>
+  arrange(mean_gain)
+pool_avg |> kable(digits = 4, caption = "Average over maps and checkpoints (log-loss minus per-time elastic net)")
+```
+
+## The whole round second by second
+
+The pooled models predict every second, so their out-of-match log-loss can be drawn as a continuous curve. The points are the per-time elastic net at the checkpoints. As everywhere, each second has its own set of live rounds, so the level falls as rounds are decided; compare models at the same second.
+
+```{r}
+#| label: pooled-curve
+#| eval: !expr pooled_ok
+#| fig-height: 7
+pooled_met |>
+  filter(metric == "logLoss") |>
+  group_by(map, t, learner) |> summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop") |>
+  ggplot(aes(t, logLoss, colour = learner)) +
+  geom_line(linewidth = 0.4) +
+  geom_point(data = per_time |> filter(metric == "logLoss", learner == "per_time_glmnet") |>
+               group_by(map, t) |> summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop"),
+             aes(t, logLoss), inherit.aes = FALSE, size = 2) +
+  facet_wrap(~ map, ncol = 1) +
+  scale_x_continuous(breaks = checkpoints) +
+  labs(title = "Out-of-match log-loss at every second (pooled models; points = per-time elastic net)",
+       x = "seconds after freeze end", y = "mean log-loss", colour = NULL)
+
+# Pooled XGBoost: share of mean |SHAP| by family, including the time feature.
+purrr::map_dfr(pooled, \(pr) {
+  im <- pr$slims$xgb$imp
+  if (is.null(im)) return(NULL)
+  im |>
+    left_join(groups_tbl |> filter(map == pr$map) |> select(feature, group), by = "feature") |>
+    mutate(group = case_when(feature == "snapshot_s" ~ "time", is.na(group) ~ "other", TRUE ~ group)) |>
+    group_by(family = group) |> summarise(value = sum(value), .groups = "drop") |>
+    mutate(share = value / sum(value), map = map_label[[pr$map]])
+}) |>
+  select(map, family, share) |>
+  pivot_wider(names_from = map, values_from = share) |>
+  arrange(desc(.data[[map_label[[maps[1]]]]])) |>
+  kable(digits = 3, caption = "Pooled XGBoost: share of mean |SHAP| by family (time = seconds since freeze end)")
+
+best_pool <- pool_avg |> filter(model != "per_time_weighted") |> slice_min(mean_gain, n = 1, with_ties = FALSE)
+pl_lgbm <- pool_avg |> filter(model == "pooled_lgbm")
+pl_glm  <- pool_avg |> filter(model == "pooled_glmnet")
+```
+
+Against the per-time elastic net, the pooled LightGBM changes the log-loss by `r sprintf("%+.4f", pl_lgbm$mean_gain)` on average over maps and checkpoints (better in `r pl_lgbm$cells_better` of `r pl_lgbm$cells` cells) and the pooled elastic net by `r sprintf("%+.4f", pl_glm$mean_gain)`. The best pooled or mixed model is `r best_pool$model` (`r sprintf("%+.4f", best_pool$mean_gain)`). Pooling gives the boosters what they lacked at a single time, many rows; whether that is enough depends on how much of the signal is shared across times, which is what the curve and the table show.
+
 # Conclusions {#conclusions}
 
 ```{r}
@@ -679,6 +883,15 @@ n_boost_better <- nrow(best_single) - n_glmnet_best
 **Boosting.** XGBoost, LightGBM, random forest or k-NN is the best single model in `r n_boost_better` of `r nrow(best_single)` map × time cells; the elastic net in the rest. The outcome is driven by a few counts with smooth, monotone effects, which a linear model in the log-odds represents with few parameters. The placebo comparison also shows why tree models have to be judged against a permuted copy of the features: they can gain from columns without information.
 
 **Ensembles.** The XGBoost + LightGBM hybrid changes the log-loss by `r sprintf("%+.4f", hyb$mean_gain_logLoss)` against the elastic net on average. The best ensemble is `r best_ens$model` (`r sprintf("%+.4f", best_ens$mean_gain_logLoss)`, better in `r best_ens$times_better_logLoss` of `r best_ens$times` cells), and stacking on logits averages `r sprintf("%+.4f", stk$mean_gain_logLoss)`: a meta-learner has to be estimated from a few hundred out-of-fold predictions, while the weighted average only has to choose `r length(members)` weights.
+
+```{r}
+#| label: headline-pooled
+#| eval: !expr pooled_ok
+pool_line <- sprintf("**One model for the whole round.** Trained on every second of every round, the best pooled or mixed model (%s) changes the log-loss by %+.4f against the per-time elastic net on average over maps and checkpoints, and the pooled LightGBM by %+.4f.",
+                     best_pool$model, best_pool$mean_gain, pl_lgbm$mean_gain)
+```
+
+`r if (exists("pool_line")) pool_line else ""`
 
 **Limitations.**
 

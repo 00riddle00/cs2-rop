@@ -42,7 +42,7 @@ The project is split so that each part answers one question:
 * **T setups at 30 s fall into three groups**: a B-side setup on the B approach (124 rounds, CT win rate 0.67), an A take (111 rounds, 0.57) and a mid-heavy default (298 rounds, 0.50). The B-side setup and the default have non-overlapping match-bootstrap intervals.
 * **Five position slots fit the CTs** (silhouette highest at k = 5), but they are positions, not roles: five alive CTs fill five different slots in only 14 % of rounds.
 * **The bomb is decisive.** With the bomb planted, CTs win only 18–25 % of rounds at 60–75 s, against 56–57 % without a plant.
-* **Features for prediction.** At each of the nine checkpoints (0–115 s) and on a 5-second grid, every round gets the numeric state, the bomb and fifteen families of position features, among them new features built around the objective: retake feasibility, the rotation race to the relevant site, the bomb carrier, isolation and trades, firepower near the site, movement and objective-weighted map control.
+* **Features for prediction.** At each of the nine checkpoints (0–115 s), on a 5-second grid and, for Part 4's pooled model, at every second, every round gets the numeric state, the bomb and fifteen families of position features, among them new features built around the objective: retake feasibility, the rotation race to the relevant site, the bomb carrier, isolation and trades, firepower near the site, movement and objective-weighted map control.
 
 **How the data are built.** Two Python steps (awpy 3.1) prepare the geometry and run automatically from the load chunk when their outputs are missing or out of date; their logs are written to `data/analysis/`. `cs2_nav_callouts.py` reads the nav mesh, assigns every player snapshot to a nav area (point-in-polygon with height resolution, snapping points just off the mesh to the nearest area at the right height), labels areas with callouts from the demos' `m_szLastPlaceName`, and computes walking distances to both bomb sites. `cs2_map_control.py` runs awpy's map-control models at the snapshot of every prediction time. Callouts are grouped into regions by `data/analysis/nav/de_mirage/place_regions.csv`. The equivalent commands, run from the project folder, are:
 
@@ -92,6 +92,10 @@ snapshot_times <- c(0, 15, 30, 45, 60, 75, 90, 105, 115)   # 115 s = official ro
 export_grid    <- TRUE                                      # also the fine grid of Part 4
 grid_times     <- c(0, 15, seq(30, 115, by = 5))
 feature_times  <- sort(unique(c(snapshot_times, if (export_grid) grid_times)))
+# Dense export for Part 4's pooled model: every dense_step seconds from 0 to 115 s
+# (map control carried forward from the latest time in feature_times). About 5-10 min per map.
+export_dense   <- TRUE
+dense_step     <- 1
 
 n_workers <- start_parallel()
 theme_set(theme_minimal())
@@ -795,6 +799,21 @@ This section turns the positions into one row of features per round and predicti
 
 The checkpoints describe different kinds of round. At **0 s** every player is alive at full health on a spawn point, so the state is only the economy and position features describe spawn points (Part 4 uses this time as a check that no spurious signal is found). At **15 s** players have reached their first positions. A round without a plant ends when the timer expires at 115 s, so the rounds still live at 90–115 s are increasingly post-plant, and at **115 s** only planted rounds remain: the 115 s checkpoint is a retake situation.
 
+```{r}
+#| label: objective-constants
+# Constants of the objective features (used in the text below and in the feature code).
+run_speed      <- 230    # units/s: running with a rifle (knife 250)
+bomb_timer     <- 40     # s from plant to explosion
+defuse_kit     <- 5      # s with a defuse kit
+defuse_no_kit  <- 10     # s without
+near_target    <- 1000   # walking units: "at the site" (about 4 s)
+fp_radius      <- 1500   # walking units: firepower that can reach the site (about 6.5 s)
+iso_radius     <- 700    # units: no teammate this close = isolated
+contact_radius <- 1200   # units: CT-T pairs this close are in contact
+move_window    <- 3      # s: movement measured against the snapshot 3 s earlier
+z_weight       <- 2      # height counts double in straight-line distances (floors)
+```
+
 ## Feature families
 
 The families are listed in the order of their expected value for prediction, judged from what the earlier analysis found (positions matter late, around the site that is being played, and mostly through the bomb).
@@ -826,20 +845,6 @@ The families are listed in the order of their expected value for prediction, jud
 * *Objective-weighted map control.* awpy's per-callout control shares weighted by exp(−d / 1000), where d is the callout's walking distance to the site, so control near a site counts more than control of a far corridor.
 
 All fills of missing values follow one rule: distances get the column maximum ("far away"), other quantities the median, counts 0. They are computed per time on all rounds; no outcome is used.
-
-```{r}
-#| label: objective-constants
-run_speed      <- 230    # units/s: running with a rifle (knife 250)
-bomb_timer     <- 40     # s from plant to explosion
-defuse_kit     <- 5      # s with a defuse kit
-defuse_no_kit  <- 10     # s without
-near_target    <- 1000   # walking units: "at the site" (about 4 s)
-fp_radius      <- 1500   # walking units: firepower that can reach the site (about 6.5 s)
-iso_radius     <- 700    # units: no teammate this close = isolated
-contact_radius <- 1200   # units: CT-T pairs this close are in contact
-move_window    <- 3      # s: movement measured against the snapshot 3 s earlier
-z_weight       <- 2      # height counts double in straight-line distances (floors)
-```
 
 ```{r}
 #| label: time-features
@@ -1042,11 +1047,13 @@ mc_objective_at <- function(at_s) {
 ```{r}
 #| label: build-features
 # Everything for one prediction time: the joined feature table and the feature names per family.
-build_time_data <- function(at_s) {
+# mc_s: the time whose map control is used (= at_s, or the latest earlier time with map control
+# for the dense export); with_slots = FALSE skips the slot clustering.
+build_time_data <- function(at_s, mc_s = at_s, with_slots = TRUE) {
   sf_t <- spatial_features_at(at_s)
   df <- sf_t$spatial |> inner_join(numeric_at(at_s), by = c("match_id", "round_num"))
 
-  mcf <- mc_features_at(at_s)
+  mcf <- mc_features_at(mc_s)
   mc_names <- character()
   tick_agree <- NA_real_
   if (!is.null(mcf)) {
@@ -1057,13 +1064,16 @@ build_time_data <- function(at_s) {
     mc_names <- drop_nzv(df, mc_names)$keep
   }
 
-  slots <- slot_features_at(sf_t$alive_snap)
-  slot_names <- setdiff(names(slots$features), c("match_id", "round_num"))
-  df <- df |>
-    left_join(slots$features, by = c("match_id", "round_num")) |>
-    mutate(across(all_of(slot_names) & !ends_with("_slot_dev"), \(v) coalesce(v, 0)),
-           across(all_of(slot_names) & ends_with("_slot_dev"), \(v) fill_na(v, "median")))
-  slot_names <- drop_nzv(df, slot_names)$keep
+  slot_names <- character()
+  if (with_slots) {
+    slots <- slot_features_at(sf_t$alive_snap)
+    slot_names <- setdiff(names(slots$features), c("match_id", "round_num"))
+    df <- df |>
+      left_join(slots$features, by = c("match_id", "round_num")) |>
+      mutate(across(all_of(slot_names) & !ends_with("_slot_dev"), \(v) coalesce(v, 0)),
+             across(all_of(slot_names) & ends_with("_slot_dev"), \(v) fill_na(v, "median")))
+    slot_names <- drop_nzv(df, slot_names)$keep
+  }
 
   df <- add_target_features(df)
   alive_t <- sf_t$alive_snap |> semi_join(df, by = c("match_id", "round_num"))
@@ -1071,7 +1081,7 @@ build_time_data <- function(at_s) {
   obj <- objective_features_at(alive_t, df)
   iso <- isolation_features_at(alive_t)
   mov <- movement_features_at(at_s, alive_t, df)
-  mco <- mc_objective_at(at_s)
+  mco <- mc_objective_at(mc_s)
   df <- df |>
     left_join(obj, by = c("match_id", "round_num")) |>
     left_join(iso, by = c("match_id", "round_num"))
@@ -1252,6 +1262,55 @@ write.csv(group_tbl, file.path(feature_dir, "feature_groups.csv"), row.names = F
 group_tbl |> count(group, name = "features") |>
   kable(caption = paste0("Exported feature families (", nrow(features_long), " round x time rows, ",
                          n_distinct(features_long$snapshot_s), " prediction times)"))
+```
+
+## Dense export: every second {#dense-export}
+
+Part 4 also fits **one model for the whole round**, trained on the state at every second of every round, with the time in the round as a feature. For that model the features are written again at every `r dense_step` s from 0 to 115 s, in one table with a fixed set of columns: the numeric state, the bomb, the compact and target-site sets and the new objective families. The large sets (regions, all distances, all map control, slots) are left out, because their columns differ between times. awpy's map control is computed only at the times of the feature grid; at the seconds in between, each round gets the map control of the latest earlier grid time (`mc_snapshot_s` records which), so no information from later in the round is used.
+
+* `data/analysis/features/<map>/round_features_dense.parquet`: one row per round and second while the round is live.
+
+```{r}
+#| label: export-dense
+#| eval: !expr export_dense
+dense_times <- seq(0, 115, by = dense_step)
+mc_avail <- if (is.null(mc)) numeric() else sort(unique(mc$snapshot_s))
+family_cols <- c("bomb_time_left", "retake_margin", "CT_can_retake", "race_margin", "CT_in_time",
+                 "T_near_target", "bomb_dropped", "bomb_dist_target", "carrier_in_zone",
+                 "CT_isolated", "T_isolated", "CT_nn_mate", "T_nn_mate", "min_enemy_dist", "contact_pairs",
+                 "CT_fp_target", "T_fp_target", "fp_diff_target",
+                 "CT_approach", "T_approach", "CT_rotating", "T_rotating")
+dense_fixed <- unique(c(numeric_vars, plant_vars, compact_candidates, target_vars, family_cols))
+
+dense <- purrr::map_dfr(dense_times, \(t) {
+  mc_s <- if (length(mc_avail) && any(mc_avail <= t)) max(mc_avail[mc_avail <= t]) else t
+  td <- build_time_data(t, mc_s = mc_s, with_slots = FALSE)
+  keep <- intersect(c(dense_fixed, grep("^mc_.*_obj_", names(td$df), value = TRUE)), names(td$df))
+  td$df |>
+    select(match_id, round_num, outcome, tick, all_of(keep)) |>
+    mutate(across(-c(match_id, round_num, outcome), as.numeric),
+           map = map_name, snapshot_s = t, mc_snapshot_s = mc_s, .before = 1)
+})
+# Movement needs a snapshot move_window s earlier: 0 before that. Any other gap (a column that
+# could not be built at one time) is filled with the median of that time.
+mv_cols <- intersect(c("CT_approach", "T_approach", "CT_rotating", "T_rotating"), names(dense))
+dense <- dense |>
+  mutate(across(all_of(mv_cols), \(v) coalesce(v, 0))) |>
+  group_by(snapshot_s) |>
+  mutate(across(-c(map, match_id, round_num, outcome, tick, mc_snapshot_s),
+                \(v) coalesce(v, stats::median(v, na.rm = TRUE)))) |>
+  ungroup()
+dense <- dense[, vapply(dense, \(v) !anyNA(v), logical(1)) |
+                 names(dense) %in% c("map", "match_id", "round_num", "outcome", "snapshot_s")]
+
+arrow::write_parquet(dense, file.path(feature_dir, "round_features_dense.parquet"))
+dense |>
+  group_by(snapshot_s = cut(snapshot_s, c(-1, 14, 29, 59, 89, 115),
+                            labels = c("0-14 s", "15-29 s", "30-59 s", "60-89 s", "90-115 s"))) |>
+  summarise(rows = n(), rounds = n_distinct(paste(match_id, round_num)),
+            planted = mean(bomb_planted), .groups = "drop") |>
+  kable(digits = 3, caption = paste0("Dense export: ", nrow(dense), " round x second rows, ",
+                                     ncol(dense) - 7, " features"))
 ```
 
 
