@@ -1,11 +1,12 @@
 # =============================================================================
 # cs2_helpers.R — shared analysis library for the CS2 round-outcome notebooks
 #
-#   source("cs2_helpers.R")   # first line of Part 2 and of both Part 3 notebooks
+#   source("cs2_helpers.R")   # first line of Part 2, both Part 3 notebooks and Part 4
 #
 # Why this file exists
-#   Part 2 (PCA and clustering of round states) and Part 3 (player positions,
-#   Mirage and Dust2) answer different questions, but they must define the data
+#   Part 2 (PCA and clustering of round states), Part 3 (player positions and position
+#   features, Mirage and Dust2) and Part 4 (feature value, boosting and ensembles) answer
+#   different questions, but they must define the data
 #   and evaluate models in exactly the same way, or their results cannot be
 #   compared. This file is that common definition. Keeping it in one place means:
 #     * one definition of "the round state at time t" (same rounds, same filters,
@@ -43,6 +44,14 @@
 #      bootstrap_stability(), consensus_matrix(), pac_score(), stability_grid()
 #   8. Clustering on a dissimilarity ............. Part 3 (T setups)
 #      chisq_dist(), pam_diss_stability(), pam_k_table()
+#   9. Gradient boosting as caret models ......... Part 4
+#      cs2_xgb (xgboost::xgb.train), cs2_lgbm (lightgbm::lgb.train), optional monotone
+#      constraints from cs2_monotone_signs()
+#  10. Part 4 evaluation ......................... Part 4
+#      make_match_folds() / index_from_folds() (one fold assignment per map for all times),
+#      part4_specs(), fit_slim() (caret fit reduced to out-of-fold predictions, metrics and
+#      importance, so it can be cached), binary_metrics(), pred_metrics(), build_ensembles()
+#      (averages, out-of-fold weights, stacking), paired_gain(), placebo_block(), cached()
 #
 # Conventions used throughout
 #   * Outcome: `outcome` is a factor with levels c("CT_win", "T_win"); `y` is 1 for a
@@ -729,4 +738,336 @@ pam_k_table <- function(dissims, groups, k_grid, B = 100, seed = 2026) {
   }
   dplyr::bind_rows(par_lapply(tasks, .pam_k_task_fun(B, seed),
                               packages = c("cluster", "mclust", "dplyr")))
+}
+
+# ---- 9. Gradient boosting: XGBoost and LightGBM as caret models (Part 4) ----
+# Both libraries are used through their native interfaces (xgb.train / lgb.train, as in
+# Lab 3), wrapped as caret custom models so that they are tuned and evaluated on exactly
+# the same match-grouped folds as every other learner, and appear in resamples().
+#
+#   XGBoost   grows trees level by level (depth-limited) with L1/L2 penalties on the
+#             leaf weights; tuned here over the number of trees and the depth.
+#   LightGBM  grows trees leaf by leaf (the split with the largest gain first), on
+#             histogram-binned features; tuned over the number of trees and leaves.
+#             Leaf-wise growth overfits small data quickly, hence min_data_in_leaf.
+#
+# With ~100-550 rounds per prediction time both need heavy regularisation: shallow trees,
+# a small learning rate, few rounds, at least 20-30 rounds per leaf, row and column
+# subsampling. The grids below come from a sweep over depth / leaves (1-3 / 2-8), rounds
+# (50-400) and minimum leaf size (20 / 50) on the numeric + bomb features at 15-105 s:
+# stumps or depth-2 trees with 100-200 rounds (XGBoost) and 2-4 leaves with 100-400 rounds
+# (LightGBM) had the lowest log-loss; deeper trees overfit at every time.
+#
+# Monotone constraints. A tree model may learn that one more CT alive *lowers* the CT win
+# chance in some corner of the data; with little data such reversals are noise. The
+# `mono_signs` argument (a named vector: +1 = P(CT win) can only rise with the feature,
+# -1 = only fall, 0 = free) is passed through caret::train(...) to the fit function, and
+# cs2_monotone_signs() builds it from the feature names.
+#
+# Threads: one per model (nthread / num_threads = 1); the parallelism comes from caret
+# running resamples on the doParallel workers.
+
+# Direction of the effect on P(CT win) for features whose sign is not in doubt.
+cs2_monotone_signs <- function(vars) {
+  plus  <- c("ct_alive", "ct_hp", "ct_armor", "ct_helmets", "ct_defusers", "ct_equipment",
+             "ct_equipment_freeze_end", "retake_margin", "CT_can_retake", "CT_in_time",
+             "CT_fp_target", "d_alive", "d_hp", "d_equipment")
+  minus <- c("t_alive", "t_hp", "t_armor", "t_helmets", "t_equipment", "t_equipment_freeze_end",
+             "bomb_planted", "T_fp_target", "T_near_target")
+  s <- stats::setNames(rep(0L, length(vars)), vars)
+  s[vars %in% plus] <- 1L
+  s[vars %in% minus] <- -1L
+  s
+}
+
+cs2_xgb <- list(
+  label = "XGBoost (xgb.train)",
+  library = "xgboost", type = "Classification", loop = NULL,
+  parameters = data.frame(parameter = c("nrounds", "max_depth", "eta", "min_child_weight",
+                                        "subsample", "colsample_bytree", "lambda"),
+                          class = rep("numeric", 7),
+                          label = c("#Rounds", "Max depth", "Learning rate", "Min. child weight",
+                                    "Row subsample", "Column subsample", "L2 penalty")),
+  grid = function(x, y, len = NULL, search = "grid") {
+    expand.grid(nrounds = c(100, 200), max_depth = c(1, 2), eta = 0.05, min_child_weight = 5,
+                subsample = 0.8, colsample_bytree = 0.8, lambda = 1)
+  },
+  fit = function(x, y, wts, param, lev, last, weights, classProbs, mono_signs = NULL, ...) {
+    x <- as.matrix(x)
+    prm <- list(objective = "binary:logistic", eval_metric = "logloss", nthread = 1,
+                eta = param$eta, max_depth = param$max_depth,
+                min_child_weight = param$min_child_weight, subsample = param$subsample,
+                colsample_bytree = param$colsample_bytree, lambda = param$lambda)
+    if (!is.null(mono_signs)) {
+      s <- mono_signs[colnames(x)]; s[is.na(s)] <- 0L
+      prm$monotone_constraints <- paste0("(", paste(as.integer(s), collapse = ","), ")")
+    }
+    d <- xgboost::xgb.DMatrix(x, label = as.integer(y == lev[1]))   # label 1 = CT_win
+    bst <- xgboost::xgb.train(params = prm, data = d, nrounds = param$nrounds, verbose = 0)
+    list(bst = bst, raw = xgboost::xgb.save.raw(bst), lev = lev, cols = colnames(x))
+  },
+  prob = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
+    bst <- modelFit$bst
+    nd <- xgboost::xgb.DMatrix(as.matrix(newdata)[, modelFit$cols, drop = FALSE])
+    p <- tryCatch(stats::predict(bst, nd),
+                  error = function(e) stats::predict(xgboost::xgb.load.raw(modelFit$raw), nd))
+    out <- data.frame(p, 1 - p); names(out) <- modelFit$lev; out
+  },
+  predict = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
+    nd <- xgboost::xgb.DMatrix(as.matrix(newdata)[, modelFit$cols, drop = FALSE])
+    p <- tryCatch(stats::predict(modelFit$bst, nd),
+                  error = function(e) stats::predict(xgboost::xgb.load.raw(modelFit$raw), nd))
+    factor(ifelse(p >= 0.5, modelFit$lev[1], modelFit$lev[2]), levels = modelFit$lev)
+  },
+  sort = function(x) x[order(x$nrounds, x$max_depth), , drop = FALSE],
+  levels = function(x) x$lev
+)
+
+cs2_lgbm <- list(
+  label = "LightGBM (lgb.train)",
+  library = "lightgbm", type = "Classification", loop = NULL,
+  parameters = data.frame(parameter = c("nrounds", "num_leaves", "learning_rate", "min_data_in_leaf",
+                                        "feature_fraction", "bagging_fraction", "lambda_l2"),
+                          class = rep("numeric", 7),
+                          label = c("#Rounds", "Leaves", "Learning rate", "Min. rounds per leaf",
+                                    "Column subsample", "Row subsample", "L2 penalty")),
+  grid = function(x, y, len = NULL, search = "grid") {
+    expand.grid(nrounds = c(100, 200, 400), num_leaves = c(2, 4), learning_rate = 0.05,
+                min_data_in_leaf = 20, feature_fraction = 0.8, bagging_fraction = 0.8, lambda_l2 = 1)
+  },
+  fit = function(x, y, wts, param, lev, last, weights, classProbs, mono_signs = NULL, ...) {
+    x <- as.matrix(x)
+    prm <- list(objective = "binary", num_threads = 1, verbose = -1, seed = 1,
+                deterministic = TRUE, force_col_wise = TRUE, feature_pre_filter = FALSE,
+                learning_rate = param$learning_rate, num_leaves = param$num_leaves,
+                min_data_in_leaf = param$min_data_in_leaf, min_sum_hessian_in_leaf = 1e-3,
+                feature_fraction = param$feature_fraction,
+                bagging_fraction = param$bagging_fraction, bagging_freq = 1,
+                lambda_l2 = param$lambda_l2)
+    if (!is.null(mono_signs)) {
+      s <- mono_signs[colnames(x)]; s[is.na(s)] <- 0L
+      prm$monotone_constraints <- as.integer(s)
+    }
+    d <- lightgbm::lgb.Dataset(x, label = as.integer(y == lev[1]))   # label 1 = CT_win
+    bst <- lightgbm::lgb.train(params = prm, data = d, nrounds = param$nrounds, verbose = -1)
+    # The booster lives in C++ memory; the string copy rebuilds it after serialisation
+    # (e.g. when the fit comes back from a parallel worker).
+    list(bst = bst, str = bst$save_model_to_string(), lev = lev, cols = colnames(x))
+  },
+  prob = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
+    nd <- as.matrix(newdata)[, modelFit$cols, drop = FALSE]
+    p <- tryCatch(stats::predict(modelFit$bst, nd),
+                  error = function(e) stats::predict(lightgbm::lgb.load(model_str = modelFit$str), nd))
+    out <- data.frame(p, 1 - p); names(out) <- modelFit$lev; out
+  },
+  predict = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
+    nd <- as.matrix(newdata)[, modelFit$cols, drop = FALSE]
+    p <- tryCatch(stats::predict(modelFit$bst, nd),
+                  error = function(e) stats::predict(lightgbm::lgb.load(model_str = modelFit$str), nd))
+    factor(ifelse(p >= 0.5, modelFit$lev[1], modelFit$lev[2]), levels = modelFit$lev)
+  },
+  sort = function(x) x[order(x$nrounds, x$num_leaves), , drop = FALSE],
+  levels = function(x) x$lev
+)
+cs2_xgb  <- .strip_env(cs2_xgb)
+cs2_lgbm <- .strip_env(cs2_lgbm)
+
+# ---- 10. Part 4 evaluation: shared match folds, slim fits, ensembles ---------
+# One fold assignment per map, shared by every prediction time: match m is in the same
+# test fold at 0 s and at 115 s. Comparisons across times (and the pooled model) are
+# then paired on the same matches. Returns a matrix: rows = matches, columns = repeats.
+make_match_folds <- function(match_ids, k = 5, repeats = 5, seed = 2026) {
+  set.seed(seed)
+  ug <- sort(unique(as.character(match_ids)))
+  F <- vapply(seq_len(repeats), \(r) sample(rep_len(seq_len(k), length(ug))), integer(length(ug)))
+  F <- matrix(F, nrow = length(ug), dimnames = list(ug, sprintf("Rep%02d", seq_len(repeats))))
+  F
+}
+
+# caret `index` (training rows per resample) for a subset of rounds. Resamples whose
+# test fold would be empty (possible at 115 s, with few live rounds) are dropped.
+index_from_folds <- function(match_id, F) {
+  f <- F[as.character(match_id), , drop = FALSE]
+  out <- list()
+  for (r in seq_len(ncol(f))) for (j in sort(unique(as.vector(F[, r])))) {
+    tr <- which(f[, r] != j)
+    if (length(tr) < length(match_id) && length(tr) > 0)
+      out[[sprintf("Fold%d.Rep%02d", j, r)]] <- tr
+  }
+  out
+}
+
+# Learners for Part 4: the Part 3 benchmarks plus the two boosters (with and without
+# monotone constraints). Same tuning by log-loss.
+part4_specs <- function(p, vars) {
+  base <- benchmark_specs(p)[c("glmnet", "knn", "rf")]
+  # "zv" drops a column that is constant within a training fold (rare bomb or retake
+  # features at early times) before centring and scaling.
+  base$glmnet$preProcess <- c("zv", "center", "scale")
+  base$knn$preProcess    <- c("zv", "center", "scale")
+  signs <- cs2_monotone_signs(vars)
+  c(base, list(
+    xgb       = list(method = cs2_xgb),
+    lgbm      = list(method = cs2_lgbm),
+    xgb_mono  = list(method = cs2_xgb, mono_signs = signs),
+    lgbm_mono = list(method = cs2_lgbm, mono_signs = signs)))
+}
+
+# Rank-based AUC, log-loss and Brier for P(CT win) = p and y = 1 for a CT win.
+# Same definitions as cs2_summary (caret's twoClassSummary / mnLogLoss).
+binary_metrics <- function(p, y) {
+  p <- pmin(pmax(p, 1e-15), 1 - 1e-15)
+  n1 <- sum(y == 1); n0 <- sum(y == 0)
+  auc <- if (n1 && n0) (sum(rank(p)[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0) else NA_real_
+  c(ROC = auc, logLoss = -mean(y * log(p) + (1 - y) * log(1 - p)), Brier = mean((p - y)^2))
+}
+
+# Fits one learner on one feature matrix and keeps only what Part 4 needs, so results can
+# be cached on disk and stay small: out-of-fold predictions, per-resample metrics, the
+# tuning result and, from the final model, coefficients / importance / SHAP summaries.
+fit_slim <- function(x, y, index, learner, specs, seed = 2026, importance = FALSE) {
+  x <- as.data.frame(x)
+  spec <- specs[[learner]]
+  if (learner == "knn") {
+    n_train <- min(lengths(index))
+    spec$tuneGrid <- subset(spec$tuneGrid, k <= max(5, floor(n_train / 2)))
+  }
+  set.seed(seed)
+  args <- c(list(x = x, y = y, trControl = cs2_control(index), metric = "logLoss",
+                 maximize = FALSE), spec)
+  fit <- suppressWarnings(do.call(caret::train, args))
+  pred <- dplyr::as_tibble(fit$pred) |>
+    dplyr::transmute(Resample, rowIndex, p = CT_win, y = as.integer(obs == "CT_win"))
+  imp <- NULL
+  if (importance) imp <- tryCatch(final_importance(fit, learner, x), error = function(e) NULL)
+  list(learner = learner, pred = pred, best = fit$bestTune,
+       resample = dplyr::as_tibble(fit$resample), imp = imp)
+}
+
+# Feature weights of the final (all-data) model:
+#   glmnet       standardised coefficients, sign flipped to "favours CT"
+#   xgb / lgbm   mean |SHAP| (xgboost) or gain share (LightGBM)
+#   rf           permutation-free impurity importance
+final_importance <- function(fit, learner, x) {
+  fm <- fit$finalModel
+  if (learner == "glmnet") {
+    b <- as.matrix(stats::coef(fm, s = fit$bestTune$lambda))
+    return(dplyr::tibble(feature = rownames(b), value = -b[, 1]) |>
+             dplyr::filter(feature != "(Intercept)"))
+  }
+  if (learner %in% c("xgb", "xgb_mono")) {
+    X <- as.matrix(x)[, fm$cols, drop = FALSE]
+    sh <- stats::predict(fm$bst, xgboost::xgb.DMatrix(X), predcontrib = TRUE)
+    sh <- sh[, !colnames(sh) %in% c("BIAS", "(Intercept)"), drop = FALSE]   # bias column (name differs by version)
+    return(dplyr::tibble(feature = colnames(sh), value = colMeans(abs(sh))))
+  }
+  if (learner %in% c("lgbm", "lgbm_mono")) {
+    im <- lightgbm::lgb.importance(fm$bst)
+    return(dplyr::tibble(feature = im$Feature, value = im$Gain))
+  }
+  if (learner == "rf") {
+    im <- randomForest::importance(fm)
+    return(dplyr::tibble(feature = rownames(im), value = im[, 1]))
+  }
+  NULL
+}
+
+# Per-resample metrics recomputed from the out-of-fold predictions (identical to caret's
+# resample table, and available for ensembles too).
+pred_metrics <- function(pred) {
+  pred |>
+    dplyr::group_by(Resample) |>
+    dplyr::summarise(m = list(binary_metrics(p, y)), .groups = "drop") |>
+    tidyr::unnest_wider(m)
+}
+
+# Ensembles from the out-of-fold predictions of several slim fits on the same folds.
+#   avg_<name>   plain average of the members' probabilities (no fitting, no leakage);
+#   weighted     convex weights (softmax-parametrised, sum to 1) chosen to minimise the
+#                log-loss on the *other* folds of the same repeat, applied to this fold;
+#   stacked      logistic regression of the outcome on the members' logits, fitted on the
+#                other folds of the same repeat (a "meta-learner").
+# The members' tuning used all folds, so weighted/stacked inherit the same mild optimism
+# as the members' own CV scores; no ensemble ever sees the outcome of the fold it predicts.
+build_ensembles <- function(slims, averages = list(), learn_from = names(slims)) {
+  wide <- purrr::imap(slims, \(s, nm) dplyr::select(s$pred, Resample, rowIndex, y, !!nm := p)) |>
+    purrr::reduce(dplyr::inner_join, by = c("Resample", "rowIndex", "y")) |>
+    dplyr::mutate(rep = sub("^Fold\\d+\\.", "", Resample))
+  out <- list()
+  for (nm in names(averages)) {
+    out[[nm]] <- dplyr::transmute(wide, Resample, rowIndex, y,
+                                  p = rowMeans(as.matrix(wide[averages[[nm]]])))
+  }
+  if (length(learn_from) >= 2) {
+    lg <- \(p) { p <- pmin(pmax(p, 1e-4), 1 - 1e-4); log(p / (1 - p)) }
+    w_pred <- s_pred <- rep(NA_real_, nrow(wide))
+    weights <- list()
+    for (rs in unique(wide$Resample)) {
+      te <- wide$Resample == rs
+      tr <- wide$rep == wide$rep[te][1] & !te
+      P_tr <- as.matrix(wide[tr, learn_from]); P_te <- as.matrix(wide[te, learn_from])
+      y_tr <- wide$y[tr]
+      obj <- function(a) {
+        w <- exp(a) / sum(exp(a)); p <- pmin(pmax(P_tr %*% w, 1e-15), 1 - 1e-15)
+        -mean(y_tr * log(p) + (1 - y_tr) * log(1 - p))
+      }
+      a <- stats::optim(rep(0, length(learn_from)), obj, method = "BFGS")$par
+      w <- exp(a) / sum(exp(a))
+      w_pred[te] <- as.numeric(P_te %*% w)
+      weights[[rs]] <- dplyr::tibble(Resample = rs, member = learn_from, weight = as.numeric(w))
+      L_tr <- as.data.frame(lg(P_tr)); L_te <- as.data.frame(lg(P_te))
+      meta <- suppressWarnings(stats::glm(y_tr ~ ., family = stats::binomial, data = cbind(y_tr = y_tr, L_tr)))
+      s_pred[te] <- as.numeric(stats::predict(meta, newdata = L_te, type = "response"))
+    }
+    out$weighted <- dplyr::transmute(wide, Resample, rowIndex, y, p = w_pred)
+    out$stacked  <- dplyr::transmute(wide, Resample, rowIndex, y, p = s_pred)
+  }
+  res <- purrr::map(out, \(pr) list(pred = pr))
+  if (length(learn_from) >= 2) attr(res, "weights") <- dplyr::bind_rows(weights)
+  res
+}
+
+# Paired gain of each model over a reference, resample by resample (same test matches).
+# ROC: positive = better; logLoss / Brier: negative = better. The t-test p-value is
+# optimistic because repeated-CV resamples share training data.
+paired_gain <- function(metrics_long, reference, by = character()) {
+  ref <- metrics_long |>
+    dplyr::filter(model == reference) |>
+    dplyr::select(dplyr::all_of(by), Resample, metric, ref = value)
+  metrics_long |>
+    dplyr::filter(model != reference) |>
+    dplyr::inner_join(ref, by = c(by, "Resample", "metric")) |>
+    dplyr::mutate(gain = value - ref) |>
+    dplyr::filter(!is.na(gain)) |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(by)), model, metric) |>
+    dplyr::summarise(mean_gain = mean(gain), lo = stats::quantile(gain, 0.1),
+                     hi = stats::quantile(gain, 0.9),
+                     share_better = mean(if (dplyr::cur_group()$metric == "ROC") gain > 0 else gain < 0),
+                     p_value = tryCatch(stats::t.test(gain)$p.value, error = \(e) NA_real_),
+                     .groups = "drop")
+}
+
+# Placebo copy of a feature block: rows of `cols` are permuted together, which keeps the
+# block's own distribution and correlations but breaks its link to the round (and so to
+# the outcome). A learner that "gains" from the placebo shows how large a spurious gain
+# from extra columns can be for that learner.
+placebo_block <- function(df, cols, seed = 2026) {
+  set.seed(seed)
+  perm <- sample(nrow(df))
+  df[cols] <- df[perm, cols, drop = FALSE]
+  df
+}
+
+# Disk cache for slow chunks: recomputes when the file is missing or older than any of
+# the `inputs` (e.g. the feature files written by Part 3), or when `key` changed.
+cached <- function(file, inputs = character(), key = NULL, expr) {
+  if (file.exists(file)) {
+    obj <- readRDS(file)
+    fresh <- !length(inputs) || all(file.mtime(inputs[file.exists(inputs)]) <= file.mtime(file))
+    if (fresh && identical(obj$key, key)) return(obj$value)
+  }
+  value <- force(expr)
+  dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
+  saveRDS(list(key = key, value = value), file)
+  value
 }
