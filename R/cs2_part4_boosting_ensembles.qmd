@@ -275,7 +275,7 @@ big_sets <- en_gain |> filter(metric == "logLoss", model %in% c("slots", "all"))
 big_worse <- sum(big_sets$mean_gain > 0)
 ```
 
-The placebo gives the elastic net's noise floor: its log-loss change over the baseline lies between `r sprintf("%+.3f", min(placebo_en$mean_gain))` and `r sprintf("%+.3f", max(placebo_en$mean_gain))` across maps and times, a range close to zero means that the penalty keeps the permuted columns out. Against that floor, the largest improvement on Dust2 is `r sprintf("%+.3f", best_en$mean_gain[best_en$map == "Dust2"])` (`r best_en$model[best_en$map == "Dust2"]` at `r best_en$t[best_en$map == "Dust2"]` s, better in `r sprintf("%.0f", 100 * best_en$share_better[best_en$map == "Dust2"])` % of resamples) and on Mirage `r sprintf("%+.3f", best_en$mean_gain[best_en$map == "Mirage"])` (`r best_en$model[best_en$map == "Mirage"]` at `r best_en$t[best_en$map == "Mirage"]` s, `r sprintf("%.0f", 100 * best_en$share_better[best_en$map == "Mirage"])` %). The two large sets (`slots`, `all`) are worse than the baseline in `r big_worse` of their `r nrow(big_sets)` map × time cells: with a few hundred rounds, many weak columns add variance to the fit.
+The placebo shows what columns without information cost the elastic net: its log-loss change over the baseline lies between `r sprintf("%+.3f", min(placebo_en$mean_gain))` and `r sprintf("%+.3f", max(placebo_en$mean_gain))` across maps and times. A positive value means that the penalty does not remove the permuted columns completely, so every added block of features pays a variance cost, and a real feature set has to carry enough information to pay for its own columns before it beats the baseline. Against that floor, the largest improvement on Dust2 is `r sprintf("%+.3f", best_en$mean_gain[best_en$map == "Dust2"])` (`r best_en$model[best_en$map == "Dust2"]` at `r best_en$t[best_en$map == "Dust2"]` s, better in `r sprintf("%.0f", 100 * best_en$share_better[best_en$map == "Dust2"])` % of resamples) and on Mirage `r sprintf("%+.3f", best_en$mean_gain[best_en$map == "Mirage"])` (`r best_en$model[best_en$map == "Mirage"]` at `r best_en$t[best_en$map == "Mirage"]` s, `r sprintf("%.0f", 100 * best_en$share_better[best_en$map == "Mirage"])` %). The two large sets (`slots`, `all`) are worse than the baseline in `r big_worse` of their `r nrow(big_sets)` map × time cells: with a few hundred rounds, many weak columns add variance to the fit.
 
 ## Which new family adds what? {#families}
 
@@ -403,15 +403,17 @@ excess <- pl_gain |>
   select(map, t, learner, model, mean_gain) |>
   pivot_wider(names_from = model, values_from = mean_gain) |>
   mutate(excess = objective - placebo)
-excess |>
+pl_summary <- excess |>
   group_by(learner) |>
   summarise(placebo_mean = mean(placebo), objective_mean = mean(objective),
             excess_mean = mean(excess), times_excess_below_minus_0.005 = sum(excess < -0.005),
-            .groups = "drop") |>
+            .groups = "drop")
+pl_summary |>
   kable(digits = 4, caption = "Average over maps and times: placebo gain, real gain and real minus placebo (log-loss)")
+pl_neg <- pl_summary |> filter(placebo_mean < 0)
 ```
 
-A learner whose placebo line falls below zero "improves" from columns that carry no information about the round; for such a learner the gain of the real features must be read relative to the grey line. The elastic net is the reference judge for that reason: its placebo gain stays at zero, so its gains can be taken at face value.
+A learner whose placebo line falls below zero "improves" from columns that carry no information about the round; for such a learner the gain of the real features must be read relative to the grey line. `r if (nrow(pl_neg) == 0) sprintf("In this run no learner gains from the placebo on average: the permuted copy makes every learner worse (mean log-loss change from %+.3f to %+.3f), and most for k-NN, whose distances it dilutes. The real position features beat their permuted copy for every learner (excess from %+.3f to %+.3f), so they do carry information; for the elastic net that information is just about enough to pay for the extra columns (objective minus baseline %+.4f on average).", min(pl_summary$placebo_mean), max(pl_summary$placebo_mean), min(pl_summary$excess_mean), max(pl_summary$excess_mean), pl_summary$objective_mean[pl_summary$learner == "glmnet"]) else paste("Learners that gain from the placebo on average:", paste(pl_neg$learner, collapse = ", "), "- their gains from the real features must be read against that.")`
 
 ## Monotone constraints
 
@@ -554,7 +556,7 @@ hyb <- ens_summary |> filter(set == "objective", model == "hybrid_boost")
 w_glm <- w_tbl |> filter(member == "glmnet") |> summarise(w = mean(weight)) |> pull(w)
 ```
 
-On average over maps and times, the best ensemble on the objective set is `r best_ens$model` (log-loss `r sprintf("%+.4f", best_ens$mean_gain_logLoss)` against the elastic net, better in `r best_ens$times_better_logLoss` of `r best_ens$times` map × time cells). The XGBoost + LightGBM hybrid changes the log-loss by `r sprintf("%+.4f", hyb$mean_gain_logLoss)`: when the two boosters make similar errors, averaging them cannot remove their shared weakness against the elastic net. The weighted ensemble gives the elastic net `r sprintf("%.0f", 100 * w_glm)` % of the weight on average; mixing in a tree model pays off where the trees capture something the linear model misses, typically interactions such as "man advantage × bomb planted".
+On average over maps and times, the best ensemble on the objective set is `r best_ens$model` (log-loss `r sprintf("%+.4f", best_ens$mean_gain_logLoss)` against the elastic net, better in `r best_ens$times_better_logLoss` of `r best_ens$times` map × time cells). The XGBoost + LightGBM hybrid changes the log-loss by `r sprintf("%+.4f", hyb$mean_gain_logLoss)`: when the two boosters make similar errors, averaging them cannot remove their shared weakness against the elastic net. The weighted ensemble gives the elastic net `r sprintf("%.0f", 100 * w_glm)` % of the weight on average; a tree model only pays off where it captures something the linear model misses, such as an interaction between the man advantage and the bomb, and that happens in `r best_ens$times_better_logLoss` of `r best_ens$times` cells here.
 
 ## Calibration
 
@@ -891,7 +893,7 @@ fam_best <- fam_gain |> filter(metric == "logLoss") |>
 n_boost_better <- nrow(best_single) - n_glmnet_best
 ```
 
-**Position features.** Judged by the elastic net, whose placebo gain is close to zero, the largest gains from positions are `r sprintf("%+.3f", best_en$mean_gain[best_en$map == "Mirage"])` log-loss on Mirage (`r best_en$model[best_en$map == "Mirage"]` at `r best_en$t[best_en$map == "Mirage"]` s) and `r sprintf("%+.3f", best_en$mean_gain[best_en$map == "Dust2"])` on Dust2 (`r best_en$model[best_en$map == "Dust2"]` at `r best_en$t[best_en$map == "Dust2"]` s). Among the new families, `r fam_best$family[1]` and `r fam_best$family[2]` give the largest single improvements over the target set (`r sprintf("%+.3f", fam_best$best[1])` and `r sprintf("%+.3f", fam_best$best[2])` at their best time). The large region, distance and slot sets are worse than the baseline in `r big_worse` of `r nrow(big_sets)` cells.
+**Position features.** Judged by the elastic net, the best learner at almost every time, the largest gains from positions are `r sprintf("%+.3f", best_en$mean_gain[best_en$map == "Mirage"])` log-loss on Mirage (`r best_en$model[best_en$map == "Mirage"]` at `r best_en$t[best_en$map == "Mirage"]` s) and `r sprintf("%+.3f", best_en$mean_gain[best_en$map == "Dust2"])` on Dust2 (`r best_en$model[best_en$map == "Dust2"]` at `r best_en$t[best_en$map == "Dust2"]` s). Among the new families, `r fam_best$family[1]` and `r fam_best$family[2]` give the largest single improvements over the target set (`r sprintf("%+.3f", fam_best$best[1])` and `r sprintf("%+.3f", fam_best$best[2])` at their best time). The large region, distance and slot sets are worse than the baseline in `r big_worse` of `r nrow(big_sets)` cells.
 
 **Boosting.** XGBoost, LightGBM, random forest or k-NN is the best single model in `r n_boost_better` of `r nrow(best_single)` map × time cells; the elastic net in the rest. The outcome is driven by a few counts with smooth, monotone effects, which a linear model in the log-odds represents with few parameters. The placebo comparison also shows why tree models have to be judged against a permuted copy of the features: they can gain from columns without information.
 
