@@ -1,10 +1,10 @@
 % vim: set ft=bib tw=100 nu ai et ts=2 sts=2 sw=2:
 
 % CS2-ROP bibliography.
-% Maintains the citation keys already used by main.tex. Includes both cited
-% references and sources collected for possible later use. Uncited entries are
-% stored here but will NOT appear in the References section unless they are
-% cited (or \nocite{...} is explicitly used).
+% Maintains the citation keys already used by data_mining_report.tex. Includes
+% both cited references and sources collected for possible later use. Uncited
+% entries are stored here but will NOT appear in the References section unless
+% they are cited (or \nocite{...} is explicitly used).
 %
 % GitHub repository dates have deliberately not been inferred from access
 % dates. "n.d." indicates that no definite publication year was established.
@@ -110,8 +110,8 @@
 }
 
 % =============================================================================
-% Papers collected under docs/papers/ (ESP_1, ESP_2, ESP_3, ESP_4, ESP_5,
-% ESP_6, ESP_8; numbering follows the team's filenames, not citation keys)
+% Papers collected under docs/papers/ (ESP_1, ESP_2, ESP_4, ESP_5, ESP_6,
+% ESP_8, ESP_10; numbering follows the team's filenames, not citation keys)
 % =============================================================================
 
 % ESP_1
@@ -127,11 +127,11 @@
   file    = {:../docs/papers/ESP_1_In-Game_Behavior_and_Performance_A_Comparative_Network_Analysis_of_Esports_Performance_Among_Professional_Counter-Strike_Players_2012_2025.pdf:PDF}
 }
 
-% ESP_2 (already cited in main.tex)
+% ESP_2
 @inproceedings{xia2025_cs,
   author    = {Xia, Xinyao and Salinas, Abel and Morstatter, Fred},
-  title     = {Precision Under Fire: Analysis and Predictive Modeling in {Counter-Strike}: Global
-               Offensive},
+  title     = {Precision Under Fire: Analysis and Predictive Modeling in {Counter-Strike: Global
+               Offensive}},
   booktitle = {2025 IEEE Conference on Games (CoG)},
   year      = {2025},
   pages     = {1--8},
@@ -162,7 +162,7 @@
   file      = {:../docs/papers/ESP_5_DOTA_2_Win_Loss_Prediction_from_Item_and_Hero_Data_with_Machine_Learning.pdf:PDF}
 }
 
-% ESP_6 (already cited in main.tex; the previous entry omitted 3 authors)
+% ESP_6
 @mastersthesis{bjorklund2018_cs,
   author = {Bj{\"o}rklund, Arvid and Lindevall, Fredrik and Svensson, Philip and Johansson Visuri,
             William},
@@ -175,7 +175,7 @@
   file   = {:../docs/papers/ESP_6_Predicting_the_outcome_of_CS_GO_games_using_machine_learning.pdf:PDF}
 }
 
-% ESP_8 (already cited as jing2025; journal issue is 2026, online first 2025)
+% ESP_8 (key says 2025: first published online 2025, journal issue 2026)
 @article{jing2025_cs,
   author  = {Jing, Shuoyu and Awang, Mohd Mahzan and Wan Pa, Wan Ahmad Munsif and Pan, Pengyu and
              Memmert, Daniel and Zhang, Zien},
@@ -203,20 +203,22 @@
 }
 
 % ESP_10 Historical, not very useful for our goals
-@article{makarov-2017dota,
-	author  = {Makarov, Ilya and Savostyanov, Dmitry and Litvyakov, Boris and Ignatov, Dmitry I.},
-	journal = {Lecture notes in computer science},
-	month   = {12},
-	pages   = {183--196},
-	title   = {{Predicting winning team and probabilistic ratings in “Dota 2” and “Counter-Strike: Global Offensive” video games}},
-	year    = {2017},
-	doi     = {10.1007/978-3-319-73013-4\{_}17},
-	url     = {https://doi.org/10.1007/978-3-319-73013-4_17},
-  file    = {:../docs/papers/ESP_10_Predicting_Winning_Team_and_Probabilistic_Ratings_in_DOTA2_and_CSGO.pdf:PDF}
+@inproceedings{makarov-2017dota,
+  author    = {Makarov, Ilya and Savostyanov, Dmitry and Litvyakov, Boris and Ignatov, Dmitry I.},
+  title     = {Predicting Winning Team and Probabilistic Ratings in ``{Dota 2}'' and
+               ``{Counter-Strike: Global Offensive}'' Video Games},
+  booktitle = {Analysis of Images, Social Networks and Texts (AIST 2017)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {10716},
+  publisher = {Springer},
+  year      = {2018},
+  pages     = {183--196},
+  doi       = {10.1007/978-3-319-73013-4_17},
+  file      = {:../docs/papers/ESP_10_Predicting_Winning_Team_and_Probabilistic_Ratings_in_DOTA2_and_CSGO.pdf:PDF}
 }
 
 % =============================================================================
-% Papers collected under docs/papers/ (GEN_1, GEN_2)
+% Papers collected under docs/papers/ (GEN_1 to GEN_6)
 % =============================================================================
 
 % GEN_1
@@ -250,57 +252,56 @@
 
 % GEN_3 (pdf too big to be uploaded to GitHub)
 @article{moya-2025football,
-	author  = {Moya, Diego and Tipantuña, Christian and Villa, Génesis and Calderón-Hinojosa, Xavier and Rivadeneira, Belén and Álvarez, Robin},
-	journal = {Machine Learning and Knowledge Extraction},
-	month   = {8},
-	number  = {3},
-	pages   = {85},
-	title   = {{Machine Learning Applied to Professional Football: performance improvement and results prediction}},
-	volume  = {7},
-	year    = {2025},
-	doi     = {10.3390/make7030085},
-	url     = {https://doi.org/10.3390/make7030085},
+  author  = {Moya, Diego and Tipantuña, Christian and Villa, Génesis and Calderón-Hinojosa, Xavier
+             and Rivadeneira, Belén and Álvarez, Robin},
+  title   = {Machine Learning Applied to Professional Football: Performance Improvement and Results
+             Prediction},
+  journal = {Machine Learning and Knowledge Extraction},
+  year    = {2025},
+  volume  = {7},
+  number  = {3},
+  pages   = {85},
+  doi     = {10.3390/make7030085}
 }
+
 % GEN_4
 @article{berrar-2024football,
-	author  = {Berrar, Daniel and Lopes, Philippe and Dubitzky, Werner},
-	journal = {Machine Learning},
-	month   = {9},
-	number  = {10},
-	pages   = {8165--8204},
-	title   = {{A data- and knowledge-driven framework for developing machine learning models to predict soccer match outcomes}},
-	volume  = {113},
-	year    = {2024},
-	doi     = {10.1007/s10994-024-06625-9},
-	url     = {https://doi.org/10.1007/s10994-024-06625-9},
+  author  = {Berrar, Daniel and Lopes, Philippe and Dubitzky, Werner},
+  title   = {A Data- and Knowledge-Driven Framework for Developing Machine Learning Models to
+             Predict Soccer Match Outcomes},
+  journal = {Machine Learning},
+  year    = {2024},
+  volume  = {113},
+  number  = {10},
+  pages   = {8165--8204},
+  doi     = {10.1007/s10994-024-06625-9},
   file    = {:../docs/papers/GEN_4_A_data-_and_knowledge-driven_framework_for_developing_machine_learning_models_to_predict_soccer_match_outcomes.pdf:PDF}
 }
+
 % GEN_5
 @article{mills-2024football,
-	author  = {Mills, Ebenezer Fiifi Emire Atta and Deng, Zihui and Zhong, Zhuoqing and Li, Jinger},
-	journal = {Journal Of Big Data},
-	month   = {11},
-	number  = {1},
-	title   = {{Data-driven prediction of soccer outcomes using enhanced machine and deep learning techniques}},
-	volume  = {11},
-	year    = {2024},
-	doi     = {10.1186/s40537-024-01008-2},
-	url     = {https://doi.org/10.1186/s40537-024-01008-2},
+  author  = {Mills, Ebenezer Fiifi Emire Atta and Deng, Zihui and Zhong, Zhuoqing and Li, Jinger},
+  title   = {Data-Driven Prediction of Soccer Outcomes Using Enhanced Machine and Deep Learning
+             Techniques},
+  journal = {Journal of Big Data},
+  year    = {2024},
+  volume  = {11},
+  number  = {1},
+  pages   = {170},
+  doi     = {10.1186/s40537-024-01008-2},
   file    = {:../docs/papers/GEN_5_Data-driven_prediction_of_soccer_outcomes_using_enhanced_machine_and_deep_learning_techniques.pdf:PDF}
 }
 
 % GEN_6
 @article{alves-2025nba,
-	author  = {Alves, João M. and Barbosa, Ramiro S.},
-	journal = {Computation},
-	month   = {10},
-	number  = {10},
-	pages   = {230},
-	title   = {{Machine learning for basketball Game Outcomes: NBA and WNBA leagues}},
-	volume  = {13},
-	year    = {2025},
-	doi     = {10.3390/computation13100230},
-	url     = {https://doi.org/10.3390/computation13100230},
+  author  = {Alves, João M. and Barbosa, Ramiro S.},
+  title   = {Machine Learning for Basketball Game Outcomes: {NBA} and {WNBA} Leagues},
+  journal = {Computation},
+  year    = {2025},
+  volume  = {13},
+  number  = {10},
+  pages   = {230},
+  doi     = {10.3390/computation13100230},
   file    = {:../docs/papers/GEN_6_Machine_Learning_for_Basketball_Game_Outcomes__NBA_and_WNBA_Leagues.pdf:PDF}
 }
 
