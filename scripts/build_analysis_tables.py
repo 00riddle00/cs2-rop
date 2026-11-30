@@ -136,8 +136,12 @@ def build_rounds(match_id: str, d: Path) -> tuple[pl.DataFrame, dict]:
     bomb = read(d, "bomb")
     kills = read(d, "kills")
 
+    # A plant after the round has ended (already won by elimination) does not
+    # count: the round was decided without it.
     plants = (
         bomb.filter(pl.col("event") == "finish_plant")
+        .join(rounds.select("part", "round_num", "end_tick"), on=["part", "round_num"])
+        .filter(pl.col("tick") < pl.col("end_tick"))
         .group_by("part", "round_num")
         .agg(plant_tick=pl.col("tick").min(), plant_site=pl.col("bombsite").first())
     )
