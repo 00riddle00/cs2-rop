@@ -223,13 +223,13 @@ translation.
 
 \section{Data}
 
-\subsection{Data set}
+\subsection{Dataset}
 
 We included the 60 map games (30 on Dust2 and 30 on Mirage) from the 46 matches described in the
-Introduction. The demo recordings were parsed with Awpy. In total, 1257 rounds were extracted, along
-with round-level data on economy, kills, deaths, and game state. Sixty-one demo files represent
-these 60 map games because one game (Falcons versus Natus Vincere on Mirage) was recorded in two
-parts and is combined during processing.
+Introduction. The demo recordings were parsed with Awpy~\citep{awpy}. In total, 1,257 rounds were
+extracted, along with round-level data on economy, kills, deaths, and game state. Sixty-one demo
+files represent these 60 map games because one game (Falcons versus Natus Vincere on Mirage) was
+recorded in two parts and is combined during processing.
 
 The 12 distinct teams represented across the analyzed games were: 9z, Aurora, FURIA, FUT, FaZe,
 Falcons, G2, Legacy, MOUZ, NAVI (also referred to as Natus Vincere), Spirit, and Vitality. More than
@@ -239,15 +239,15 @@ For exploratory data analysis purposes, round state data (round\_states) was cre
 round, bomb, equipment, economy and health data team-wide for each 1 s snapshot during a round. This
 was combined with non-snapshot round data (rounds) to produce an enriched round state dataset
 (round\_states\_enriched). Information about these three datasets is presented in
-Table~\ref{tab:datasets}. The variables contained within the enriched round data dataset are
+Table~\ref{tab:datasets}. The variables contained within the enriched round state dataset are
 presented in Appendix A.
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \caption{Information about the round, round state and enriched round state datasets}
   \label{tab:datasets}
   \begin{tabular}{|c|c|c|c|c|c|}\hline
-    Dataset & Rows & Columns & Missing values & Map games & Rounds\\
+    Dataset & Rows & Columns & Missing values & Map games & Rounds \\
     \hline
     rounds & 1257 & 26 & 1288 & 60 & 1257 \\
     \hline
@@ -258,12 +258,21 @@ presented in Appendix A.
   \end{tabular}
 \end{table}
 
-\subsection{Exploratory data analysis}
+To check that the parsed data can be trusted, we ran four checks. First, two games had been parsed
+earlier with a second, independent parser, demoinfocs-golang~\citep{demoinfocs}, and the player
+positions and health values agreed exactly with those from Awpy. Second, all 60 games pass
+consistency checks: every final score is a valid match result, and the number of rounds in each game
+equals the sum of both teams' round wins. Third, the final scores of three games, including the game
+recorded in two parts, match the official results on HLTV. Fourth, the side win rates in our data,
+49.7\% CT round wins on Dust2 and 55.8\% on Mirage, match those HLTV reports for the same period and
+ranking filter~\citep{hltvstats}.
 
-Using the data in the enriched round states dataset, exploratory data analysis was performed. First
+\subsection{Exploratory Data Analysis}
+
+Using the data in the enriched round state dataset, exploratory data analysis was performed. First
 we present some information about the dataset itself.
 
-Table~\ref{tab:missing} lists the missing values in the enriched round dataset.
+Table~\ref{tab:missing} lists the missing values in the enriched round state dataset.
 seconds\_since\_plant, plant\_site and plant\_tick have many missing values because they are
 computed only if a bomb plant occurs during a round. ct\_won\_previous\_round can only be computed
 from the second round onwards, thus values are missing for the first round. In Falcons versus Natus
