@@ -17,7 +17,8 @@
 \usepackage{longtable}
 \usepackage{booktabs}
 
-% Let TeX stretch spaces a little more before a line with a long \texttt name overflows.
+% Let TeX stretch spaces a little more before a line with a long \texttt name
+% overflows.
 \setlength{\emergencystretch}{2em}
 % Let longtable captions use the full text width (the default is 4 in).
 \setlength{\LTcapwidth}{\textwidth}
@@ -54,12 +55,12 @@
 
 \begin{abstract}%
 Predicting outcomes from in-game information is an established research direction in sports and
-esports, where game states offer measurable signals about competitive performance. However,
-research on Counter-Strike 2 round-outcome prediction using evolving in-game states, particularly
-player positioning, remains limited. Therefore, the Counter-Strike 2 Round Outcome Prediction
-(CS2-ROP) project investigates round outcomes using game-state variables extracted at one-second
-intervals from 60 professional map games. The analysis examines player positions, side, health,
-equipment, and economy as potential predictors, with the aim of developing round-win predictions.
+esports, where game states offer measurable signals about competitive performance. However, research
+on Counter-Strike 2 round-outcome prediction using evolving in-game states, particularly player
+positioning, remains limited. Therefore, the Counter-Strike 2 Round Outcome Prediction (CS2-ROP)
+project investigates round outcomes using game-state variables extracted at one-second intervals
+from 60 professional map games. The analysis examines player positions, side, health, equipment, and
+economy as potential predictors, with the aim of developing round-win predictions.
 \end{abstract}
 
 \begin{keywords}
@@ -86,8 +87,8 @@ For counter-terrorists (CT) it is:
 \end{enumerate}
 
 Due to their win conditions, T side is considered attacking, while CT is considered defending. The
-results of previous rounds influence future ones: surviving players can keep their equipment for
-the next round and the winners of a round get more currency which can be spent in future rounds for
+results of previous rounds influence future ones: surviving players can keep their equipment for the
+next round and the winners of a round get more currency which can be spent in future rounds for
 equipment. A single map is played until a single team wins a majority of the 24 rounds, with the
 teams switching sides midway and resetting the differences between teams back to the starting point.
 Ties are broken with a series of 6 rounds (switching and resetting midway) until one team wins 4
@@ -278,9 +279,9 @@ ranking filter~\citep{hltvstats}.
 Using the data in the enriched round state dataset, exploratory data analysis was performed. First
 we present some information about the dataset itself.
 
-Table~\ref{tab:missing} lists the missing values in the enriched round state dataset. The
-variables \texttt{seconds\_since\_plant}, \texttt{plant\_site} and \texttt{plant\_tick} have many
-missing values because they are computed only if a bomb plant occurs during a round.
+Table~\ref{tab:missing} lists the missing values in the enriched round state dataset. The variables
+\texttt{seconds\_since\_plant}, \texttt{plant\_site} and \texttt{plant\_tick} have many missing
+values because they are computed only if a bomb plant occurs during a round.
 \texttt{ct\_won\_previous\_round} can only be computed from the second round onwards, thus values
 are missing for the first round. In Falcons versus Natus Vincere on Mirage, the recording was split
 into two parts, and some first-half round-end events were unavailable. All 21 rounds and their
@@ -485,8 +486,8 @@ money than losing.
 
 Table~\ref{tab:buy-types} shows the CT win rates according to the CT and T buy type, and
 Figure~\ref{fig:buy-heatmap} shows a heatmap of these win rates. Pistol rounds and full buy--full
-buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force
-buy matchup, the T side is far more likely to win than the CT side.
+buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force buy
+matchup, the T side is far more likely to win than the CT side.
 
 \begin{table}[htbp]
   \centering
@@ -526,7 +527,7 @@ equipment value, health and armor results in a higher probability of winning the
 \begin{table}[htbp]
   \centering
   \caption{Alive player by side advantage and CT win rates with corresponding statistics, at 30~s
-  snapshot. Rounds indicates how many rounds had such an advantage.}
+    snapshot. Rounds indicates how many rounds had such an advantage.}
   \label{tab:alive-adv}
   \begin{tabular}{lrr}
     \toprule
