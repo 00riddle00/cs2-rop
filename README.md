@@ -24,7 +24,8 @@ Mirage. Feature engineering and modelling build on these extracted tables.
 **Parameters and description:**
 
 - Timeframe: 01.08.2026–11.10.2026.
-- Teams and games: Top 10 teams playing each other in professional LAN matches.
+- Teams and games: Professional LAN matches, selected with HLTV's top-10 ranking filter
+  at the time of data collection.
 - Maps: Dust2 and Mirage.
 - Snapshots: All players every **1 second of live play**, from freeze end to round end.
 - Extracted state: Position, side, health, armor, weapons, utilities, money, equipment
@@ -35,9 +36,10 @@ Mirage. Feature engineering and modelling build on these extracted tables.
 - H0: Round outcomes are random and independent of position and other in-game variables.
 - H1: Round outcomes are predictable from position and other in-game variables.
 
-See [DESCRIPTION_PARAMETERS.md](./DESCRIPTION_PARAMETERS.md) for the research
-background and literature review. The extraction details below describe the current
-pipeline, including its one-second sampling interval.
+See [docs/proposal.md](./docs/proposal.md) for the original project proposal
+(October 2026): the research background, the reasons for the data selection, and early
+notes on related work. The paper in `reports/` supersedes it, and the extraction details
+below describe the current pipeline, including its one-second sampling interval.
 
 ## Table of contents
 
@@ -109,6 +111,8 @@ flowchart TD
 - [Project resources](./docs/resources.md): Taiga, HLTV statistics, demo-parsing
   libraries, and related CS2 research projects.
 - [Research papers](./docs/papers/): Academic literature, references, and available PDFs.
+- [Project proposal](./docs/proposal.md): The original research background and data
+  selection rationale (October 2026), superseded by the paper.
 
 ## Quick start
 
@@ -267,8 +271,7 @@ cs2-rop/
 │   ├── figures/                 # Figures from the R scripts, used by the report
 │   │   └── cs2_combined_analysis/  # Figures from the combined EDA report
 │   └── eda/                     # Rendered Quarto EDA report (PDF)
-├── docs/                        # Resources and literature
-├── DESCRIPTION_PARAMETERS.md    # Research background and parameters
+├── docs/                        # Resources, literature and the project proposal
 ├── Makefile                     # Setup, extraction, and development commands
 ├── .gitignore
 ├── pyproject.toml               # Python dependencies; uv package = false
