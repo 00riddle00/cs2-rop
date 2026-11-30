@@ -1,5 +1,5 @@
 match_id,map,part,round_num,is_overtime,is_pistol_round,ct_team,t_team,ct_score_before,t_score_before,ct_won_previous_round,ct_buy_type,t_buy_type,ct_equipment_freeze_end,t_equipment_freeze_end,bomb_planted,plant_site,first_death_side,freeze_end_tick,plant_tick,end_tick,round_duration_s,winner_side,winner_team,ct_win,reason_name,ct_streak,t_streak,streak_diff,ct_streak_half,t_streak_half
-9z-vs-g2-m1-dust2,de_dust2,0,1,FALSE,TRUE,G2,9z,0,0,NA,pistol,pistol,3450,4800,TRUE,A,counter-terrorist,1684,6180,6069,68.515625,terrorist,9z,FALSE,terrorists_win,0,0,0,0,0
+9z-vs-g2-m1-dust2,de_dust2,0,1,FALSE,TRUE,G2,9z,0,0,NA,pistol,pistol,3450,4800,FALSE,NA,counter-terrorist,1684,NA,6069,68.515625,terrorist,9z,FALSE,terrorists_win,0,0,0,0,0
 9z-vs-g2-m1-dust2,de_dust2,0,2,FALSE,FALSE,G2,9z,0,1,FALSE,force,full,10650,20500,TRUE,A,terrorist,7669,10985,12170,70.328125,terrorist,9z,FALSE,terrorists_win,0,1,-1,0,1
 9z-vs-g2-m1-dust2,de_dust2,0,3,FALSE,FALSE,G2,9z,0,2,FALSE,force,full,5850,22050,FALSE,NA,counter-terrorist,13770,NA,16642,44.875,terrorist,9z,FALSE,terrorists_win,0,2,-2,0,2
 9z-vs-g2-m1-dust2,de_dust2,0,4,FALSE,FALSE,G2,9z,0,3,FALSE,full,full,24700,25400,TRUE,B,counter-terrorist,18242,21719,24343,95.328125,terrorist,9z,FALSE,target_bombed,0,3,-3,0,3
@@ -7,7 +7,7 @@ match_id,map,part,round_num,is_overtime,is_pistol_round,ct_team,t_team,ct_score_
 9z-vs-g2-m1-dust2,de_dust2,0,6,FALSE,FALSE,G2,9z,0,5,FALSE,full,full,28250,27550,FALSE,NA,terrorist,38608,NA,45693,110.703125,counter-terrorist,G2,TRUE,ct_win,0,5,-5,0,5
 9z-vs-g2-m1-dust2,de_dust2,0,7,FALSE,FALSE,G2,9z,1,5,TRUE,full,full,28850,23550,FALSE,NA,counter-terrorist,47293,NA,51773,70,counter-terrorist,G2,TRUE,ct_win,1,0,1,1,0
 9z-vs-g2-m1-dust2,de_dust2,0,8,FALSE,FALSE,G2,9z,2,5,TRUE,full,eco,29650,1700,FALSE,NA,terrorist,53373,NA,55909,39.625,counter-terrorist,G2,TRUE,ct_win,2,0,2,2,0
-9z-vs-g2-m1-dust2,de_dust2,0,9,FALSE,FALSE,G2,9z,3,5,TRUE,full,full,30250,22800,TRUE,A,terrorist,57509,63082,62805,82.75,terrorist,9z,FALSE,terrorists_win,3,0,3,3,0
+9z-vs-g2-m1-dust2,de_dust2,0,9,FALSE,FALSE,G2,9z,3,5,TRUE,full,full,30250,22800,FALSE,NA,terrorist,57509,NA,62805,82.75,terrorist,9z,FALSE,terrorists_win,3,0,3,3,0
 9z-vs-g2-m1-dust2,de_dust2,0,10,FALSE,FALSE,G2,9z,3,6,FALSE,full,full,28500,26150,FALSE,NA,terrorist,66810,NA,72414,87.5625,counter-terrorist,G2,TRUE,ct_win,0,1,-1,0,1
 9z-vs-g2-m1-dust2,de_dust2,0,11,FALSE,FALSE,G2,9z,4,6,TRUE,full,force,28650,16650,TRUE,B,counter-terrorist,74014,77013,79637,87.859375,terrorist,9z,FALSE,target_bombed,1,0,1,1,0
 9z-vs-g2-m1-dust2,de_dust2,0,12,FALSE,FALSE,G2,9z,4,7,FALSE,full,full,28600,22900,FALSE,NA,terrorist,81237,NA,88597,115,counter-terrorist,G2,TRUE,target_saved,0,1,-1,0,1
@@ -33,12 +33,12 @@ aurora-vs-spirit-m1-mirage,de_mirage,0,7,FALSE,FALSE,Aurora,Spirit,5,1,TRUE,full
 aurora-vs-spirit-m1-mirage,de_mirage,0,8,FALSE,FALSE,Aurora,Spirit,6,1,TRUE,full,force,32650,8800,TRUE,A,terrorist,54923,59282,59403,70,terrorist,Spirit,FALSE,terrorists_win,3,0,3,3,0
 aurora-vs-spirit-m1-mirage,de_mirage,0,9,FALSE,FALSE,Aurora,Spirit,6,2,FALSE,full,full,24150,27400,FALSE,NA,terrorist,64024,NA,68890,76.03125,terrorist,Spirit,FALSE,terrorists_win,0,1,-1,0,1
 aurora-vs-spirit-m1-mirage,de_mirage,0,10,FALSE,FALSE,Aurora,Spirit,6,3,FALSE,eco,full,1500,26100,TRUE,A,counter-terrorist,70490,74993,77617,111.359375,terrorist,Spirit,FALSE,target_bombed,0,2,-2,0,2
-aurora-vs-spirit-m1-mirage,de_mirage,0,11,FALSE,FALSE,Aurora,Spirit,6,4,FALSE,full,full,25000,27650,TRUE,B,counter-terrorist,79217,82694,82555,52.15625,terrorist,Spirit,FALSE,terrorists_win,0,3,-3,0,3
+aurora-vs-spirit-m1-mirage,de_mirage,0,11,FALSE,FALSE,Aurora,Spirit,6,4,FALSE,full,full,25000,27650,FALSE,NA,counter-terrorist,79217,NA,82555,52.15625,terrorist,Spirit,FALSE,terrorists_win,0,3,-3,0,3
 aurora-vs-spirit-m1-mirage,de_mirage,0,12,FALSE,FALSE,Aurora,Spirit,6,5,FALSE,force,full,17400,28550,FALSE,NA,counter-terrorist,84155,NA,91515,115,counter-terrorist,Aurora,TRUE,target_saved,0,4,-4,0,4
 aurora-vs-spirit-m1-mirage,de_mirage,0,13,FALSE,TRUE,Spirit,Aurora,5,7,FALSE,pistol,pistol,4550,4750,FALSE,NA,terrorist,107210,NA,110183,46.453125,terrorist,Aurora,FALSE,terrorists_win,0,1,-1,0,0
 aurora-vs-spirit-m1-mirage,de_mirage,0,14,FALSE,FALSE,Spirit,Aurora,5,8,FALSE,eco,force,2600,19050,TRUE,B,counter-terrorist,111783,114365,116989,81.34375,terrorist,Aurora,FALSE,target_bombed,0,2,-2,0,1
 aurora-vs-spirit-m1-mirage,de_mirage,0,15,FALSE,FALSE,Spirit,Aurora,5,9,FALSE,full,full,23700,23650,TRUE,A,counter-terrorist,120750,125947,128571,122.203125,terrorist,Aurora,FALSE,target_bombed,0,3,-3,0,2
-aurora-vs-spirit-m1-mirage,de_mirage,0,16,FALSE,FALSE,Spirit,Aurora,5,10,FALSE,full,full,24250,26850,TRUE,A,counter-terrorist,130171,135763,135467,82.75,terrorist,Aurora,FALSE,terrorists_win,0,4,-4,0,3
+aurora-vs-spirit-m1-mirage,de_mirage,0,16,FALSE,FALSE,Spirit,Aurora,5,10,FALSE,full,full,24250,26850,FALSE,NA,counter-terrorist,130171,NA,135467,82.75,terrorist,Aurora,FALSE,terrorists_win,0,4,-4,0,3
 aurora-vs-spirit-m1-mirage,de_mirage,0,17,FALSE,FALSE,Spirit,Aurora,5,11,FALSE,full,full,20400,27050,FALSE,NA,terrorist,137067,NA,144427,115,counter-terrorist,Spirit,TRUE,target_saved,0,5,-5,0,4
 aurora-vs-spirit-m1-mirage,de_mirage,0,18,FALSE,FALSE,Spirit,Aurora,6,11,TRUE,full,full,26700,26350,TRUE,B,terrorist,146027,153136,153763,120.875,terrorist,Aurora,FALSE,terrorists_win,1,0,1,1,0
 aurora-vs-spirit-m1-mirage,de_mirage,0,19,FALSE,FALSE,Spirit,Aurora,6,12,FALSE,full,full,24750,26000,FALSE,NA,terrorist,158006,NA,165366,115,counter-terrorist,Spirit,TRUE,target_saved,0,1,-1,0,1
@@ -63,7 +63,7 @@ aurora-vs-vitality-m3-mirage,de_mirage,0,15,FALSE,FALSE,Vitality,Aurora,10,4,TRU
 aurora-vs-vitality-m3-mirage,de_mirage,0,16,FALSE,FALSE,Vitality,Aurora,11,4,TRUE,full,full,27350,25050,FALSE,NA,terrorist,146326,NA,150574,66.375,counter-terrorist,Vitality,TRUE,ct_win,4,0,4,3,0
 aurora-vs-vitality-m3-mirage,de_mirage,0,17,FALSE,FALSE,Vitality,Aurora,12,4,TRUE,full,force,30750,17800,TRUE,A,terrorist,152174,156177,158801,103.546875,terrorist,Aurora,FALSE,target_bombed,5,0,5,4,0
 aurora-vs-vitality-m3-mirage,de_mirage,0,18,FALSE,FALSE,Vitality,Aurora,12,5,FALSE,full,full,23500,22250,TRUE,B,counter-terrorist,160401,163873,166497,95.25,terrorist,Aurora,FALSE,target_bombed,0,1,-1,0,1
-aurora-vs-vitality-m3-mirage,de_mirage,0,19,FALSE,FALSE,Vitality,Aurora,12,6,FALSE,force,full,14300,26750,TRUE,B,counter-terrorist,168097,173262,173017,76.875,terrorist,Aurora,FALSE,terrorists_win,0,2,-2,0,2
+aurora-vs-vitality-m3-mirage,de_mirage,0,19,FALSE,FALSE,Vitality,Aurora,12,6,FALSE,force,full,14300,26750,FALSE,NA,counter-terrorist,168097,NA,173017,76.875,terrorist,Aurora,FALSE,terrorists_win,0,2,-2,0,2
 aurora-vs-vitality-m3-mirage,de_mirage,0,20,FALSE,FALSE,Vitality,Aurora,12,7,FALSE,force,full,11050,27850,TRUE,A,counter-terrorist,176567,178908,181532,77.578125,terrorist,Aurora,FALSE,target_bombed,0,3,-3,0,3
 aurora-vs-vitality-m3-mirage,de_mirage,0,21,FALSE,FALSE,Vitality,Aurora,12,8,FALSE,full,full,27800,27850,FALSE,NA,terrorist,183132,NA,185222,32.65625,counter-terrorist,Vitality,TRUE,ct_win,0,4,-4,0,4
 aurora-vs-vitality-m3-mirage_09-20,de_mirage,0,1,FALSE,TRUE,Vitality,Aurora,0,0,NA,pistol,pistol,4250,4350,FALSE,NA,terrorist,1372,NA,7038,88.53125,counter-terrorist,Vitality,TRUE,ct_win,0,0,0,0,0
@@ -114,7 +114,7 @@ falcons-vs-aurora-m2-dust2,de_dust2,0,11,FALSE,FALSE,Aurora,Falcons,6,4,FALSE,fu
 falcons-vs-aurora-m2-dust2,de_dust2,0,12,FALSE,FALSE,Aurora,Falcons,7,4,TRUE,full,full,31950,21550,TRUE,B,terrorist,88973,94023,95625,103.9375,terrorist,Falcons,FALSE,terrorists_win,1,0,1,1,0
 falcons-vs-aurora-m2-dust2,de_dust2,0,13,FALSE,TRUE,Falcons,Aurora,5,7,TRUE,pistol,pistol,4050,4650,TRUE,B,terrorist,111201,113370,114997,59.3125,terrorist,Aurora,FALSE,terrorists_win,1,0,1,0,0
 falcons-vs-aurora-m2-dust2,de_dust2,0,14,FALSE,FALSE,Falcons,Aurora,5,8,FALSE,force,force,12150,18850,TRUE,B,counter-terrorist,116597,120021,122645,94.5,terrorist,Aurora,FALSE,target_bombed,0,1,-1,0,1
-falcons-vs-aurora-m2-dust2,de_dust2,0,15,FALSE,FALSE,Falcons,Aurora,5,9,FALSE,force,full,10500,21300,TRUE,B,counter-terrorist,124245,127982,127667,53.46875,terrorist,Aurora,FALSE,terrorists_win,0,2,-2,0,2
+falcons-vs-aurora-m2-dust2,de_dust2,0,15,FALSE,FALSE,Falcons,Aurora,5,9,FALSE,force,full,10500,21300,FALSE,NA,counter-terrorist,124245,NA,127667,53.46875,terrorist,Aurora,FALSE,terrorists_win,0,2,-2,0,2
 falcons-vs-aurora-m2-dust2,de_dust2,0,16,FALSE,FALSE,Falcons,Aurora,5,10,FALSE,full,full,27700,27450,TRUE,B,counter-terrorist,129267,134867,137412,127.265625,counter-terrorist,Falcons,TRUE,bomb_defused,0,3,-3,0,3
 falcons-vs-aurora-m2-dust2,de_dust2,0,17,FALSE,FALSE,Falcons,Aurora,6,10,TRUE,full,full,27200,22700,FALSE,NA,counter-terrorist,141885,NA,145772,60.734375,counter-terrorist,Falcons,TRUE,ct_win,1,0,1,1,0
 falcons-vs-aurora-m2-dust2,de_dust2,0,18,FALSE,FALSE,Falcons,Aurora,7,10,TRUE,full,eco,28250,3200,FALSE,NA,terrorist,147372,NA,151388,62.75,counter-terrorist,Falcons,TRUE,ct_win,2,0,2,2,0
@@ -141,9 +141,9 @@ falcons-vs-g2-m2-dust2,de_dust2,0,15,FALSE,FALSE,Falcons,G2,9,5,FALSE,eco,full,4
 falcons-vs-g2-m2-dust2,de_dust2,0,16,FALSE,FALSE,Falcons,G2,9,6,FALSE,full,full,26150,25850,FALSE,NA,terrorist,143770,NA,149414,88.1875,counter-terrorist,Falcons,TRUE,ct_win,0,3,-3,0,3
 falcons-vs-g2-m2-dust2,de_dust2,0,17,FALSE,FALSE,Falcons,G2,10,6,TRUE,full,force,29800,19400,TRUE,A,terrorist,153934,161248,161849,123.671875,counter-terrorist,Falcons,TRUE,bomb_defused,1,0,1,1,0
 falcons-vs-g2-m2-dust2,de_dust2,0,18,FALSE,FALSE,Falcons,G2,11,6,TRUE,full,eco,29000,2000,FALSE,NA,terrorist,163577,NA,169840,97.859375,counter-terrorist,Falcons,TRUE,ct_win,2,0,2,2,0
-falcons-vs-g2-m2-dust2,de_dust2,0,19,FALSE,FALSE,Falcons,G2,12,6,TRUE,full,full,30500,25050,TRUE,A,terrorist,171568,175373,175325,58.703125,terrorist,G2,FALSE,terrorists_win,3,0,3,3,0
+falcons-vs-g2-m2-dust2,de_dust2,0,19,FALSE,FALSE,Falcons,G2,12,6,TRUE,full,full,30500,25050,FALSE,NA,terrorist,171568,NA,175325,58.703125,terrorist,G2,FALSE,terrorists_win,3,0,3,3,0
 falcons-vs-g2-m2-dust2,de_dust2,0,20,FALSE,FALSE,Falcons,G2,12,7,FALSE,full,full,27050,26150,TRUE,B,counter-terrorist,177053,180786,182883,91.09375,terrorist,G2,FALSE,terrorists_win,0,1,-1,0,1
-falcons-vs-g2-m2-dust2,de_dust2,0,21,FALSE,FALSE,Falcons,G2,12,8,FALSE,eco,full,2400,24850,TRUE,A,counter-terrorist,184611,190043,189813,81.28125,terrorist,G2,FALSE,terrorists_win,0,2,-2,0,2
+falcons-vs-g2-m2-dust2,de_dust2,0,21,FALSE,FALSE,Falcons,G2,12,8,FALSE,eco,full,2400,24850,FALSE,NA,counter-terrorist,184611,NA,189813,81.28125,terrorist,G2,FALSE,terrorists_win,0,2,-2,0,2
 falcons-vs-g2-m2-dust2,de_dust2,0,22,FALSE,FALSE,Falcons,G2,12,9,FALSE,full,full,26000,27650,TRUE,A,terrorist,193524,200106,201624,126.5625,counter-terrorist,Falcons,TRUE,bomb_defused,0,3,-3,0,3
 falcons-vs-natus-vincere-m3-mirage,de_mirage,0,1,FALSE,TRUE,Falcons,NAVI,0,0,NA,pistol,pistol,4200,4350,TRUE,A,terrorist,1276,3556,5390,64.28125,counter-terrorist,Falcons,TRUE,NA,0,0,0,0,0
 falcons-vs-natus-vincere-m3-mirage,de_mirage,0,2,FALSE,FALSE,Falcons,NAVI,1,0,TRUE,NA,NA,24550,14700,FALSE,NA,terrorist,6990,NA,12543,86.765625,counter-terrorist,Falcons,TRUE,NA,1,0,1,1,0
@@ -171,9 +171,9 @@ falcons-vs-spirit-m1-mirage,de_mirage,0,2,FALSE,FALSE,Falcons,Spirit,1,0,TRUE,fo
 falcons-vs-spirit-m1-mirage,de_mirage,0,3,FALSE,FALSE,Falcons,Spirit,2,0,TRUE,full,full,25350,22600,TRUE,B,counter-terrorist,13477,19916,21001,117.5625,terrorist,Spirit,FALSE,terrorists_win,2,0,2,2,0
 falcons-vs-spirit-m1-mirage,de_mirage,0,4,FALSE,FALSE,Falcons,Spirit,2,1,FALSE,full,full,22550,21900,FALSE,NA,counter-terrorist,22601,NA,27802,81.265625,terrorist,Spirit,FALSE,terrorists_win,0,1,-1,0,1
 falcons-vs-spirit-m1-mirage,de_mirage,0,5,FALSE,FALSE,Falcons,Spirit,2,2,FALSE,eco,full,1800,23850,FALSE,NA,counter-terrorist,29402,NA,32039,41.203125,terrorist,Spirit,FALSE,terrorists_win,0,2,-2,0,2
-falcons-vs-spirit-m1-mirage,de_mirage,0,6,FALSE,FALSE,Falcons,Spirit,2,3,FALSE,full,full,23100,23750,TRUE,A,terrorist,33639,37979,37663,62.875,terrorist,Spirit,FALSE,terrorists_win,0,3,-3,0,3
+falcons-vs-spirit-m1-mirage,de_mirage,0,6,FALSE,FALSE,Falcons,Spirit,2,3,FALSE,full,full,23100,23750,FALSE,NA,terrorist,33639,NA,37663,62.875,terrorist,Spirit,FALSE,terrorists_win,0,3,-3,0,3
 falcons-vs-spirit-m1-mirage,de_mirage,0,7,FALSE,FALSE,Falcons,Spirit,2,4,FALSE,force,full,7350,25500,TRUE,A,counter-terrorist,39263,42250,44874,87.671875,terrorist,Spirit,FALSE,target_bombed,0,4,-4,0,4
-falcons-vs-spirit-m1-mirage,de_mirage,0,8,FALSE,FALSE,Falcons,Spirit,2,5,FALSE,full,full,29100,27250,TRUE,B,counter-terrorist,48619,55257,55073,100.84375,terrorist,Spirit,FALSE,terrorists_win,0,5,-5,0,5
+falcons-vs-spirit-m1-mirage,de_mirage,0,8,FALSE,FALSE,Falcons,Spirit,2,5,FALSE,full,full,29100,27250,FALSE,NA,counter-terrorist,48619,NA,55073,100.84375,terrorist,Spirit,FALSE,terrorists_win,0,5,-5,0,5
 falcons-vs-spirit-m1-mirage,de_mirage,0,9,FALSE,FALSE,Falcons,Spirit,2,6,FALSE,force,full,12450,27650,FALSE,NA,terrorist,56673,NA,62898,97.265625,counter-terrorist,Falcons,TRUE,ct_win,0,6,-6,0,6
 falcons-vs-spirit-m1-mirage,de_mirage,0,10,FALSE,FALSE,Falcons,Spirit,3,6,TRUE,full,full,29800,27350,FALSE,NA,terrorist,66418,NA,71274,75.875,terrorist,Spirit,FALSE,terrorists_win,1,0,1,1,0
 falcons-vs-spirit-m1-mirage,de_mirage,0,11,FALSE,FALSE,Falcons,Spirit,3,7,FALSE,full,full,27900,27650,TRUE,B,terrorist,72874,78310,79782,107.9375,terrorist,Spirit,FALSE,terrorists_win,0,1,-1,0,1
@@ -192,7 +192,7 @@ faze-vs-spirit-m1-dust2,de_dust2,0,2,FALSE,FALSE,FaZe,Spirit,1,0,TRUE,full,force
 faze-vs-spirit-m1-dust2,de_dust2,0,3,FALSE,FALSE,FaZe,Spirit,2,0,TRUE,full,eco,26400,3850,FALSE,NA,terrorist,17791,NA,22228,69.328125,counter-terrorist,FaZe,TRUE,ct_win,2,0,2,2,0
 faze-vs-spirit-m1-dust2,de_dust2,0,4,FALSE,FALSE,FaZe,Spirit,3,0,TRUE,full,full,30750,25400,TRUE,A,counter-terrorist,23956,30028,31135,112.171875,terrorist,Spirit,FALSE,terrorists_win,3,0,3,3,0
 faze-vs-spirit-m1-dust2,de_dust2,0,5,FALSE,FALSE,FaZe,Spirit,3,1,FALSE,full,full,26200,25950,TRUE,B,counter-terrorist,35962,39945,42569,103.234375,terrorist,Spirit,FALSE,target_bombed,0,1,-1,0,1
-faze-vs-spirit-m1-dust2,de_dust2,0,6,FALSE,FALSE,FaZe,Spirit,3,2,FALSE,force,full,5750,27750,TRUE,A,counter-terrorist,44297,49488,49397,79.6875,terrorist,Spirit,FALSE,terrorists_win,0,2,-2,0,2
+faze-vs-spirit-m1-dust2,de_dust2,0,6,FALSE,FALSE,FaZe,Spirit,3,2,FALSE,force,full,5750,27750,FALSE,NA,counter-terrorist,44297,NA,49397,79.6875,terrorist,Spirit,FALSE,terrorists_win,0,2,-2,0,2
 faze-vs-spirit-m1-dust2,de_dust2,0,7,FALSE,FALSE,FaZe,Spirit,3,3,FALSE,full,full,23350,27550,FALSE,NA,counter-terrorist,51125,NA,58473,114.8125,terrorist,Spirit,FALSE,terrorists_win,0,3,-3,0,3
 faze-vs-spirit-m1-dust2,de_dust2,0,8,FALSE,FALSE,FaZe,Spirit,3,4,FALSE,force,full,6550,27450,TRUE,A,counter-terrorist,60201,64330,64785,71.625,terrorist,Spirit,FALSE,terrorists_win,0,4,-4,0,4
 faze-vs-spirit-m1-dust2,de_dust2,0,9,FALSE,FALSE,FaZe,Spirit,3,5,FALSE,full,full,28150,27250,FALSE,NA,counter-terrorist,68497,NA,73657,80.625,terrorist,Spirit,FALSE,terrorists_win,0,5,-5,0,5
@@ -220,7 +220,7 @@ faze-vs-vitality-m1-dust2,de_dust2,0,11,FALSE,FALSE,FaZe,Vitality,5,5,FALSE,full
 faze-vs-vitality-m1-dust2,de_dust2,0,12,FALSE,FALSE,FaZe,Vitality,6,5,TRUE,full,full,31900,20600,TRUE,A,terrorist,107724,113435,116059,130.234375,terrorist,Vitality,FALSE,target_bombed,1,0,1,1,0
 faze-vs-vitality-m1-dust2,de_dust2,0,13,FALSE,TRUE,Vitality,FaZe,6,6,TRUE,pistol,pistol,4400,5050,TRUE,B,terrorist,119659,124042,125057,84.34375,terrorist,FaZe,FALSE,terrorists_win,1,0,1,0,0
 faze-vs-vitality-m1-dust2,de_dust2,0,14,FALSE,FALSE,Vitality,FaZe,6,7,FALSE,force,force,11950,19500,TRUE,A,counter-terrorist,126657,133828,134261,118.8125,terrorist,FaZe,FALSE,terrorists_win,0,1,-1,0,1
-faze-vs-vitality-m1-dust2,de_dust2,0,15,FALSE,FALSE,Vitality,FaZe,6,8,FALSE,eco,full,4750,23500,TRUE,A,counter-terrorist,135861,141560,141483,87.84375,terrorist,FaZe,FALSE,terrorists_win,0,2,-2,0,2
+faze-vs-vitality-m1-dust2,de_dust2,0,15,FALSE,FALSE,Vitality,FaZe,6,8,FALSE,eco,full,4750,23500,FALSE,NA,counter-terrorist,135861,NA,141483,87.84375,terrorist,FaZe,FALSE,terrorists_win,0,2,-2,0,2
 faze-vs-vitality-m1-dust2,de_dust2,0,16,FALSE,FALSE,Vitality,FaZe,6,9,FALSE,full,full,24400,23600,TRUE,B,terrorist,143083,144852,147097,62.71875,counter-terrorist,Vitality,TRUE,bomb_defused,0,3,-3,0,3
 faze-vs-vitality-m1-dust2,de_dust2,0,17,FALSE,FALSE,Vitality,FaZe,7,9,TRUE,full,full,26000,27050,TRUE,A,terrorist,148697,155396,155845,111.6875,terrorist,FaZe,FALSE,terrorists_win,1,0,1,1,0
 faze-vs-vitality-m1-dust2,de_dust2,0,18,FALSE,FALSE,Vitality,FaZe,7,10,FALSE,force,full,8350,24450,FALSE,NA,terrorist,157445,NA,160863,53.40625,counter-terrorist,Vitality,TRUE,ct_win,0,1,-1,0,1
@@ -258,7 +258,7 @@ furia-vs-9z-m2-mirage,de_mirage,0,6,FALSE,FALSE,9z,FURIA,2,3,TRUE,full,full,3025
 furia-vs-9z-m2-mirage,de_mirage,0,7,FALSE,FALSE,9z,FURIA,2,4,FALSE,full,full,23600,23200,FALSE,NA,counter-terrorist,42771,NA,48666,92.109375,counter-terrorist,9z,TRUE,ct_win,0,1,-1,0,1
 furia-vs-9z-m2-mirage,de_mirage,0,8,FALSE,FALSE,9z,FURIA,3,4,TRUE,full,force,22950,10950,TRUE,A,terrorist,50266,54724,57348,110.65625,terrorist,FURIA,FALSE,target_bombed,1,0,1,1,0
 furia-vs-9z-m2-mirage,de_mirage,0,9,FALSE,FALSE,9z,FURIA,3,5,FALSE,eco,full,4900,25300,TRUE,A,counter-terrorist,58948,63127,65751,106.296875,terrorist,FURIA,FALSE,target_bombed,0,1,-1,0,1
-furia-vs-9z-m2-mirage,de_mirage,0,10,FALSE,FALSE,9z,FURIA,3,6,FALSE,full,full,23250,25300,TRUE,B,counter-terrorist,67351,71984,71826,69.921875,terrorist,FURIA,FALSE,terrorists_win,0,2,-2,0,2
+furia-vs-9z-m2-mirage,de_mirage,0,10,FALSE,FALSE,9z,FURIA,3,6,FALSE,full,full,23250,25300,FALSE,NA,counter-terrorist,67351,NA,71826,69.921875,terrorist,FURIA,FALSE,terrorists_win,0,2,-2,0,2
 furia-vs-9z-m2-mirage,de_mirage,0,11,FALSE,FALSE,9z,FURIA,3,7,FALSE,eco,full,4100,25900,FALSE,NA,terrorist,75366,NA,80565,81.234375,counter-terrorist,9z,TRUE,ct_win,0,3,-3,0,3
 furia-vs-9z-m2-mirage,de_mirage,0,12,FALSE,FALSE,9z,FURIA,4,7,TRUE,full,full,31100,27250,TRUE,A,terrorist,82165,88155,90705,133.4375,counter-terrorist,9z,TRUE,bomb_defused,1,0,1,1,0
 furia-vs-9z-m2-mirage,de_mirage,0,13,FALSE,TRUE,FURIA,9z,7,5,FALSE,pistol,pistol,4750,4250,TRUE,A,terrorist,94541,96921,97936,53.046875,terrorist,9z,FALSE,terrorists_win,0,2,-2,0,0
@@ -297,9 +297,9 @@ furia-vs-aurora-m1-dust2,de_dust2,0,16,FALSE,FALSE,Aurora,FURIA,6,9,FALSE,full,f
 furia-vs-aurora-m1-dust2,de_dust2,0,17,FALSE,FALSE,Aurora,FURIA,7,9,TRUE,full,full,28900,27250,TRUE,A,terrorist,174148,181427,182356,128.25,counter-terrorist,Aurora,TRUE,bomb_defused,1,0,1,1,0
 furia-vs-aurora-m1-dust2,de_dust2,0,18,FALSE,FALSE,Aurora,FURIA,8,9,TRUE,full,eco,30150,4450,TRUE,B,terrorist,183956,189307,191931,124.609375,terrorist,FURIA,FALSE,target_bombed,2,0,2,2,0
 furia-vs-aurora-m1-dust2,de_dust2,0,19,FALSE,FALSE,Aurora,FURIA,8,10,FALSE,full,full,28500,27600,TRUE,B,counter-terrorist,196359,199302,200661,67.21875,terrorist,FURIA,FALSE,terrorists_win,0,1,-1,0,1
-furia-vs-aurora-m1-dust2,de_dust2,0,20,FALSE,FALSE,Aurora,FURIA,8,11,FALSE,eco,full,4150,27600,TRUE,A,counter-terrorist,202261,207514,207357,79.625,terrorist,FURIA,FALSE,terrorists_win,0,2,-2,0,2
+furia-vs-aurora-m1-dust2,de_dust2,0,20,FALSE,FALSE,Aurora,FURIA,8,11,FALSE,eco,full,4150,27600,FALSE,NA,counter-terrorist,202261,NA,207357,79.625,terrorist,FURIA,FALSE,terrorists_win,0,2,-2,0,2
 furia-vs-aurora-m1-dust2,de_dust2,0,21,FALSE,FALSE,Aurora,FURIA,8,12,FALSE,full,full,23200,28150,FALSE,NA,counter-terrorist,208957,NA,211357,37.5,terrorist,FURIA,FALSE,terrorists_win,0,3,-3,0,3
-furia-vs-aurora-m2-mirage,de_mirage,0,1,FALSE,TRUE,Aurora,FURIA,0,0,NA,pistol,pistol,3550,4350,TRUE,A,terrorist,1275,3012,2817,24.09375,terrorist,FURIA,FALSE,terrorists_win,0,0,0,0,0
+furia-vs-aurora-m2-mirage,de_mirage,0,1,FALSE,TRUE,Aurora,FURIA,0,0,NA,pistol,pistol,3550,4350,FALSE,NA,terrorist,1275,NA,2817,24.09375,terrorist,FURIA,FALSE,terrorists_win,0,0,0,0,0
 furia-vs-aurora-m2-mirage,de_mirage,0,2,FALSE,FALSE,Aurora,FURIA,0,1,FALSE,force,force,10600,18350,TRUE,B,counter-terrorist,4417,7102,9726,82.953125,terrorist,FURIA,FALSE,target_bombed,0,1,-1,0,1
 furia-vs-aurora-m2-mirage,de_mirage,0,3,FALSE,FALSE,Aurora,FURIA,0,2,FALSE,force,force,9100,18850,TRUE,B,counter-terrorist,11326,15884,16762,84.9375,terrorist,FURIA,FALSE,terrorists_win,0,2,-2,0,2
 furia-vs-aurora-m2-mirage,de_mirage,0,4,FALSE,FALSE,Aurora,FURIA,0,3,FALSE,full,full,28050,24700,FALSE,NA,terrorist,18362,NA,25722,115,counter-terrorist,Aurora,TRUE,target_saved,0,3,-3,0,3
@@ -349,7 +349,7 @@ furia-vs-fut-m3-dust2,de_dust2,0,3,FALSE,FALSE,FUT,FURIA,2,0,TRUE,full,force,257
 furia-vs-fut-m3-dust2,de_dust2,0,4,FALSE,FALSE,FUT,FURIA,2,1,FALSE,force,full,13300,22500,TRUE,A,counter-terrorist,18699,23302,25926,112.921875,terrorist,FURIA,FALSE,target_bombed,0,1,-1,0,1
 furia-vs-fut-m3-dust2,de_dust2,0,5,FALSE,FALSE,FUT,FURIA,2,2,FALSE,force,full,16900,25350,TRUE,B,counter-terrorist,27526,33820,36444,139.34375,terrorist,FURIA,FALSE,target_bombed,0,2,-2,0,2
 furia-vs-fut-m3-dust2,de_dust2,0,6,FALSE,FALSE,FUT,FURIA,2,3,FALSE,force,full,17550,25850,TRUE,B,terrorist,38044,40882,42411,68.234375,terrorist,FURIA,FALSE,terrorists_win,0,3,-3,0,3
-furia-vs-fut-m3-dust2,de_dust2,0,7,FALSE,FALSE,FUT,FURIA,2,4,FALSE,full,full,26350,27850,TRUE,B,counter-terrorist,44011,50877,50826,106.484375,terrorist,FURIA,FALSE,terrorists_win,0,4,-4,0,4
+furia-vs-fut-m3-dust2,de_dust2,0,7,FALSE,FALSE,FUT,FURIA,2,4,FALSE,full,full,26350,27850,FALSE,NA,counter-terrorist,44011,NA,50826,106.484375,terrorist,FURIA,FALSE,terrorists_win,0,4,-4,0,4
 furia-vs-fut-m3-dust2,de_dust2,0,8,FALSE,FALSE,FUT,FURIA,2,5,FALSE,force,full,8700,27850,TRUE,B,terrorist,52426,57541,60165,120.921875,terrorist,FURIA,FALSE,target_bombed,0,5,-5,0,5
 furia-vs-fut-m3-dust2,de_dust2,0,9,FALSE,FALSE,FUT,FURIA,2,6,FALSE,full,full,29350,26200,FALSE,NA,terrorist,63725,NA,65896,33.921875,counter-terrorist,FUT,TRUE,ct_win,0,6,-6,0,6
 furia-vs-fut-m3-dust2,de_dust2,0,10,FALSE,FALSE,FUT,FURIA,3,6,TRUE,full,full,29300,27350,TRUE,B,counter-terrorist,67496,70207,72772,82.4375,terrorist,FURIA,FALSE,terrorists_win,1,0,1,1,0
@@ -403,9 +403,9 @@ furia-vs-legacy-m3-dust2,de_dust2,0,12,FALSE,FALSE,Legacy,FURIA,7,4,TRUE,full,fu
 furia-vs-legacy-m3-dust2,de_dust2,0,13,FALSE,TRUE,FURIA,Legacy,5,7,TRUE,pistol,pistol,4700,4550,TRUE,A,terrorist,97979,101461,102479,70.3125,counter-terrorist,FURIA,TRUE,bomb_defused,1,0,1,0,0
 furia-vs-legacy-m3-dust2,de_dust2,0,14,FALSE,FALSE,FURIA,Legacy,6,7,TRUE,full,force,23750,13400,TRUE,B,terrorist,104079,109808,111918,122.484375,counter-terrorist,FURIA,TRUE,bomb_defused,2,0,2,1,0
 furia-vs-legacy-m3-dust2,de_dust2,0,15,FALSE,FALSE,FURIA,Legacy,7,7,TRUE,full,force,30050,6650,FALSE,NA,terrorist,113518,NA,118342,75.375,counter-terrorist,FURIA,TRUE,ct_win,3,0,3,2,0
-furia-vs-legacy-m3-dust2,de_dust2,0,16,FALSE,FALSE,FURIA,Legacy,8,7,TRUE,full,full,30750,24500,TRUE,A,counter-terrorist,119942,123996,123810,60.4375,terrorist,Legacy,FALSE,terrorists_win,4,0,4,3,0
+furia-vs-legacy-m3-dust2,de_dust2,0,16,FALSE,FALSE,FURIA,Legacy,8,7,TRUE,full,full,30750,24500,FALSE,NA,counter-terrorist,119942,NA,123810,60.4375,terrorist,Legacy,FALSE,terrorists_win,4,0,4,3,0
 furia-vs-legacy-m3-dust2,de_dust2,0,17,FALSE,FALSE,FURIA,Legacy,8,8,FALSE,full,full,22050,26050,TRUE,A,counter-terrorist,125410,130212,132836,116.03125,terrorist,Legacy,FALSE,target_bombed,0,1,-1,0,1
-furia-vs-legacy-m3-dust2,de_dust2,0,18,FALSE,FALSE,FURIA,Legacy,8,9,FALSE,force,full,10500,27250,TRUE,B,counter-terrorist,134436,137167,136853,37.765625,terrorist,Legacy,FALSE,terrorists_win,0,2,-2,0,2
+furia-vs-legacy-m3-dust2,de_dust2,0,18,FALSE,FALSE,FURIA,Legacy,8,9,FALSE,force,full,10500,27250,FALSE,NA,counter-terrorist,134436,NA,136853,37.765625,terrorist,Legacy,FALSE,terrorists_win,0,2,-2,0,2
 furia-vs-legacy-m3-dust2,de_dust2,0,19,FALSE,FALSE,FURIA,Legacy,8,10,FALSE,force,full,10250,27200,FALSE,NA,counter-terrorist,140432,NA,147181,105.453125,terrorist,Legacy,FALSE,terrorists_win,0,3,-3,0,3
 furia-vs-legacy-m3-dust2,de_dust2,0,20,FALSE,FALSE,FURIA,Legacy,8,11,FALSE,full,full,27650,29900,FALSE,NA,terrorist,148781,NA,154393,87.6875,counter-terrorist,FURIA,TRUE,ct_win,0,4,-4,0,4
 furia-vs-legacy-m3-dust2,de_dust2,0,21,FALSE,FALSE,FURIA,Legacy,9,11,TRUE,full,full,30400,27250,TRUE,A,terrorist,155993,161805,164429,131.8125,terrorist,Legacy,FALSE,target_bombed,1,0,1,1,0
@@ -440,7 +440,7 @@ furia-vs-vitality-m3-dust2,de_dust2,0,7,FALSE,FALSE,FURIA,Vitality,3,3,FALSE,ful
 furia-vs-vitality-m3-dust2,de_dust2,0,8,FALSE,FALSE,FURIA,Vitality,4,3,TRUE,full,full,28700,23250,TRUE,B,counter-terrorist,74775,81131,81680,107.890625,terrorist,Vitality,FALSE,terrorists_win,1,0,1,1,0
 furia-vs-vitality-m3-dust2,de_dust2,0,9,FALSE,FALSE,FURIA,Vitality,4,4,FALSE,force,full,11900,25400,TRUE,A,counter-terrorist,86062,91970,93601,117.796875,terrorist,Vitality,FALSE,terrorists_win,0,1,-1,0,1
 furia-vs-vitality-m3-dust2,de_dust2,0,10,FALSE,FALSE,FURIA,Vitality,4,5,FALSE,eco,full,1000,26000,TRUE,B,terrorist,95329,101389,101444,95.546875,terrorist,Vitality,FALSE,terrorists_win,0,2,-2,0,2
-furia-vs-vitality-m3-dust2,de_dust2,0,11,FALSE,FALSE,FURIA,Vitality,4,6,FALSE,full,full,24650,27650,TRUE,B,counter-terrorist,103172,106540,106108,45.875,terrorist,Vitality,FALSE,terrorists_win,0,3,-3,0,3
+furia-vs-vitality-m3-dust2,de_dust2,0,11,FALSE,FALSE,FURIA,Vitality,4,6,FALSE,full,full,24650,27650,FALSE,NA,counter-terrorist,103172,NA,106108,45.875,terrorist,Vitality,FALSE,terrorists_win,0,3,-3,0,3
 furia-vs-vitality-m3-dust2,de_dust2,0,12,FALSE,FALSE,FURIA,Vitality,4,7,FALSE,force,full,16000,31100,FALSE,NA,terrorist,107836,NA,110933,48.390625,terrorist,Vitality,FALSE,terrorists_win,0,4,-4,0,4
 furia-vs-vitality-m3-dust2,de_dust2,0,13,FALSE,TRUE,Vitality,FURIA,8,4,TRUE,pistol,pistol,4650,4350,FALSE,NA,terrorist,127700,NA,130501,43.765625,counter-terrorist,Vitality,TRUE,ct_win,5,0,5,0,0
 furia-vs-vitality-m3-dust2,de_dust2,0,14,FALSE,FALSE,Vitality,FURIA,9,4,TRUE,full,eco,20500,2550,TRUE,B,terrorist,132229,134085,134849,40.9375,counter-terrorist,Vitality,TRUE,bomb_defused,6,0,6,1,0
@@ -530,7 +530,7 @@ g2-vs-aurora-m3-mirage,de_mirage,0,6,FALSE,FALSE,Aurora,G2,1,4,FALSE,force,full,
 g2-vs-aurora-m3-mirage,de_mirage,0,7,FALSE,FALSE,Aurora,G2,1,5,FALSE,full,full,28650,27250,TRUE,A,terrorist,66636,70518,71501,76.015625,terrorist,G2,FALSE,terrorists_win,0,5,-5,0,5
 g2-vs-aurora-m3-mirage,de_mirage,0,8,FALSE,FALSE,Aurora,G2,1,6,FALSE,force,full,12350,27350,TRUE,A,counter-terrorist,73229,76436,79060,91.109375,terrorist,G2,FALSE,target_bombed,0,6,-6,0,6
 g2-vs-aurora-m3-mirage,de_mirage,0,9,FALSE,FALSE,Aurora,G2,1,7,FALSE,full,full,30450,27450,TRUE,B,counter-terrorist,82887,88833,90497,118.90625,terrorist,G2,FALSE,terrorists_win,0,7,-7,0,7
-g2-vs-aurora-m3-mirage,de_mirage,0,10,FALSE,FALSE,Aurora,G2,1,8,FALSE,full,full,25100,27450,TRUE,B,counter-terrorist,92225,98135,98091,91.65625,terrorist,G2,FALSE,terrorists_win,0,8,-8,0,8
+g2-vs-aurora-m3-mirage,de_mirage,0,10,FALSE,FALSE,Aurora,G2,1,8,FALSE,full,full,25100,27450,FALSE,NA,counter-terrorist,92225,NA,98091,91.65625,terrorist,G2,FALSE,terrorists_win,0,8,-8,0,8
 g2-vs-aurora-m3-mirage,de_mirage,0,11,FALSE,FALSE,Aurora,G2,1,9,FALSE,force,full,18700,27750,FALSE,NA,counter-terrorist,99819,NA,101387,24.5,terrorist,G2,FALSE,terrorists_win,0,9,-9,0,9
 g2-vs-aurora-m3-mirage,de_mirage,0,12,FALSE,FALSE,Aurora,G2,1,10,FALSE,force,full,19150,28450,FALSE,NA,counter-terrorist,103115,NA,109027,92.375,terrorist,G2,FALSE,terrorists_win,0,10,-10,0,10
 g2-vs-aurora-m3-mirage,de_mirage,0,13,FALSE,TRUE,G2,Aurora,11,1,TRUE,pistol,pistol,4150,4200,TRUE,A,terrorist,122449,128463,130509,125.9375,counter-terrorist,G2,TRUE,bomb_defused,11,0,11,0,0
@@ -608,7 +608,7 @@ legacy-vs-falcons-m1-mirage_08-29,de_mirage,0,14,FALSE,FALSE,Legacy,Falcons,5,8,
 legacy-vs-falcons-m1-mirage_08-29,de_mirage,0,15,FALSE,FALSE,Legacy,Falcons,6,8,TRUE,full,full,27600,23100,TRUE,B,counter-terrorist,132976,138604,141228,128.9375,terrorist,Falcons,FALSE,target_bombed,2,0,2,2,0
 legacy-vs-falcons-m1-mirage_08-29,de_mirage,0,16,FALSE,FALSE,Legacy,Falcons,6,9,FALSE,full,full,25450,26850,FALSE,NA,terrorist,142956,NA,148554,87.46875,terrorist,Falcons,FALSE,terrorists_win,0,1,-1,0,1
 legacy-vs-falcons-m1-mirage_08-29,de_mirage,0,17,FALSE,FALSE,Legacy,Falcons,6,10,FALSE,eco,full,2100,24050,TRUE,A,terrorist,150282,153205,154692,68.90625,terrorist,Falcons,FALSE,terrorists_win,0,2,-2,0,2
-legacy-vs-falcons-m1-mirage_08-29,de_mirage,0,18,FALSE,FALSE,Legacy,Falcons,6,11,FALSE,full,full,26150,25400,TRUE,B,terrorist,159707,165899,165870,96.296875,terrorist,Falcons,FALSE,terrorists_win,0,3,-3,0,3
+legacy-vs-falcons-m1-mirage_08-29,de_mirage,0,18,FALSE,FALSE,Legacy,Falcons,6,11,FALSE,full,full,26150,25400,FALSE,NA,terrorist,159707,NA,165870,96.296875,terrorist,Falcons,FALSE,terrorists_win,0,3,-3,0,3
 legacy-vs-falcons-m1-mirage_08-29,de_mirage,0,19,FALSE,FALSE,Legacy,Falcons,6,12,FALSE,force,full,17100,27250,TRUE,B,counter-terrorist,167598,173971,175912,129.90625,terrorist,Falcons,FALSE,terrorists_win,0,4,-4,0,4
 legacy-vs-falcons-m2-dust2,de_dust2,0,1,FALSE,TRUE,Legacy,Falcons,0,0,NA,pistol,pistol,4000,5100,TRUE,B,terrorist,1274,3771,6026,74.25,counter-terrorist,Legacy,TRUE,bomb_defused,0,0,0,0,0
 legacy-vs-falcons-m2-dust2,de_dust2,0,2,FALSE,FALSE,Legacy,Falcons,1,0,TRUE,full,force,20550,13750,TRUE,A,counter-terrorist,7626,11847,14471,106.953125,terrorist,Falcons,FALSE,target_bombed,1,0,1,1,0
@@ -774,7 +774,7 @@ legacy-vs-spirit-m1-dust2,de_dust2,0,14,FALSE,FALSE,Spirit,Legacy,7,6,TRUE,full,
 legacy-vs-spirit-m1-dust2,de_dust2,0,15,FALSE,FALSE,Spirit,Legacy,8,6,TRUE,full,eco,26550,4450,FALSE,NA,counter-terrorist,132810,NA,137653,75.671875,counter-terrorist,Spirit,TRUE,ct_win,2,0,2,2,0
 legacy-vs-spirit-m1-dust2,de_dust2,0,16,FALSE,FALSE,Spirit,Legacy,9,6,TRUE,full,full,29850,25200,FALSE,NA,counter-terrorist,141866,NA,147066,81.25,counter-terrorist,Spirit,TRUE,ct_win,3,0,3,3,0
 legacy-vs-spirit-m1-dust2,de_dust2,0,17,FALSE,FALSE,Spirit,Legacy,10,6,TRUE,full,force,30150,16650,FALSE,NA,terrorist,150669,NA,156056,84.171875,counter-terrorist,Spirit,TRUE,ct_win,4,0,4,4,0
-legacy-vs-spirit-m1-dust2,de_dust2,0,18,FALSE,FALSE,Spirit,Legacy,11,6,TRUE,full,full,31050,26650,TRUE,A,terrorist,157656,164280,164211,102.421875,terrorist,Legacy,FALSE,terrorists_win,5,0,5,5,0
+legacy-vs-spirit-m1-dust2,de_dust2,0,18,FALSE,FALSE,Spirit,Legacy,11,6,TRUE,full,full,31050,26650,FALSE,NA,terrorist,157656,NA,164211,102.421875,terrorist,Legacy,FALSE,terrorists_win,5,0,5,5,0
 legacy-vs-spirit-m1-dust2,de_dust2,0,19,FALSE,FALSE,Spirit,Legacy,11,7,FALSE,full,full,26850,27150,FALSE,NA,terrorist,165811,NA,172886,110.546875,counter-terrorist,Spirit,TRUE,ct_win,0,1,-1,0,1
 legacy-vs-spirit-m1-dust2,de_dust2,0,20,FALSE,FALSE,Spirit,Legacy,12,7,TRUE,full,full,26200,21100,FALSE,NA,terrorist,174486,NA,177875,52.953125,counter-terrorist,Spirit,TRUE,ct_win,1,0,1,1,0
 mouz-vs-furia-m2-mirage,de_mirage,0,1,FALSE,TRUE,FURIA,MOUZ,0,0,NA,pistol,pistol,4200,4450,TRUE,A,counter-terrorist,1394,3355,4609,50.234375,terrorist,MOUZ,FALSE,terrorists_win,0,0,0,0,0
@@ -790,7 +790,7 @@ mouz-vs-furia-m2-mirage,de_mirage,0,10,FALSE,FALSE,FURIA,MOUZ,6,3,TRUE,full,full
 mouz-vs-furia-m2-mirage,de_mirage,0,11,FALSE,FALSE,FURIA,MOUZ,6,4,FALSE,full,full,32600,22550,TRUE,A,terrorist,68775,70627,73251,69.9375,terrorist,MOUZ,FALSE,target_bombed,0,1,-1,0,1
 mouz-vs-furia-m2-mirage,de_mirage,0,12,FALSE,FALSE,FURIA,MOUZ,6,5,FALSE,full,full,33900,28650,FALSE,NA,terrorist,76925,NA,79732,43.859375,counter-terrorist,FURIA,TRUE,ct_win,0,2,-2,0,2
 mouz-vs-furia-m2-mirage,de_mirage,0,13,FALSE,TRUE,MOUZ,FURIA,5,7,FALSE,pistol,pistol,4500,5050,FALSE,NA,counter-terrorist,86039,NA,89543,54.75,terrorist,FURIA,FALSE,terrorists_win,0,1,-1,0,0
-mouz-vs-furia-m2-mirage,de_mirage,0,14,FALSE,FALSE,MOUZ,FURIA,5,8,FALSE,force,force,12650,18800,TRUE,A,terrorist,91143,98360,98323,112.1875,terrorist,FURIA,FALSE,terrorists_win,0,2,-2,0,1
+mouz-vs-furia-m2-mirage,de_mirage,0,14,FALSE,FALSE,MOUZ,FURIA,5,8,FALSE,force,force,12650,18800,FALSE,NA,terrorist,91143,NA,98323,112.1875,terrorist,FURIA,FALSE,terrorists_win,0,2,-2,0,1
 mouz-vs-furia-m2-mirage,de_mirage,0,15,FALSE,FALSE,MOUZ,FURIA,5,9,FALSE,eco,full,3850,22550,TRUE,A,counter-terrorist,99923,105729,108353,131.71875,terrorist,FURIA,FALSE,target_bombed,0,3,-3,0,2
 mouz-vs-furia-m2-mirage,de_mirage,0,16,FALSE,FALSE,MOUZ,FURIA,5,10,FALSE,full,full,27350,22850,FALSE,NA,terrorist,109953,NA,114882,77.015625,counter-terrorist,MOUZ,TRUE,ct_win,0,4,-4,0,3
 mouz-vs-furia-m2-mirage,de_mirage,0,17,FALSE,FALSE,MOUZ,FURIA,6,10,TRUE,full,full,29700,23750,FALSE,NA,terrorist,116482,NA,122995,101.765625,counter-terrorist,MOUZ,TRUE,ct_win,1,0,1,1,0
@@ -901,7 +901,7 @@ mouz-vs-vitality-m2-mirage,de_mirage,0,3,FALSE,FALSE,Vitality,MOUZ,2,0,TRUE,full
 mouz-vs-vitality-m2-mirage,de_mirage,0,4,FALSE,FALSE,Vitality,MOUZ,3,0,TRUE,full,full,28550,24900,FALSE,NA,terrorist,29704,NA,34370,72.90625,counter-terrorist,Vitality,TRUE,ct_win,3,0,3,3,0
 mouz-vs-vitality-m2-mirage,de_mirage,0,5,FALSE,FALSE,Vitality,MOUZ,4,0,TRUE,full,force,28600,11350,TRUE,A,counter-terrorist,38292,40741,43365,79.265625,terrorist,MOUZ,FALSE,target_bombed,4,0,4,4,0
 mouz-vs-vitality-m2-mirage,de_mirage,0,6,FALSE,FALSE,Vitality,MOUZ,4,1,FALSE,full,full,28200,26750,TRUE,A,counter-terrorist,45093,48279,48444,52.359375,terrorist,MOUZ,FALSE,terrorists_win,0,1,-1,0,1
-mouz-vs-vitality-m2-mirage,de_mirage,0,7,FALSE,FALSE,Vitality,MOUZ,4,2,FALSE,force,full,5250,27250,TRUE,A,counter-terrorist,50172,54649,54223,63.296875,terrorist,MOUZ,FALSE,terrorists_win,0,2,-2,0,2
+mouz-vs-vitality-m2-mirage,de_mirage,0,7,FALSE,FALSE,Vitality,MOUZ,4,2,FALSE,force,full,5250,27250,FALSE,NA,counter-terrorist,50172,NA,54223,63.296875,terrorist,MOUZ,FALSE,terrorists_win,0,2,-2,0,2
 mouz-vs-vitality-m2-mirage,de_mirage,0,8,FALSE,FALSE,Vitality,MOUZ,4,3,FALSE,full,full,25350,28550,FALSE,NA,terrorist,57935,NA,63872,92.765625,counter-terrorist,Vitality,TRUE,ct_win,0,3,-3,0,3
 mouz-vs-vitality-m2-mirage,de_mirage,0,9,FALSE,FALSE,Vitality,MOUZ,5,3,TRUE,full,full,25600,26850,TRUE,B,terrorist,65600,67962,70586,77.90625,terrorist,MOUZ,FALSE,target_bombed,1,0,1,1,0
 mouz-vs-vitality-m2-mirage,de_mirage,0,10,FALSE,FALSE,Vitality,MOUZ,5,4,FALSE,force,full,15300,27650,TRUE,B,terrorist,72314,78228,80852,133.40625,terrorist,MOUZ,FALSE,target_bombed,0,1,-1,0,1
@@ -960,7 +960,7 @@ spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,1,FALSE,TRUE,MOUZ,Spirit,0,0,NA,pistol,
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,2,FALSE,FALSE,MOUZ,Spirit,1,0,TRUE,force,eco,18250,1500,FALSE,NA,counter-terrorist,16169,NA,20778,72.015625,counter-terrorist,MOUZ,TRUE,ct_win,1,0,1,1,0
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,3,FALSE,FALSE,MOUZ,Spirit,2,0,TRUE,full,full,28850,23000,FALSE,NA,counter-terrorist,22506,NA,29866,115,counter-terrorist,MOUZ,TRUE,target_saved,2,0,2,2,0
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,4,FALSE,FALSE,MOUZ,Spirit,3,0,TRUE,full,eco,29200,3950,FALSE,NA,terrorist,31594,NA,38053,100.921875,counter-terrorist,MOUZ,TRUE,ct_win,3,0,3,3,0
-spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,5,FALSE,FALSE,MOUZ,Spirit,4,0,TRUE,full,full,30200,25900,TRUE,A,terrorist,41765,49080,49011,113.21875,terrorist,Spirit,FALSE,terrorists_win,4,0,4,4,0
+spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,5,FALSE,FALSE,MOUZ,Spirit,4,0,TRUE,full,full,30200,25900,FALSE,NA,terrorist,41765,NA,49011,113.21875,terrorist,Spirit,FALSE,terrorists_win,4,0,4,4,0
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,6,FALSE,FALSE,MOUZ,Spirit,4,1,FALSE,full,full,24650,26950,TRUE,B,terrorist,50739,53665,56289,86.71875,terrorist,Spirit,FALSE,target_bombed,0,1,-1,0,1
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,7,FALSE,FALSE,MOUZ,Spirit,4,2,FALSE,force,full,16250,27250,TRUE,B,terrorist,60134,64490,64829,73.359375,terrorist,Spirit,FALSE,terrorists_win,0,2,-2,0,2
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,8,FALSE,FALSE,MOUZ,Spirit,4,3,FALSE,full,full,23950,27250,TRUE,B,counter-terrorist,66557,71530,74154,118.703125,terrorist,Spirit,FALSE,target_bombed,0,3,-3,0,3
@@ -970,7 +970,7 @@ spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,11,FALSE,FALSE,MOUZ,Spirit,5,5,TRUE,ful
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,12,FALSE,FALSE,MOUZ,Spirit,6,5,TRUE,full,force,31350,12600,TRUE,B,counter-terrorist,103914,108082,109615,89.078125,terrorist,Spirit,FALSE,terrorists_win,2,0,2,2,0
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,13,FALSE,TRUE,Spirit,MOUZ,6,6,TRUE,pistol,pistol,4150,4550,FALSE,NA,terrorist,125007,NA,128665,57.15625,counter-terrorist,Spirit,TRUE,ct_win,1,0,1,0,0
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,14,FALSE,FALSE,Spirit,MOUZ,7,6,TRUE,force,eco,19650,1000,FALSE,NA,terrorist,130393,NA,135560,80.734375,counter-terrorist,Spirit,TRUE,ct_win,2,0,2,1,0
-spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,15,FALSE,FALSE,Spirit,MOUZ,8,6,TRUE,full,full,25950,23600,TRUE,A,counter-terrorist,137288,143196,142961,88.640625,terrorist,MOUZ,FALSE,terrorists_win,3,0,3,2,0
+spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,15,FALSE,FALSE,Spirit,MOUZ,8,6,TRUE,full,full,25950,23600,FALSE,NA,counter-terrorist,137288,NA,142961,88.640625,terrorist,MOUZ,FALSE,terrorists_win,3,0,3,2,0
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,16,FALSE,FALSE,Spirit,MOUZ,8,7,FALSE,full,full,21650,25450,TRUE,B,counter-terrorist,144689,148442,151066,99.640625,terrorist,MOUZ,FALSE,target_bombed,0,1,-1,0,1
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,17,FALSE,FALSE,Spirit,MOUZ,8,8,FALSE,full,full,20550,27450,FALSE,NA,terrorist,152794,NA,160154,115,counter-terrorist,Spirit,TRUE,target_saved,0,2,-2,0,2
 spirit-vs-mouz-m1-dust2_09-06,de_dust2,0,18,FALSE,FALSE,Spirit,MOUZ,9,8,TRUE,full,full,26950,26350,FALSE,NA,terrorist,161882,NA,165046,49.4375,counter-terrorist,Spirit,TRUE,ct_win,1,0,1,1,0
@@ -1005,7 +1005,7 @@ spirit-vs-mouz-m2-mirage,de_mirage,0,7,FALSE,FALSE,Spirit,MOUZ,3,3,TRUE,full,ful
 spirit-vs-mouz-m2-mirage,de_mirage,0,8,FALSE,FALSE,Spirit,MOUZ,3,4,FALSE,full,full,25500,27050,FALSE,NA,terrorist,64445,NA,71009,102.5625,terrorist,MOUZ,FALSE,terrorists_win,0,1,-1,0,1
 spirit-vs-mouz-m2-mirage,de_mirage,0,9,FALSE,FALSE,Spirit,MOUZ,3,5,FALSE,eco,full,3200,27450,TRUE,A,counter-terrorist,72737,78949,81573,138.0625,terrorist,MOUZ,FALSE,target_bombed,0,2,-2,0,2
 spirit-vs-mouz-m2-mirage,de_mirage,0,10,FALSE,FALSE,Spirit,MOUZ,3,6,FALSE,full,full,23800,27550,FALSE,NA,counter-terrorist,83301,NA,89587,98.21875,terrorist,MOUZ,FALSE,terrorists_win,0,3,-3,0,3
-spirit-vs-mouz-m2-mirage,de_mirage,0,11,FALSE,FALSE,Spirit,MOUZ,3,7,FALSE,force,full,10500,27150,TRUE,A,terrorist,91315,97065,96956,88.140625,terrorist,MOUZ,FALSE,terrorists_win,0,4,-4,0,4
+spirit-vs-mouz-m2-mirage,de_mirage,0,11,FALSE,FALSE,Spirit,MOUZ,3,7,FALSE,force,full,10500,27150,FALSE,NA,terrorist,91315,NA,96956,88.140625,terrorist,MOUZ,FALSE,terrorists_win,0,4,-4,0,4
 spirit-vs-mouz-m2-mirage,de_mirage,0,12,FALSE,FALSE,Spirit,MOUZ,3,8,FALSE,full,full,26550,28350,FALSE,NA,counter-terrorist,98684,NA,106044,115,counter-terrorist,Spirit,TRUE,target_saved,0,5,-5,0,5
 spirit-vs-mouz-m2-mirage,de_mirage,0,13,FALSE,TRUE,MOUZ,Spirit,8,4,FALSE,pistol,pistol,4400,3950,TRUE,A,terrorist,119506,125167,126705,112.484375,counter-terrorist,MOUZ,TRUE,bomb_defused,0,1,-1,0,0
 spirit-vs-mouz-m2-mirage,de_mirage,0,14,FALSE,FALSE,MOUZ,Spirit,9,4,TRUE,full,force,22000,13500,FALSE,NA,terrorist,128433,NA,132121,57.625,counter-terrorist,MOUZ,TRUE,ct_win,1,0,1,1,0
@@ -1037,7 +1037,7 @@ spirit-vs-mouz-m2-mirage_09-06,de_mirage,0,22,FALSE,FALSE,MOUZ,Spirit,10,11,TRUE
 spirit-vs-mouz-m2-mirage_09-06,de_mirage,0,23,FALSE,FALSE,MOUZ,Spirit,11,11,TRUE,full,full,31150,24650,FALSE,NA,terrorist,197963,NA,202800,75.578125,counter-terrorist,MOUZ,TRUE,ct_win,7,0,7,7,0
 spirit-vs-mouz-m2-mirage_09-06,de_mirage,0,24,FALSE,FALSE,MOUZ,Spirit,12,11,TRUE,full,force,31350,18850,TRUE,A,counter-terrorist,204528,210640,211273,105.390625,counter-terrorist,MOUZ,TRUE,bomb_defused,8,0,8,8,0
 spirit-vs-mouz-m2-mirage_10-05,de_mirage,0,1,FALSE,TRUE,Spirit,MOUZ,0,0,NA,pistol,pistol,3950,4450,TRUE,B,counter-terrorist,1276,3450,3606,36.40625,terrorist,MOUZ,FALSE,terrorists_win,0,0,0,0,0
-spirit-vs-mouz-m2-mirage_10-05,de_mirage,0,2,FALSE,FALSE,Spirit,MOUZ,0,1,FALSE,eco,force,1200,18600,TRUE,B,counter-terrorist,5206,7421,7102,29.625,terrorist,MOUZ,FALSE,terrorists_win,0,1,-1,0,1
+spirit-vs-mouz-m2-mirage_10-05,de_mirage,0,2,FALSE,FALSE,Spirit,MOUZ,0,1,FALSE,eco,force,1200,18600,FALSE,NA,counter-terrorist,5206,NA,7102,29.625,terrorist,MOUZ,FALSE,terrorists_win,0,1,-1,0,1
 spirit-vs-mouz-m2-mirage_10-05,de_mirage,0,3,FALSE,FALSE,Spirit,MOUZ,0,2,FALSE,full,full,24600,21900,FALSE,NA,terrorist,8702,NA,15155,100.828125,terrorist,MOUZ,FALSE,terrorists_win,0,2,-2,0,2
 spirit-vs-mouz-m2-mirage_10-05,de_mirage,0,4,FALSE,FALSE,Spirit,MOUZ,0,3,FALSE,force,full,9050,27350,TRUE,B,counter-terrorist,16755,22661,25285,133.28125,terrorist,MOUZ,FALSE,target_bombed,0,3,-3,0,3
 spirit-vs-mouz-m2-mirage_10-05,de_mirage,0,5,FALSE,FALSE,Spirit,MOUZ,0,4,FALSE,full,full,26600,26950,FALSE,NA,terrorist,29219,NA,32773,55.53125,counter-terrorist,Spirit,TRUE,ct_win,0,4,-4,0,4
@@ -1107,7 +1107,7 @@ vitality-vs-falcons-m3-mirage,de_mirage,0,12,FALSE,FALSE,Vitality,Falcons,8,3,TR
 vitality-vs-falcons-m3-mirage,de_mirage,0,13,FALSE,TRUE,Falcons,Vitality,4,8,TRUE,pistol,pistol,4650,4350,TRUE,A,terrorist,107742,110312,112568,75.40625,counter-terrorist,Falcons,TRUE,bomb_defused,1,0,1,0,0
 vitality-vs-falcons-m3-mirage,de_mirage,0,14,FALSE,FALSE,Falcons,Vitality,5,8,TRUE,full,force,22400,14450,FALSE,NA,counter-terrorist,114168,NA,118215,63.234375,counter-terrorist,Falcons,TRUE,ct_win,2,0,2,1,0
 vitality-vs-falcons-m3-mirage,de_mirage,0,15,FALSE,FALSE,Falcons,Vitality,6,8,TRUE,full,eco,28100,3650,TRUE,A,counter-terrorist,119815,125038,125665,91.40625,terrorist,Vitality,FALSE,terrorists_win,3,0,3,2,0
-vitality-vs-falcons-m3-mirage,de_mirage,0,16,FALSE,FALSE,Falcons,Vitality,6,9,FALSE,force,full,5550,26300,TRUE,B,counter-terrorist,127265,132817,132498,81.765625,terrorist,Vitality,FALSE,terrorists_win,0,1,-1,0,1
+vitality-vs-falcons-m3-mirage,de_mirage,0,16,FALSE,FALSE,Falcons,Vitality,6,9,FALSE,force,full,5550,26300,FALSE,NA,counter-terrorist,127265,NA,132498,81.765625,terrorist,Vitality,FALSE,terrorists_win,0,1,-1,0,1
 vitality-vs-falcons-m3-mirage,de_mirage,0,17,FALSE,FALSE,Falcons,Vitality,6,10,FALSE,full,full,24500,26700,FALSE,NA,terrorist,134098,NA,141458,115,counter-terrorist,Falcons,TRUE,target_saved,0,2,-2,0,2
 vitality-vs-falcons-m3-mirage,de_mirage,0,18,FALSE,FALSE,Falcons,Vitality,7,10,TRUE,full,full,27700,27350,TRUE,A,counter-terrorist,143058,146585,147907,75.765625,terrorist,Vitality,FALSE,terrorists_win,1,0,1,1,0
 vitality-vs-falcons-m3-mirage,de_mirage,0,19,FALSE,FALSE,Falcons,Vitality,7,11,FALSE,force,full,15600,27650,FALSE,NA,terrorist,152037,NA,159397,115,counter-terrorist,Falcons,TRUE,target_saved,0,1,-1,0,1
@@ -1152,7 +1152,7 @@ vitality-vs-furia-m2-dust2,de_dust2,0,15,FALSE,FALSE,Vitality,FURIA,9,5,TRUE,ful
 vitality-vs-furia-m2-dust2,de_dust2,0,16,FALSE,FALSE,Vitality,FURIA,10,5,TRUE,full,force,30250,10100,TRUE,A,terrorist,122707,129218,129925,112.78125,counter-terrorist,Vitality,TRUE,bomb_defused,3,0,3,3,0
 vitality-vs-furia-m2-dust2,de_dust2,0,17,FALSE,FALSE,Vitality,FURIA,11,5,TRUE,full,full,32350,26450,FALSE,NA,counter-terrorist,131525,NA,138885,115,counter-terrorist,Vitality,TRUE,target_saved,4,0,4,4,0
 vitality-vs-furia-m2-dust2,de_dust2,0,18,FALSE,FALSE,Vitality,FURIA,12,5,TRUE,full,full,30950,23450,FALSE,NA,counter-terrorist,140485,NA,146784,98.421875,counter-terrorist,Vitality,TRUE,ct_win,5,0,5,5,0
-vitality-vs-legacy-m2-mirage,de_mirage,0,1,FALSE,TRUE,Vitality,Legacy,0,0,NA,pistol,pistol,4650,4500,TRUE,A,terrorist,21915,25779,25439,55.0625,terrorist,Legacy,FALSE,terrorists_win,0,0,0,0,0
+vitality-vs-legacy-m2-mirage,de_mirage,0,1,FALSE,TRUE,Vitality,Legacy,0,0,NA,pistol,pistol,4650,4500,FALSE,NA,terrorist,21915,NA,25439,55.0625,terrorist,Legacy,FALSE,terrorists_win,0,0,0,0,0
 vitality-vs-legacy-m2-mirage,de_mirage,0,2,FALSE,FALSE,Vitality,Legacy,0,1,FALSE,force,force,12800,19650,FALSE,NA,counter-terrorist,27167,NA,31149,62.21875,counter-terrorist,Vitality,TRUE,ct_win,0,1,-1,0,1
 vitality-vs-legacy-m2-mirage,de_mirage,0,3,FALSE,FALSE,Vitality,Legacy,1,1,TRUE,full,force,25250,8700,TRUE,B,counter-terrorist,37814,41726,44350,102.125,terrorist,Legacy,FALSE,target_bombed,1,0,1,1,0
 vitality-vs-legacy-m2-mirage,de_mirage,0,4,FALSE,FALSE,Vitality,Legacy,1,2,FALSE,force,full,14950,23950,FALSE,NA,terrorist,46078,NA,52075,93.703125,counter-terrorist,Vitality,TRUE,ct_win,0,1,-1,0,1
@@ -1178,12 +1178,12 @@ vitality-vs-legacy-m3-dust2,de_dust2,0,1,FALSE,TRUE,Legacy,Vitality,0,0,NA,pisto
 vitality-vs-legacy-m3-dust2,de_dust2,0,2,FALSE,FALSE,Legacy,Vitality,1,0,TRUE,full,eco,21650,4500,FALSE,NA,terrorist,23950,NA,27089,49.046875,counter-terrorist,Legacy,TRUE,ct_win,1,0,1,1,0
 vitality-vs-legacy-m3-dust2,de_dust2,0,3,FALSE,FALSE,Legacy,Vitality,2,0,TRUE,full,full,29150,20700,TRUE,A,counter-terrorist,28817,35975,38599,152.84375,terrorist,Vitality,FALSE,target_bombed,2,0,2,2,0
 vitality-vs-legacy-m3-dust2,de_dust2,0,4,FALSE,FALSE,Legacy,Vitality,2,1,FALSE,full,full,21850,27250,TRUE,B,terrorist,40327,44795,47105,105.90625,counter-terrorist,Legacy,TRUE,bomb_defused,0,1,-1,0,1
-vitality-vs-legacy-m3-dust2,de_dust2,0,5,FALSE,FALSE,Legacy,Vitality,3,1,TRUE,full,full,24500,21400,TRUE,B,terrorist,48833,55931,55620,106.046875,terrorist,Vitality,FALSE,terrorists_win,1,0,1,1,0
+vitality-vs-legacy-m3-dust2,de_dust2,0,5,FALSE,FALSE,Legacy,Vitality,3,1,TRUE,full,full,24500,21400,FALSE,NA,terrorist,48833,NA,55620,106.046875,terrorist,Vitality,FALSE,terrorists_win,1,0,1,1,0
 vitality-vs-legacy-m3-dust2,de_dust2,0,6,FALSE,FALSE,Legacy,Vitality,3,2,FALSE,force,full,11600,25800,TRUE,B,counter-terrorist,57348,63953,66577,144.203125,terrorist,Vitality,FALSE,target_bombed,0,1,-1,0,1
 vitality-vs-legacy-m3-dust2,de_dust2,0,7,FALSE,FALSE,Legacy,Vitality,3,3,FALSE,force,full,9800,26100,TRUE,A,counter-terrorist,70381,76054,78678,129.640625,terrorist,Vitality,FALSE,target_bombed,0,2,-2,0,2
 vitality-vs-legacy-m3-dust2,de_dust2,0,8,FALSE,FALSE,Legacy,Vitality,3,4,FALSE,full,full,23600,26300,TRUE,B,counter-terrorist,80406,87558,90182,152.75,terrorist,Vitality,FALSE,target_bombed,0,3,-3,0,3
 vitality-vs-legacy-m3-dust2,de_dust2,0,9,FALSE,FALSE,Legacy,Vitality,3,5,FALSE,force,full,14100,27250,FALSE,NA,terrorist,91910,NA,98863,108.640625,counter-terrorist,Legacy,TRUE,ct_win,0,4,-4,0,4
-vitality-vs-legacy-m3-dust2,de_dust2,0,10,FALSE,FALSE,Legacy,Vitality,4,5,TRUE,full,full,30000,26650,TRUE,A,counter-terrorist,100591,107535,107492,107.828125,terrorist,Vitality,FALSE,terrorists_win,1,0,1,1,0
+vitality-vs-legacy-m3-dust2,de_dust2,0,10,FALSE,FALSE,Legacy,Vitality,4,5,TRUE,full,full,30000,26650,FALSE,NA,counter-terrorist,100591,NA,107492,107.828125,terrorist,Vitality,FALSE,terrorists_win,1,0,1,1,0
 vitality-vs-legacy-m3-dust2,de_dust2,0,11,FALSE,FALSE,Legacy,Vitality,4,6,FALSE,full,full,26250,27250,TRUE,A,terrorist,109220,115393,116546,114.46875,counter-terrorist,Legacy,TRUE,bomb_defused,0,1,-1,0,1
 vitality-vs-legacy-m3-dust2,de_dust2,0,12,FALSE,FALSE,Legacy,Vitality,5,6,TRUE,full,full,31950,22600,FALSE,NA,terrorist,118274,NA,124465,96.734375,counter-terrorist,Legacy,TRUE,ct_win,1,0,1,1,0
 vitality-vs-legacy-m3-dust2,de_dust2,0,13,FALSE,TRUE,Vitality,Legacy,6,6,FALSE,pistol,pistol,4000,5150,FALSE,NA,counter-terrorist,138066,NA,140842,43.375,counter-terrorist,Vitality,TRUE,ct_win,0,2,-2,0,0
@@ -1227,7 +1227,7 @@ vitality-vs-natus-vincere-m3-mirage,de_mirage,0,1,FALSE,TRUE,NAVI,Vitality,0,0,N
 vitality-vs-natus-vincere-m3-mirage,de_mirage,0,2,FALSE,FALSE,NAVI,Vitality,1,0,TRUE,force,eco,19350,1800,FALSE,NA,terrorist,7757,NA,12117,68.125,counter-terrorist,NAVI,TRUE,ct_win,1,0,1,1,0
 vitality-vs-natus-vincere-m3-mirage,de_mirage,0,3,FALSE,FALSE,NAVI,Vitality,2,0,TRUE,full,full,25400,21700,TRUE,A,terrorist,13717,19804,22428,136.109375,terrorist,Vitality,FALSE,target_bombed,2,0,2,2,0
 vitality-vs-natus-vincere-m3-mirage,de_mirage,0,4,FALSE,FALSE,NAVI,Vitality,2,1,FALSE,force,full,18650,25500,TRUE,A,counter-terrorist,27004,33187,34894,123.28125,terrorist,Vitality,FALSE,terrorists_win,0,1,-1,0,1
-vitality-vs-natus-vincere-m3-mirage,de_mirage,0,5,FALSE,FALSE,NAVI,Vitality,2,2,FALSE,eco,full,1500,24700,TRUE,A,counter-terrorist,36494,40856,40639,64.765625,terrorist,Vitality,FALSE,terrorists_win,0,2,-2,0,2
+vitality-vs-natus-vincere-m3-mirage,de_mirage,0,5,FALSE,FALSE,NAVI,Vitality,2,2,FALSE,eco,full,1500,24700,FALSE,NA,counter-terrorist,36494,NA,40639,64.765625,terrorist,Vitality,FALSE,terrorists_win,0,2,-2,0,2
 vitality-vs-natus-vincere-m3-mirage,de_mirage,0,6,FALSE,FALSE,NAVI,Vitality,2,3,FALSE,full,full,24300,25100,TRUE,B,counter-terrorist,42239,48969,49101,107.21875,terrorist,Vitality,FALSE,terrorists_win,0,3,-3,0,3
 vitality-vs-natus-vincere-m3-mirage,de_mirage,0,7,FALSE,FALSE,NAVI,Vitality,2,4,FALSE,force,full,5850,27250,FALSE,NA,terrorist,50701,NA,57218,101.828125,terrorist,Vitality,FALSE,terrorists_win,0,4,-4,0,4
 vitality-vs-natus-vincere-m3-mirage,de_mirage,0,8,FALSE,FALSE,NAVI,Vitality,2,5,FALSE,full,full,29400,25200,TRUE,B,counter-terrorist,61554,68389,71013,147.796875,terrorist,Vitality,FALSE,target_bombed,0,5,-5,0,5
@@ -1254,5 +1254,5 @@ vitality-vs-spirit-m3-mirage,de_mirage,0,11,FALSE,FALSE,Spirit,Vitality,7,3,FALS
 vitality-vs-spirit-m3-mirage,de_mirage,0,12,FALSE,FALSE,Spirit,Vitality,8,3,TRUE,full,full,30350,25500,FALSE,NA,terrorist,93962,NA,99285,83.171875,counter-terrorist,Spirit,TRUE,ct_win,1,0,1,1,0
 vitality-vs-spirit-m3-mirage,de_mirage,0,13,FALSE,TRUE,Vitality,Spirit,3,9,FALSE,pistol,pistol,4400,4250,TRUE,A,counter-terrorist,102967,109392,110182,112.734375,terrorist,Spirit,FALSE,terrorists_win,0,2,-2,0,0
 vitality-vs-spirit-m3-mirage,de_mirage,0,14,FALSE,FALSE,Vitality,Spirit,3,10,FALSE,force,force,11550,18700,TRUE,B,counter-terrorist,111782,115957,118581,106.234375,terrorist,Spirit,FALSE,target_bombed,0,3,-3,0,1
-vitality-vs-spirit-m3-mirage,de_mirage,0,15,FALSE,FALSE,Vitality,Spirit,3,11,FALSE,force,full,5250,21150,TRUE,B,counter-terrorist,122418,125091,124947,39.515625,terrorist,Spirit,FALSE,terrorists_win,0,4,-4,0,2
+vitality-vs-spirit-m3-mirage,de_mirage,0,15,FALSE,FALSE,Vitality,Spirit,3,11,FALSE,force,full,5250,21150,FALSE,NA,counter-terrorist,122418,NA,124947,39.515625,terrorist,Spirit,FALSE,terrorists_win,0,4,-4,0,2
 vitality-vs-spirit-m3-mirage,de_mirage,0,16,FALSE,FALSE,Vitality,Spirit,3,12,FALSE,full,full,25700,25150,FALSE,NA,terrorist,126547,NA,133351,106.3125,terrorist,Spirit,FALSE,terrorists_win,0,5,-5,0,3
