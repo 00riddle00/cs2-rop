@@ -282,62 +282,60 @@ score information. However, the end reasons for the first 12 rounds and buy-type
 rounds could not be recovered. These missing round-level values also appear repeatedly in the
 snapshot-level dataset after enrichment. The game remains in the analyzed dataset.
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
-  \caption{Missing variables in the enriched round data dataset}
+  \caption{Missing variables in the enriched round state dataset}
   \label{tab:missing}
   \begin{tabular}{|c|c|c|}\hline
-    Variable & Missing values & \% Missing \\\hline
-    seconds\_since\_plant & 97855 & 84.2\\\hline
-    plant\_site & 97855 & 84.2\\\hline
-    plant\_tick & 47215 & 40.6\\\hline
-    ct\_won\_previous\_round & 4116 & 3.5\\\hline
-    reason\_name & 1263 & 1.1\\\hline
-    ct\_buy\_type & 1198 & 1.0\\\hline
-    t\_buy\_type & 1198 & 1.0\\\hline
-    first\_death\_side & 217 & 0.2\\ \hline
+    Variable & Missing values & \% Missing \\ \hline
+    seconds\_since\_plant & 97855 & 84.2 \\ \hline
+    plant\_site & 97855 & 84.2 \\ \hline
+    plant\_tick & 47215 & 40.6 \\ \hline
+    ct\_won\_previous\_round & 4116 & 3.5 \\ \hline
+    reason\_name & 1263 & 1.1 \\ \hline
+    ct\_buy\_type & 1198 & 1.0 \\ \hline
+    t\_buy\_type & 1198 & 1.0 \\ \hline
+    first\_death\_side & 217 & 0.2 \\ \hline
   \end{tabular}
 \end{table}
 
 Table~\ref{tab:map-coverage} lists the number of map games and rounds played for each map.
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \caption{Number of rounds and map games played by map}
   \label{tab:map-coverage}
   \begin{tabular}{|c|c|c|}\hline
-    Map name & Map games & Rounds played \\\hline
-    Dust2 & 30 & 628\\\hline
-    Mirage & 30 & 629\\\hline
+    Map name & Map games & Rounds played \\ \hline
+    Dust2 & 30 & 628 \\ \hline
+    Mirage & 30 & 629 \\ \hline
   \end{tabular}
 \end{table}
 
-\newpage
 Next, we provide some data related to in-game metrics. Figure~\ref{fig:round-duration} provides
 information about round duration by map. The distribution is left-skewed: on both Dust2 and Mirage,
-the number of rounds rises towards a peak at about 115 seconds, which is how much time a single
-round can take without a bomb plant occurring. Longer rounds are only possible after a bomb plant,
-which starts the 40-second bomb timer.
+the number of rounds rises toward a peak at about 115 seconds, which is how much time a single round
+can take without a bomb plant occurring. Longer rounds are only possible after a bomb plant, which
+starts the 40-second bomb timer.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=1.0\linewidth]{figures/cs2_combined_analysis/01_round_duration_distribution.pdf}
+  \includegraphics[width=1.0\linewidth]%
+    {figures/cs2_combined_analysis/01_round_duration_distribution.pdf}
   \caption{Round duration distribution by map type}
   \label{fig:round-duration}
 \end{figure}
 
-\newpage
 Figure~\ref{fig:side-win-share} provides information about round-win share by map and side. Dust2
 seems to have a very balanced win share for both sides, while Mirage favors the CT side.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=1.0\linewidth]{figures/cs2_combined_analysis/02_side_win_share_by_map.pdf}
   \caption{Side win share by map}
   \label{fig:side-win-share}
 \end{figure}
 
-\newpage
 Table~\ref{tab:win-types} and Figure~\ref{fig:win-types} show the win types by map. The 12 missing
 Mirage win types correspond to the unavailable round-end reasons in the reconstructed Falcons versus
 Natus Vincere game. ct\_win and terrorists\_win types are achieved by one side killing all players
@@ -346,87 +344,85 @@ with the CT side not being able to defuse it in time, and bomb\_defused is the C
 they manage to defuse the bomb in time. target\_saved is a CT side win by running out the timer,
 that is the T side is unable to plant the bomb in time.
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \caption{Win types by map}
   \label{tab:win-types}
   \begin{tabular}{|c|c|c|c|}\hline
-    Map & Win type & Rounds with this win type & \% Rounds\\\hline
-    Dust2 & bomb\_defused & 79 & 12.6\\\hline
-    Dust2 & ct\_win & 210 & 33.4\\\hline
-    Dust2 & target\_bombed & 129 & 20.5\\\hline
-    Dust2 & target\_saved & 23 & 3.7\\\hline
-    Dust2 & terrorists\_win & 187 & 29.8\\\hline
-    Mirage & bomb\_defused & 75 & 11.9\\\hline
-    Mirage & ct\_win & 225 & 35.8\\\hline
-    Mirage & target\_bombed & 105 & 16.7\\\hline
-    Mirage & target\_saved & 43 & 6.8\\\hline
-    Mirage & terrorists\_win & 169 & 26.9\\\hline
-    Mirage & NA & 12 & 1.9\\\hline
+    Map & Win type & Rounds with this win type & \% Rounds \\ \hline
+    Dust2 & bomb\_defused & 79 & 12.6 \\ \hline
+    Dust2 & ct\_win & 210 & 33.4 \\ \hline
+    Dust2 & target\_bombed & 129 & 20.5 \\ \hline
+    Dust2 & target\_saved & 23 & 3.7 \\ \hline
+    Dust2 & terrorists\_win & 187 & 29.8 \\ \hline
+    Mirage & bomb\_defused & 75 & 11.9 \\ \hline
+    Mirage & ct\_win & 225 & 35.8 \\ \hline
+    Mirage & target\_bombed & 105 & 16.7 \\ \hline
+    Mirage & target\_saved & 43 & 6.8 \\ \hline
+    Mirage & terrorists\_win & 169 & 26.9 \\ \hline
+    Mirage & NA & 12 & 1.9 \\ \hline
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.85\linewidth]{figures/cs2_combined_analysis/03_win_condition_distribution.pdf}
+  \includegraphics[width=0.85\linewidth]%
+    {figures/cs2_combined_analysis/03_win_condition_distribution.pdf}
   \caption{Win type distribution by map}
   \label{fig:win-types}
 \end{figure}
 
-\newpage
 Figure~\ref{fig:team-win-share} shows the win shares by side and map among different teams. The
 observed shares differ across teams, maps and sides, but several team-map combinations contain only
 a small number of games. These descriptive differences should not be interpreted as reliable
 evidence of persistent attacking or defending strengths.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/04_team_win_rate_by_map_side.pdf}
+  \includegraphics[width=1\linewidth]%
+    {figures/cs2_combined_analysis/04_team_win_rate_by_map_side.pdf}
   \caption{Share of rounds won by side, map and team}
   \label{fig:team-win-share}
 \end{figure}
 
-\newpage
 Figure~\ref{fig:alive-heatmap} shows a heatmap of CT win rate based on how many players are alive on
 each side. Unsurprisingly, CT win rates remain high if the CT side has an advantage in player
 number, and vice versa. The seemingly peculiar case of CTs losing some rounds with 0 T players being
 alive is due to the CT side killing all T players, but not having enough time to defuse the planted
 bomb, resulting in a T victory.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/06_alive_player_win_rate_heatmap.pdf}
+  \includegraphics[width=1\linewidth]%
+    {figures/cs2_combined_analysis/06_alive_player_win_rate_heatmap.pdf}
   \caption{Heatmap of CT win rate according to how many players are alive on each side}
   \label{fig:alive-heatmap}
 \end{figure}
 
-\newpage
 Figure~\ref{fig:round-end-health} shows box plots of the number of players alive at the end of
 rounds along with their average health. The T side being the attacking side usually has a lower
 average health at the end of a round. Figure~\ref{fig:round-end-alive} shows more clearly the
 distribution of alive players by side and map at the end of a round, with the most common occurrence
 being that only one player survives on both sides.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/07_round_end_alive_and_health.pdf}
+  \includegraphics[width=1\linewidth]%
+    {figures/cs2_combined_analysis/07_round_end_alive_and_health.pdf}
   \caption{Number of players and their average health at the end of round by side and map}
   \label{fig:round-end-health}
 \end{figure}
 
-\newpage
-
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/08_round_end_alive_distribution.pdf}
+  \includegraphics[width=1\linewidth]%
+    {figures/cs2_combined_analysis/08_round_end_alive_distribution.pdf}
   \caption{Distribution of alive players at the end of round by side and map}
   \label{fig:round-end-alive}
 \end{figure}
 
-\newpage
-
 Figure~\ref{fig:plant-rate} shows the percentage of rounds that had bomb plants occur. As was
-mentioned previously, Mirage is a map more favourable to the CT side, which could explain the lower
+mentioned previously, Mirage is a map more favorable to the CT side, which could explain the lower
 number of bomb plants as compared to Dust2, which is a more balanced map for both sides.
 Figure~\ref{fig:plant-site} also shows that in both maps, bomb plants occurred more frequently in
 the A site rather than B. However, as can be seen in Figure~\ref{fig:t-win-plant}, the T side would
@@ -434,30 +430,29 @@ win a larger share of rounds on both maps if the chosen site was B instead of A,
 that the B site is easier to defend, thus when T players successfully plant in the B site and start
 defending, with the CTs attacking, the T side is more likely to win the round.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/09_bomb_plant_rate.pdf}
   \caption{Percentage of rounds with bomb plant by map}
   \label{fig:plant-rate}
 \end{figure}
 
-\newpage
-
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.7\linewidth]{figures/cs2_combined_analysis/10_bomb_plant_site_distribution.pdf}
+  \includegraphics[width=0.7\linewidth]%
+    {figures/cs2_combined_analysis/10_bomb_plant_site_distribution.pdf}
   \caption{Distribution of which bomb site was chosen for planting by map}
   \label{fig:plant-site}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/11_t_win_rate_by_plant_status.pdf}
+  \includegraphics[width=1\linewidth]%
+    {figures/cs2_combined_analysis/11_t_win_rate_by_plant_status.pdf}
   \caption{Distribution of T side wins by bomb plant and bomb site choice status}
   \label{fig:t-win-plant}
 \end{figure}
 
-\newpage
 Another interesting area of exploration is how the buy-type affects win rate. A buy type indicates
 the strategy used to purchase equipment under different economic scenarios. A pistol buy (or pistol
 round) occurs during the first round of a map game (or after switching sides at the half point),
@@ -472,98 +467,93 @@ a risky strategy to break a losing streak, as winning rounds rewards the winning
 money than losing.
 
 Table~\ref{tab:buy-types} shows the CT win rates according to the CT and T buy type, and
-Figure~\ref{fig:buy-heatmap} shows a heatmap of these win rates. Pistol rounds and full buy - full
-buy matchup rounds result in a fairly even CT - T win rate. Interestingly, in a force buy - force
+Figure~\ref{fig:buy-heatmap} shows a heatmap of these win rates. Pistol rounds and full buy--full
+buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force
 buy matchup, the T side is far more likely to win than the CT side.
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \caption{CT and T buy types with corresponding CT win rates}
   \label{tab:buy-types}
   \begin{tabular}{|c|c|c|c|}\hline
-    CT buy type & T buy type & CT win proportion & Rounds \\\hline
-    pistol & pistol & 0.53 & 120\\\hline
-    eco & force & 0 & 5\\\hline
-    eco & full & 0.075 & 40\\\hline
-    force & eco & 1 & 12\\\hline
-    force & force & 0.22 & 37\\\hline
-    force & full & 0.21 & 150\\\hline
-    full & eco & 0.92 & 78\\\hline
-    full & force & 0.72 & 191\\\hline
-    full & full & 0.54 & 613\\\hline
+    CT buy type & T buy type & CT win proportion & Rounds \\ \hline
+    pistol & pistol & 0.53 & 120 \\ \hline
+    eco & force & 0 & 5 \\ \hline
+    eco & full & 0.075 & 40 \\ \hline
+    force & eco & 1 & 12 \\ \hline
+    force & force & 0.22 & 37 \\ \hline
+    force & full & 0.21 & 150 \\ \hline
+    full & eco & 0.92 & 78 \\ \hline
+    full & force & 0.72 & 191 \\ \hline
+    full & full & 0.54 & 613 \\ \hline
   \end{tabular}
 \end{table}
 
-\newpage
-
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/13_buy_type_matchup_heatmap.pdf}
-  \caption{CT Win rate by side buy type across both maps}
+  \includegraphics[width=1\linewidth]%
+    {figures/cs2_combined_analysis/13_buy_type_matchup_heatmap.pdf}
+  \caption{CT win rate by side buy type across both maps}
   \label{fig:buy-heatmap}
 \end{figure}
 
-\newpage
-
-Data was also explored at the (approximately) 30 second snapshot, to see how CT win rates change
+Data was also explored at the (approximately) 30-second snapshot, to see how CT win rates change
 with one side having more players alive (Table~\ref{tab:alive-adv}, Figure~\ref{fig:alive-adv}),
 better equipment (Table~\ref{tab:equip-adv}) or having an advantage in player health point and armor
 conditions (Table~\ref{tab:hp-adv}). Perhaps unsurprisingly, having an advantage in player count,
 equipment value, health and armor results in a higher probability of winning the round.
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
-  \caption{Alive player by side advantage and CT win rates with corresponding statistics, at 30s
+  \caption{Alive player by side advantage and CT win rates with corresponding statistics, at 30~s
   snapshot. Rounds indicates how many rounds had such an advantage.}
   \label{tab:alive-adv}
   \begin{tabular}{|c|c|c|}\hline
-    Advantage & Rounds & \% CT win \\\hline
-    More CTs alive & 300 & 81.0\\\hline
-    Equal player counts & 749 & 50.7\\\hline
-    More Ts alive & 208 & 19.2\\\hline
+    Advantage & Rounds & \% CT win \\ \hline
+    More CTs alive & 300 & 81.0 \\ \hline
+    Equal player counts & 749 & 50.7 \\ \hline
+    More Ts alive & 208 & 19.2 \\ \hline
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/14_alive_advantage_at_30s.pdf}
   \caption{Change in CT win rate by side alive player count advantage}
   \label{fig:alive-adv}
 \end{figure}
 
-\newpage
-
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
-  \caption{Equipment advantage and CT win rates with corresponding statistics, at 30s snapshot.
+  \caption{Equipment advantage and CT win rates with corresponding statistics, at 30~s snapshot.
     Rounds indicates how many rounds had such an advantage. Means calculated by taking every round
-    (CT - T) value and then taking the mean of those values}
+    (CT $-$ T) value and then taking the mean of those values.}
   \label{tab:equip-adv}
   \begin{tabular}{|c|c|c|c|c|}\hline
-    Advantage & Rounds & \% CT win & Mean equip. diff. & Mean money diff. \\\hline
-    CT higher equipment & 793 & 68.7 & 9770 & 5265 \\\hline
-    Equal equipment & 6 & 50 & 0 & -617 \\\hline
-    T higher equipment & 458 & 25.1 & -8162 & -5151 \\\hline
+    Advantage & Rounds & \% CT win & Mean equip. diff. & Mean money diff. \\ \hline
+    CT higher equipment & 793 & 68.7 & 9770 & 5265 \\ \hline
+    Equal equipment & 6 & 50 & 0 & $-617$ \\ \hline
+    T higher equipment & 458 & 25.1 & $-8162$ & $-5151$ \\ \hline
   \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[htbp]
   \centering
   \caption{Player health point and armor advantage and CT win rates with corresponding statistics,
-    at 30s snapshot. Means calculated by taking every round (CT - T) value and then taking the mean
-    of those values}
+    at 30~s snapshot. Means calculated by taking every round (CT $-$ T) value and then taking the
+    mean of those values.}
   \label{tab:hp-adv}
   \begin{tabular}{|c|c|c|c|c|}\hline
-    Advantage & Rounds & \% CT Win & Mean HP diff. & Mean armor diff. \\\hline
-    CTs higher HP & 551 & 68.4 & 95.5 & 120.1 \\\hline
-    Equal HP & 342 & 51.8 & 0 & 27.6 \\\hline
-    Ts higher HP & 364 & 29.9 & -76.7 & -84.4 \\\hline
+    Advantage & Rounds & \% CT win & Mean HP diff. & Mean armor diff. \\ \hline
+    CTs higher HP & 551 & 68.4 & 95.5 & 120.1 \\ \hline
+    Equal HP & 342 & 51.8 & 0 & 27.6 \\ \hline
+    Ts higher HP & 364 & 29.9 & $-76.7$ & $-84.4$ \\ \hline
   \end{tabular}
 \end{table}
 
 This concludes the exploratory data analysis. The data and statistics chosen here are only a
 fraction of the data that is possible to visualize and explore, but nonetheless even in this narrow
-slice, some noteworthy findings showed up, e.g. the bomb site choice distribution compared to the
+slice, some noteworthy findings showed up, e.g., the bomb site choice distribution compared to the
 win rates by bomb site choice.
 
 \bibliography{bibliography}
