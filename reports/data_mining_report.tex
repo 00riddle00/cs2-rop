@@ -80,7 +80,7 @@ For counter-terrorists (CT) it is:
 \end{enumerate}
 
 Due to their win conditions, T side is considered attacking, while CT is considered defending. The
-results of previous rounds influence future ones - surviving players can keep their equipment for
+results of previous rounds influence future ones: surviving players can keep their equipment for
 the next round and the winners of a round get more currency which can be spent in future rounds for
 equipment. A single map is played until a single team wins a majority of the 24 rounds, with the
 teams switching sides midway and resetting the differences between teams back to the starting point.
@@ -108,13 +108,13 @@ round using positional data of players, team equipment and other statistics.
 
 \section{Literature Review}
 
-Machine learning methods have been applied for sports outcome prediction, for example football
-(\cite{moya-2025football}, \cite{berrar-2024football}, \cite{mills-2024football}), basketball
-(\cite{chen2021nba}, \cite{ouyang2024nba}, \cite{alves-2025nba}), and esports
-(\cite{stanlly2022dota}, \cite{makarov-2017dota}, \cite{shen2022lol}). However, the niche of
-research concerning CS2 (and by extension Counter-Strike: Global Offensive, the game version before
-CS2) is very narrow, especially with regards to match or round outcome prediction. For that reason,
-this literature review mainly seeks to highlight the studies which have the most relevance to our
+Machine learning methods have been applied for sports outcome prediction, for example
+football~\citep{moya-2025football,berrar-2024football,mills-2024football},
+basketball~\citep{chen2021nba,ouyang2024nba,alves-2025nba}, and
+esports~\citep{stanlly2022dota,makarov-2017dota,shen2022lol}. However, the niche of research
+concerning CS2 (and by extension Counter-Strike: Global Offensive, the game version before CS2) is
+very narrow, especially with regards to match or round outcome prediction. For that reason, this
+literature review mainly seeks to highlight the studies which have the most relevance to our
 established goal, that is round outcome prediction using in-game metrics, as well as reviewing
 publicly available tools that have sought to achieve similar goals.
 
@@ -123,8 +123,8 @@ only study focused on round win and match win prediction using spatial positioni
 predictors. XGBoost, Logistic regression and Decision tree ML methods were implemented. While the
 data was limited to CS:GO professional matches in 2022 and only the Dust2 map, the results showed
 that both XGBoost and Logistic regression could be used to effectively predict match wins with
-approx. 86\% accuracy, and player death in a given time window with approx. 66\% accuracy, with key
-predictors being economic factors, spatial positioning and team coordination.
+approx.\ 86\% accuracy, and player death in a given time window with approx.\ 66\% accuracy, with
+key predictors being economic factors, spatial positioning and team coordination.
 
 Less relevant, but still noteworthy are two studies by Jing et al. In \cite{jing2025_cs}, the
 authors used machine learning methods (primarily XGBoost), along with SHAP for interpretation, to
@@ -132,11 +132,11 @@ distinguish key performance metrics in CSGO and CS2 professional players that co
 higher HLTV player rating. While this study is very valuable in determining performance
 characteristics that could possibly be used as features for predictions, it is also limited by the
 fact that the features used were highly correlated, and that the response variable is a HLTV rating
-which has been turned into a binary value representing "good" and "okay" players. In
+which has been turned into a binary value representing ``good'' and ``okay'' players. In
 \cite{jing2026network_cs}, the authors continued their work in identifying key performance metrics
 by conducting network analysis of how different metrics associate with each other. While the
-strongest associations found were rather obvious, e.g. the metric "Kills per round" being highly
-associated with "Rounds with kills", an interesting finding was that the dominant network nodes
+strongest associations found were rather obvious, e.g., the metric ``Kills per round'' being highly
+associated with ``Rounds with kills'', an interesting finding was that the dominant network nodes
 shifted from an aggression focused play-style in CS:GO, to a more balanced play-style prioritizing a
 mixture of defense and offense in CS2. This could mean that features selected for CS:GO match or
 round prediction may not be suitable for CS2, and vice versa.
@@ -157,64 +157,64 @@ approach to predict CS:GO match outcomes. The interesting part of the work is th
 player data for direct prediction, instead the data was clustered into groups which were intended to
 represent unique play styles. These groups would then be used to evaluate the composition of
 opposing teams and that evaluation used to predict the match outcome. While the accuracy of the
-model was modest, being around 61 - 65\%, conceptually this work is of interest because it
+model was modest, being around 61--65\%, conceptually this work is of interest because it
 demonstrates that team composition based on play-style can be used as a metric for match outcome
 prediction.
 
 Moving on to the publicly available tools. One of the most similar in goals and structure is the
-tool cs2-win-prediction (\cite{cs2winprediction}), a data pipeline, exploratory analysis and
+tool cs2-win-prediction~\citep{cs2winprediction}, a data pipeline, exploratory analysis and
 classical modeling project which compares team statistics of top teams (based on hltv.org
-statistics) across multiple maps. Snapshots are taken at freeze\_end + 2s (after players purchase
+statistics) across multiple maps. Snapshots are taken at freeze\_end + 2~s (after players purchase
 equipment, but before any duel). Round outcome prediction is based on three logistic regression
 models, one each for pistol rounds, post-pistol rounds and normal rounds. Three takeaways are noted
-by the authors, that have potential for testing with our own research: "1. The round type is the
+by the authors, that have potential for testing with our own research: ``1. The round type is the
 strongest predictor of predictability, pistol rounds stay barely above chance; post-pistol rounds
 are almost deterministic; 2. The immediate round state is the dominant signal. Adding HLTV stats or
 map identity gains at most +0.01 AUC over the round-state baseline on normal and post-pistol rounds;
 3. PCA does not yield a useful dimensionality reduction. 12 components (out of 28 to 43 input
-features) are needed to capture 80 \% of inertia in every regime."
+features) are needed to capture 80\% of inertia in every regime.''
 
-A recently updated project csmapwinpredict (\cite{csmapwinpredict}) has a very similar scope of
+A recently updated project csmapwinpredict~\citep{csmapwinpredict} has a very similar scope of
 analyzing demo files for predicting the current round winner of CS2 matches in real time (updated
 approximately once per second). One of its key advantages is the live demo replay function, where
 one can see win-rate probability as the replay goes, a potentially useful feature for testing. While
 not stated explicitly, a look at the round win probability evaluation code shows the use of
 sklearn's DummyClassifier, ColumnTransformer, SimpleImputer and LogisticRegression modules,
 indicating the project to be based on classical machine learning methods. However, there are
-limitations, as stated by the project authors: "Predictions and map settings currently focus on
+limitations, as stated by the project authors: ``Predictions and map settings currently focus on
 Mirage. Results on other maps have not been verified. Large Demos may require substantial processing
-time and memory." The fact that the tool is based on Mirage serves our research, though only
+time and memory.'' The fact that the tool is based on Mirage serves our research, though only
 partially and some reservations have to be made. Additionally, the slow processing time of large
 demos could become a liability if scaling a solution would ever be considered, and our project
 prefers to have that option in case we need a greater dataset.
 
-Another CS2 prediction tool is CS2\_RoundPrediction (\cite{cs2roundprediction}) which "Predicts
+Another CS2 prediction tool is CS2\_RoundPrediction~\citep{cs2roundprediction}, which ``Predicts
 which team (CT or T) will win a given round in CS2 using deep learning on mid-round game state
-snapshots." The MLP Tuned (Optuna, 50 trials) model showed the best results, MLP Standard (86
+snapshots.'' The MLP Tuned (Optuna, 50 trials) model showed the best results, MLP Standard (86
 features) coming second and KNN (k=3) coming in third. Other methods used were Logistic regression,
 Random Forest, LSTM and XGBoost. Top predictive features were 1. man\_advantage (player count
 differential, 29.8\%), 2. equipment\_advantage (8.4\%), 3. health\_advantage (4.7\%), 4. and
-t\_alive, kills\_this\_round\_t, armor/helmet\_counts (presumably < 4.7 \%). Their analysis involved
+t\_alive, kills\_this\_round\_t, armor/helmet\_counts (presumably < 4.7\%). Their analysis involved
 530 matches, 9,746 rounds and 161,271 snapshots, with 86 features extracted from mid-round game
 state, and a class balance of 48.9\% CT wins / 51.1\% T wins.
 
-Another lean but effective round outcome predictor project is CSGOPredictor (\cite{csgopredictor}).
+Another lean but effective round outcome predictor project is CSGOPredictor~\citep{csgopredictor}.
 This tool used Logistic Regression with a robust, verified and prepared dataset of 700 demos for
 model training to predict CS:GO round outcomes. The total number of snapshots in the dataset were
-122411, with the snapshots being i.i.d, treated as individual data points. The project also provides
-data analysis documentation, which other sources lack. It is one of the more used datasets for many
-similar projects and comparisons of results and methods can readily be made between them.
+122,411, with the snapshots being i.i.d., treated as individual data points. The project also
+provides data analysis documentation, which other sources lack. It is one of the more used datasets
+for many similar projects and comparisons of results and methods can readily be made between them.
 
 Two deep learning based tools for CS2 are worth mentioning here, despite deep learning falling
-outside of the scope of our work. cs2-evalbar (\cite{cs2evalbar}) is a neural network based tool,
-using a "roughly 70K-parameter GraphTemporalTransformer over a 20-second, 4 Hz state window." It
-claims meaningful results by game phase (<15s, 30-60s, >=90s) with accuracies of 0.60, 0.68, 0.88
-respectively. Another interesting finding is that the project claims "extra capacity overfits near
-95 groups, but widening can help once the dataset reaches 142 groups." One big caveat is that the
-application was trained on Inferno, a map which we will not use in our work, so the results could be
-difficult to compare.
+outside of the scope of our work. cs2-evalbar~\citep{cs2evalbar} is a neural network based tool,
+using a ``roughly 70K-parameter GraphTemporalTransformer over a 20-second, 4 Hz state window.'' It
+claims meaningful results by game phase ($<$15~s, 30--60~s, $\geq$90~s) with accuracies of 0.60,
+0.68, 0.88 respectively. Another interesting finding is that the project claims ``extra capacity
+overfits near 95 groups, but widening can help once the dataset reaches 142 groups.'' One big caveat
+is that the application was trained on Inferno, a map which we will not use in our work, so the
+results could be difficult to compare.
 
-cs-net (\cite{csnet}) is a transformer-based path prediction \& game-state forecasting tool for
+cs-net~\citep{csnet} is a transformer-based path prediction \& game-state forecasting tool for
 Counter-Strike 2 trained with Pro architecture (d\_model=768, 138.7M params). While the intended use
 is for player movement, per-player win rate, survival probability and future kill probability
 prediction, it is still an interesting example for comparison between DL and ML solutions. However,
