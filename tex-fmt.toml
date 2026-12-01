@@ -1,0 +1,15 @@
+# Line wrapping (wraplen and wrapmin inactive when wrap = false)
+wrap = false
+wraplen = 100
+wrapmin = 90
+
+# Indentation
+tabsize = 2
+tabchar = "space"
+no-indent-envs = ["abstract"]
+
+# Preserve manually aligned tables
+format-tables = false
+
+# Logging
+verbosity = "warn"
