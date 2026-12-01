@@ -9,7 +9,7 @@ editor_options:
 Loading packages, Dust2 snapshots and filtering out round start snapshots, and from that keeping only match_id, tick, name, side, x, y, z, round_num, team_clan_name, health.
 
 ```{r}
-pacman::p_load(tidyverse, stringr)
+library(tidyverse)
 
 snapshot_files = list.files(path = "./data/processed", pattern = "snapshots.parquet", recursive = TRUE)
 
