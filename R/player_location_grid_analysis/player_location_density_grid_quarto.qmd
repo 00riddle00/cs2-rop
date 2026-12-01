@@ -10,14 +10,13 @@ Loading packages, Dust2 snapshots and filtering out round start snapshots, and f
 
 ```{r}
 pacman::p_load(tidyverse, stringr)
-setwd("/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/processed")
 
-snapshot_files = list.files(path = "/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/processed", pattern = "snapshots.parquet", recursive = TRUE)
+snapshot_files = list.files(path = "./data/processed", pattern = "snapshots.parquet", recursive = TRUE)
 
 snapshot_data = data.frame()
 
 for (file in snapshot_files){
-  path = paste("/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/processed/", file, sep="")
+  path = paste("./data/processed/", file, sep="")
   current_file = as.data.frame(arrow::read_parquet(path))
   if( str_detect(current_file$match_id[1], "dust2") ){
     next
@@ -319,22 +318,22 @@ Writing to files
 ```{r}
 write.csv(
   adaptive_grid_t60,
-  file = "/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/analysis/player_location_grid_analysis/mirage_grid_dead_thr60_depth7.csv"
+  file = "./data/analysis/player_location_grid_analysis/mirage_grid_dead_thr60_depth7.csv"
 )
 
 write.csv(
   adaptive_grid_t80,
-  file = "/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/analysis/player_location_grid_analysis/mirage_grid_dead_thr80_depth7.csv"
+  file = "./data/analysis/player_location_grid_analysis/mirage_grid_dead_thr80_depth7.csv"
 )
 
 write.csv(
   adaptive_grid_t100,
-  file = "/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/analysis/player_location_grid_analysis/mirage_grid_dead_thr100_depth7.csv"
+  file = "./data/analysis/player_location_grid_analysis/mirage_grid_dead_thr100_depth7.csv"
 )
 
 write.csv(
   adaptive_grid_t120,
-  file = "/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/analysis/player_location_grid_analysis/mirage_grid_dead_thr120_depth7.csv"
+  file = "./data/analysis/player_location_grid_analysis/mirage_grid_dead_thr120_depth7.csv"
 )
 ```
 
@@ -342,7 +341,7 @@ Saving the plots
 
 ```{r}
 ggsave(
-  filename = "/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/analysis/player_location_grid_analysis/mirage/plots/mirage_grid_dead_thr60_depth7.svg",
+  filename = "./data/analysis/player_location_grid_analysis/mirage/plots/mirage_grid_dead_thr60_depth7.svg",
   plot = thr_60,
   width = 2000,
   height = 2000,
@@ -352,7 +351,7 @@ ggsave(
 )
 
 ggsave(
-  filename = "/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/analysis/player_location_grid_analysis/mirage/plots/mirage_grid_dead_thr80_depth7.svg",
+  filename = "./data/analysis/player_location_grid_analysis/mirage/plots/mirage_grid_dead_thr80_depth7.svg",
   plot = thr_80,
   width = 2000,
   height = 2000,
@@ -362,7 +361,7 @@ ggsave(
 )
 
 ggsave(
-  filename = "/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/analysis/player_location_grid_analysis/mirage/plots/mirage_grid_dead_thr100_depth7.svg",
+  filename = "./data/analysis/player_location_grid_analysis/mirage/plots/mirage_grid_dead_thr100_depth7.svg",
   plot = thr_100,
   width = 2000,
   height = 2000,
@@ -372,7 +371,7 @@ ggsave(
 )
 
 ggsave(
-  filename = "/home/augustas/Documents/DM/Data Mining/Project/CSGO/Github/cs2-rop-main/data/analysis/player_location_grid_analysis/mirage/plots/mirage_grid_dead_thr120_depth7.svg",
+  filename = "./data/analysis/player_location_grid_analysis/mirage/plots/mirage_grid_dead_thr120_depth7.svg",
   plot = thr_120,
   width = 2000,
   height = 2000,
