@@ -1,7 +1,7 @@
 # =============================================================================
 # cs2_helpers_winstreak.R — shared analysis library, win-streak version
 #
-#   source("cs2_helpers_winstreak.R")   # first line of every *_winstreak notebook
+#   source(here::here("R", "cs2_helpers_winstreak.R"))   # first line of every *_winstreak notebook
 #
 # Identical to cs2_helpers.R except for three additions:
 #   * load_snapshot_data() also carries the win-streak columns when the rounds file has them

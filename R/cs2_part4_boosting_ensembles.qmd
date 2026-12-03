@@ -40,9 +40,10 @@ Everything is evaluated at the nine checkpoints of Part 3 (0, 15, 30, 45, 60, 75
 
 ```{r}
 #| label: setup
-source("cs2_helpers.R")   # folds, caret models (incl. XGBoost / LightGBM), ensembles, metrics
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org")   # needed to find the repo root before the helpers load
+source(here::here("R", "cs2_helpers.R"))   # folds, caret models (incl. XGBoost / LightGBM), ensembles, metrics
 
-need(c("arrow", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble", "caret", "glmnet",
+need(c("here", "arrow", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble", "caret", "glmnet",
        "randomForest", "xgboost", "lightgbm", "foreach", "doParallel", "scales"))
 library(dplyr)
 library(tidyr)
@@ -52,7 +53,7 @@ library(knitr)
 library(tibble)
 library(caret)    # attached, not only loaded: caret's built-in "knn" model calls knn3() unqualified
 
-project_dir  <- "C:/Projects/cs2-rop"
+project_dir  <- here::here()   # repository root (found from cs2-rop.Rproj): the notebook runs from any folder of the repo
 maps         <- c("de_dust2", "de_mirage")
 feature_root <- file.path(project_dir, "data/analysis/features")
 cache_dir    <- file.path(project_dir, "data/analysis/part4_cache")
@@ -71,6 +72,9 @@ cache_version <- "p4-v1"                              # bump to force a refit
 
 n_workers <- start_parallel()
 theme_set(theme_minimal())
+# Orange and blue are reserved for the sides (Ts salmon / orange, CTs turquoise / blue, as in
+# Parts 3 and 5); signed differences use purple (worse) to green (better).
+side_cols <- c(CT = "#1b9aaa", T = "#f0805a")
 cat("xgboost", as.character(packageVersion("xgboost")),
     "| lightgbm", as.character(packageVersion("lightgbm")),
     "| parallel workers:", n_workers, "\n")
@@ -294,11 +298,11 @@ fam_gain |>
   ggplot(aes(factor(t), family, fill = mean_gain)) +
   geom_tile() +
   geom_text(aes(label = sprintf("%+.3f\n%.0f%%", mean_gain, 100 * share_better)), size = 2.2) +
-  scale_fill_gradient2(low = "steelblue", high = "darkorange", midpoint = 0,
+  scale_fill_gradient2(low = "#1a9641", mid = "white", high = "#7b3294", midpoint = 0,
                        limits = c(-0.02, 0.02), oob = scales::squish) +
   facet_wrap(~ map) +
   labs(title = "Log-loss change from adding one family to the target set (elastic net)",
-       subtitle = "Blue = better. Second line: share of resamples in which the family helps. Empty: family constant at that time",
+       subtitle = "Green = better, purple = worse. Second line: share of resamples in which the family helps. Empty: family constant at that time",
        x = "seconds after freeze end", y = NULL, fill = "gain")
 
 best_fam <- fam_gain |>
@@ -394,9 +398,9 @@ pl_gain |>
   geom_line() + geom_point(size = 0.8) +
   facet_grid(map ~ learner) +
   scale_x_continuous(breaks = c(0, 30, 60, 90, 115)) +
-  scale_colour_manual(values = c(objective = "steelblue", placebo = "grey50")) +
+  scale_colour_manual(values = c(objective = "black", placebo = "grey60")) +
   labs(title = "Log-loss change over the baseline: real position features vs. permuted copy",
-       subtitle = "Below 0 helps. A real effect is the distance between the blue and the grey line",
+       subtitle = "Below 0 helps. A real effect is the distance between the black and the grey line",
        x = "seconds after freeze end", y = "set minus baseline (paired)", colour = NULL)
 
 excess <- pl_gain |>

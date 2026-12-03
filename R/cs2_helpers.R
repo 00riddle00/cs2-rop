@@ -1,7 +1,7 @@
 # =============================================================================
 # cs2_helpers.R — shared analysis library for the CS2 round-outcome notebooks
 #
-#   source("cs2_helpers.R")   # first line of Part 2, both Part 3 notebooks and Part 4
+#   source(here::here("R", "cs2_helpers.R"))   # first line of Parts 2-5 (repository-relative)
 #
 # Why this file exists
 #   Part 2 (PCA and clustering of round states), Part 3 (player positions and position

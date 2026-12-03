@@ -47,9 +47,10 @@ The analysis code shared with Part 3 (data loading, feature sets, model evaluati
 ```{r}
 #| label: setup
 # Shared code (data prep, feature sets, caret models, clustering + stability utilities)
-source("cs2_helpers.R")
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org")   # needed to find the repo root before the helpers load
+source(here::here("R", "cs2_helpers.R"))
 
-need(c("arrow", "mclust", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble",
+need(c("here", "arrow", "mclust", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble",
        "cluster", "dbscan", "pls", "caret", "glmnet", "foreach", "doParallel",
        "randomForest", "gbm", "factoextra", "hopkins", "clustMixType", "klaR", "dendextend"))
 
@@ -63,7 +64,7 @@ library(knitr)
 library(tibble)
 library(caret)
 
-project_dir <- "C:/Projects/cs2-rop"
+project_dir <- here::here()   # repository root (found from cs2-rop.Rproj): the notebook runs from any folder of the repo
 rounds_file <- file.path(project_dir, "data/analysis/rounds.parquet")
 round_states_file <- file.path(project_dir, "data/analysis/round_states.parquet")
 

@@ -55,9 +55,10 @@ uv run python scripts/cs2_map_control.py --map de_mirage --times 0 15 30 35 40 4
 
 ```{r}
 #| label: setup
-source("cs2_helpers.R")   # shared with Parts 2 and 4: snapshot builder, folds, PAM stability, metrics
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org")   # needed to find the repo root before the helpers load
+source(here::here("R", "cs2_helpers.R"))   # shared with Parts 2 and 4: snapshot builder, folds, PAM stability, metrics
 
-need(c("arrow", "mclust", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble", "scales",
+need(c("here", "arrow", "mclust", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble", "scales",
        "cluster", "dbscan", "caret", "foreach", "doParallel", "factoextra"))
 library(mclust)   # attached before purrr so that purrr::map is not masked
 library(dplyr)
@@ -67,7 +68,7 @@ library(ggplot2)
 library(knitr)
 library(tibble)
 
-project_dir <- "C:/Projects/cs2-rop"
+project_dir <- here::here()   # repository root (found from cs2-rop.Rproj): the notebook runs from any folder of the repo
 # Map from the YAML `params` (same value when run chunk by chunk).
 map_name    <- if (exists("params") && !is.null(params$map_name)) params$map_name else "de_mirage"
 nav_dir     <- file.path(project_dir, "data/analysis/nav", map_name)
@@ -102,6 +103,30 @@ export_pistol  <- TRUE
 
 n_workers <- start_parallel()
 theme_set(theme_minimal())
+
+# Side colours used in every figure: Ts salmon / orange, CTs turquoise / blue; a round won by
+# CT is blue, a round won by T orange.
+side_cols    <- c(CT = "#1b9aaa", T = "#f0805a")
+outcome_cols <- c(CT_win = "#1b9aaa", T_win = "#f0805a")
+scale_side_colour <- function(...) scale_colour_manual(values = side_cols, ...)
+# n shades of a side's colour (dark to light), for categories within one side (hotspots, slots).
+side_shades <- function(n, side) {
+  pal <- if (side == "CT") c("#0b3c5d", "#1b9aaa", "#7fd6d9") else c("#9c3b16", "#f0805a", "#fbc4a4")
+  grDevices::colorRampPalette(pal)(max(n, 1))
+}
+# Fill from white to the side's colour for a value rescaled to [0, 1] within each side; used
+# with scale_fill_identity() so that each side panel has its own colour.
+side_fill <- function(side, v01) {
+  out <- character(length(v01))
+  for (sd_ in c("CT", "T")) {
+    i <- which(side == sd_ & !is.na(v01))
+    if (length(i)) out[i] <- grDevices::colorRamp(c("white", side_cols[[sd_]]))(pmin(pmax(v01[i], 0), 1)) |>
+      (\(m) grDevices::rgb(m[, 1], m[, 2], m[, 3], maxColorValue = 255))()
+  }
+  out[is.na(v01)] <- "grey90"
+  out
+}
+rescale01 <- \(v) { r <- range(v, na.rm = TRUE); if (!is.finite(diff(r)) || diff(r) == 0) v * 0 else (v - r[1]) / diff(r) }
 ```
 
 
@@ -386,11 +411,18 @@ plot_area_stat <- function(stat, title, trans = "log10") {
     mutate(area_id = as.integer(as.character(area_id))) |>
     inner_join(area_stats, by = "area_id", relationship = "many-to-many") |>
     mutate(area_id = factor(area_id, levels = levels(poly_df$area_id))) |>
-    ggplot(aes(x, y, group = area_id, fill = .data[[stat]])) +
+    group_by(side) |>
+    mutate(v = switch(trans, log10 = log10(pmax(.data[[stat]], 0) + 1e-9), sqrt = sqrt(pmax(.data[[stat]], 0)),
+                      .data[[stat]]),
+           v = ifelse(.data[[stat]] > 0, v, NA),
+           fill_col = side_fill(side, rescale01(v))) |>
+    ungroup() |>
+    ggplot(aes(x, y, group = area_id, fill = fill_col)) +
     geom_polygon(colour = NA) +
-    scale_fill_viridis_c(trans = trans, na.value = "grey90") +
+    scale_fill_identity() +
     facet_wrap(~ side) + coord_fixed() +
-    labs(title = title, x = NULL, y = NULL, fill = NULL)
+    labs(title = title, subtitle = paste0("Darker = higher (", trans, " scale, per side); grey = none"),
+         x = NULL, y = NULL)
 }
 plot_area_stat("occupancy_density", "Alive-player occupancy per unit area (post-freeze)")
 plot_area_stat("deaths", "Deaths (once per player-round)", trans = "sqrt")
@@ -451,10 +483,17 @@ hotspots |>
   arrange(side, desc(deaths)) |>
   kable(digits = 2, caption = "Death hotspots (cluster 0 = noise, not shown)")
 
+hs_key <- hotspots |> filter(hotspot > 0) |> distinct(side, hotspot) |> arrange(side, hotspot) |>
+  mutate(key = paste(side, hotspot))
+hs_cols <- unlist(purrr::map(c("CT", "T"), \(sd_) {
+  k <- hs_key$key[hs_key$side == sd_]
+  setNames(side_shades(length(k), sd_)[seq_along(k)], k)
+}))
 ggplot() +
   geom_polygon(data = poly_df, aes(x, y, group = area_id), fill = "grey92", colour = NA) +
-  geom_point(data = hotspots |> filter(hotspot == 0), aes(x, y), colour = "grey60", size = 0.4) +
-  geom_point(data = hotspots |> filter(hotspot > 0), aes(x, y, colour = factor(hotspot)), size = 0.7) +
+  geom_point(data = hotspots |> filter(hotspot == 0), aes(x, y), colour = "grey70", size = 0.4) +
+  geom_point(data = hotspots |> filter(hotspot > 0), aes(x, y, colour = paste(side, hotspot)), size = 0.7) +
+  scale_colour_manual(values = hs_cols) +
   facet_wrap(~ side) + coord_fixed() + guides(colour = "none") +
   labs(title = "Death hotspots by side (HDBSCAN; grey = noise)", x = NULL, y = NULL)
 ```
@@ -655,7 +694,7 @@ as_tibble(P) |>
   mutate(region = sub(paste0("^", setup_side, "_n_"), "", region)) |>
   ggplot(aes(paste0(setup, " (n=", n, ")"), region, fill = share)) +
   geom_tile() + geom_text(aes(label = sprintf("%.2f", share)), size = 2.6) +
-  scale_fill_gradient(low = "white", high = "darkorange") +
+  scale_fill_gradient(low = "white", high = side_cols[[setup_side]]) +
   labs(title = paste(setup_side, "setup clusters: mean share of alive players per region"),
        x = "Setup cluster", y = NULL)
 
@@ -770,6 +809,7 @@ kable(slot_eval, digits = 3,
 slot_eval |>
   pivot_longer(c(avg_silhouette, mean_slots_used_5_alive)) |>
   ggplot(aes(k, value, colour = side)) + geom_line() + geom_point() +
+  scale_side_colour() +
   geom_vline(xintercept = n_slots, linetype = 2) +
   facet_wrap(~ name, scales = "free_y") +
   labs(title = "Choosing the number of position slots", x = "k (slots per side)", y = NULL)
@@ -787,8 +827,12 @@ set.seed(seed)
 ggplot() +
   geom_polygon(data = poly_df, aes(x, y, group = area_id), fill = "grey92", colour = NA) +
   geom_point(data = slice_sample(slot_pts, n = min(5000, nrow(slot_pts))),
-             aes(x, y, colour = slot), size = 0.4, alpha = 0.4) +
+             aes(x, y, colour = paste(side, slot)), size = 0.4, alpha = 0.4) +
   geom_label(data = slot_ctr, aes(x, y, label = label), size = 2.3, alpha = 0.8, label.size = 0) +
+  scale_colour_manual(values = unlist(purrr::map(c("CT", "T"), \(sd_) {
+    k <- sort(unique(paste(sd_, slot_pts$slot[slot_pts$side == sd_])))
+    setNames(side_shades(length(k), sd_)[seq_along(k)], k)
+  }))) +
   facet_wrap(~ side) + coord_fixed() + guides(colour = "none") +
   labs(title = paste0(n_slots, " position slots per side at ", snapshot_s,
                       " s (k-means; share of alive players per slot)"), x = NULL, y = NULL)
@@ -1176,7 +1220,7 @@ uni |>
   ggplot(aes(factor(t), feature, fill = auc)) +
   geom_tile() +
   geom_text(aes(label = ifelse(is.na(auc), "", sprintf("%.2f", auc))), size = 2.3) +
-  scale_fill_gradient2(midpoint = 0.5, low = "darkorange", high = "steelblue", na.value = "grey95",
+  scale_fill_gradient2(midpoint = 0.5, low = side_cols[["T"]], high = side_cols[["CT"]], na.value = "grey95",
                        limits = c(0.2, 0.8), oob = scales::squish) +
   facet_grid(family ~ ., scales = "free_y", space = "free_y") +
   labs(title = "Univariate AUC of each new feature for a CT win, by checkpoint",
@@ -1217,6 +1261,7 @@ if (any(lengths(purrr::map(mc_check, \(td) td$groups$map_control)) > 0)) {
     mutate(t = factor(t, levels = paste0(snapshot_times, " s"))) |>
     ggplot(aes(net, fill = outcome)) +
     geom_density(alpha = 0.5) + facet_wrap(~ t, nrow = 3) +
+    scale_fill_manual(values = outcome_cols) +
     geom_vline(xintercept = 0, linetype = 2) +
     labs(title = paste0("Net map control (", mc_method, ", CT minus T share of the map) by round outcome"),
          x = "net control (> 0: CT holds more)", y = NULL, fill = NULL)
@@ -1327,12 +1372,14 @@ player_labels |>
   filter(!is.na(setup_T), !is.na(slot_30s)) |>
   count(setup_T, side, slot_30s) |>
   group_by(setup_T, side) |> mutate(share = n / sum(n)) |> ungroup() |>
-  ggplot(aes(factor(setup_T), slot_30s, fill = share)) +
+  mutate(fill_col = side_fill(side, share)) |>
+  ggplot(aes(factor(setup_T), slot_30s, fill = fill_col)) +
   geom_tile() + geom_text(aes(label = n), size = 2.6) +
-  scale_fill_gradient(low = "white", high = "darkorange") +
+  scale_fill_identity() +
   facet_wrap(~ side, scales = "free_y") +
   labs(title = "Where players stand at 30 s in each T setup (players per slot)",
-       x = "T setup (chi-square PAM)", y = "position slot at 30 s", fill = "share")
+       subtitle = "Darker = larger share of that side's players in the setup",
+       x = "T setup (chi-square PAM)", y = "position slot at 30 s")
 ```
 
 ## Dense export: every second {#dense-export}
