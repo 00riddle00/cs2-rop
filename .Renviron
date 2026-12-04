@@ -1,0 +1,10 @@
+# Project environment for R, read at startup in the repo root. The R package
+# arrow binds to Apache Arrow's C++ library (libarrow). The project's Parquet
+# files need its Zstandard (zstd) compression support, which a minimal build
+# from CRAN source (the usual case on Linux) lacks.
+
+# Prefer a prebuilt full libarrow, which avoids a long source build.
+LIBARROW_BINARY=true
+
+# If libarrow is built from source anyway, build it with zstd.
+ARROW_WITH_ZSTD=ON
