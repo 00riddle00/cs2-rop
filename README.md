@@ -612,9 +612,6 @@ Each run rewrites the figure PDFs even when nothing changed, because R stores th
 creation time in them. Restore them with `git restore reports/` unless a figure
 actually changed.
 
-The four radar heatmaps in `reports/figures/` (`*_SimpleRadar.png`) are made by hand,
-not by `make eda`; their backgrounds come from SimpleRadar.
-
 **Preserve identifier precision:** `steamid` is a `uint64` identifier, not a numeric
 measurement. Converting it to an R double loses precision for these large IDs.
 Use `name` for player labels, or convert `steamid` to text while it is still an
