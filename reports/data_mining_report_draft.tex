@@ -16,7 +16,7 @@
 \usepackage{lastpage}
 \usepackage{longtable}
 \usepackage{booktabs}
-\usepackage{float} 
+\usepackage{float}
 
 % Let TeX stretch spaces a little more before a line with a long \texttt name
 % overflows.
@@ -123,7 +123,7 @@ ML methods are used for sports predictions in football~\citep{moya-2025football,
 basketball~\citep{chen2021nba,ouyang2024nba,alves-2025nba}, and also
 esports~\citep{stanlly2022dota,makarov-2017dota,shen2022lol}. CS2 (and its' predecessor Counter-Strike: Global Offensive (CS:GO)) has various studies and publicly available tools related to predicting round outcome with in-game metrics.
 
-The use of positional data with ML methods for CS:GO or CS2 analysis was only seen in \cite{xia2025_cs}. It used XGBoost, Logistic regression and Decision trees for prediction, using data from CS:GO professional matches in Dust2 from 2022. XGBoost and Logistic regression could predict match wins with
+The use of positional data with ML methods for CS:GO analysis was only seen in \cite{xia2025_cs}. It used XGBoost, Logistic regression and Decision trees for prediction, using data from CS:GO professional matches in Dust2 from 2022. XGBoost and Logistic regression could predict match wins with
 approx.\ 86\% accuracy, and player death in a given time window with approx.\ 66\% accuracy, with
 key predictors being economic factors, spatial positioning and team coordination.
 
@@ -146,21 +146,11 @@ While deep learning tools are outside the scope of our work they are used in som
 Another CS2 deep learning prediction tool is CS2\_RoundPrediction~\citep{cs2roundprediction}, which estimates
 which side will win a round using mid-round game states. The multilayer perceptron (MLP) Tuned (Optuna, 50 trials) model showed the best results, MLP Standard (86
 features) coming second and KNN (k=3) coming in third. Other methods used were Logistic regression,
-Random Forest, LSTM and XGBoost. The top predictive feature was \texttt{man\_advantage} (player count differential).
+Random Forest, LSTM and XGBoost. The top predictive feature was \texttt{man\_advantage} (player count differential). Other examples of deep learning approaches to round outcome prediction include cs2-evalbar \citep{cs2evalbar}, using a transformer model at different match time snapshots, reporting accuracies between 60\% and 88\%, and cs-net~\citep{csnet}, also transformer based, which sought to evaluate the advantage a player has in a firefight using his current position as the predictor, though reported accuracies were modest, ranging from 55.99\% to 58.25\%.
 
-cs2-evalbar~\citep{cs2evalbar} is a tool,
-using a ``roughly 70K-parameter GraphTemporalTransformer over a 20-second, 4 Hz state window.'' It
-claims meaningful results by game phase ($<$15~s, 30--60~s, $\geq$90~s) with accuracies of 0.60,
-0.68, 0.88 respectively. Another interesting finding is that the project claims ``extra capacity
-overfits near 95 groups, but widening can help once the dataset reaches 142 groups.'' One big caveat
-is that the application was trained on Inferno, a map which we will not use in our work, so the
-results could be difficult to compare.
+To conclude, the literature analysis shows that CS2 and CS:GO outcome prediction has been conducted using ML methods, primarily XGBoost, linear regression, random forest, with encouraging accuracies reported. The primary predictors used were round state, such as economy and player advantages, though positional data and individual player playstyle were incorporated, with varying degress of improvement on predictive power compared to the round state predictors. Furthermore, it has been shown that CS:GO and CS2 predictors are not necessarily interchangeable. With this in mind, we conclude that our work investigates a gap in the literature, that is the usage of player positional data with machine learning methods to predict the outcome of CS2 match rounds.
 
-cs-net~\citep{csnet} is a transformer-based path prediction \& game-state forecasting tool for
-CS2 trained with Pro architecture (\texttt{d\_model}=768, 138.7M params). While the
-intended use is for player movement, per-player win rate, survival probability and future kill
-probability prediction.
-
+% Positional data rarely used, pull together and shorten deep learning approaches, mention importance a bit more and talk about how we will be doing things differently.
 \section{Data}
 
 \subsection{Dataset}

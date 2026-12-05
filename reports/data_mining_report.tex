@@ -16,6 +16,7 @@
 \usepackage{lastpage}
 \usepackage{longtable}
 \usepackage{booktabs}
+\usepackage{float}
 
 % Let TeX stretch spaces a little more before a line with a long \texttt name
 % overflows.
@@ -33,6 +34,8 @@
 
 \ShortHeadings{CS2 Round Outcome Prediction}{Markevičius et al.}
 \firstpageno{1}
+
+ \raggedbottom
 
 \begin{document}
 
@@ -95,138 +98,59 @@ until one team wins four rounds in a series. Maps are played in a best-of 1, 3 o
 the overall winners of the match.
 
 We chose to investigate professional games between top-10 teams from 2026-08-01 to 2026-10-11. Games
-were selected using HLTV's top-10 ranking filter at the time of data collection. Of all types of
-matches, only LAN (Local Area Network) tournament matches were selected to avoid the influence of
+were selected using HLTV's top-10 ranking filter at the time of data collection. Only LAN (Local Area Network) tournament matches were selected to avoid the influence of
 internet connection on our analysis. We selected Dust2 and Mirage, the two most played of the seven
 maps in the official map pool. Of the 155 games played in 61 matches during the selected period, 62
 were played on these two maps (30 on Dust2 and 32 on Mirage), representing 40\% of all games. At
 least one of the two maps was played in 48 matches (78.7\%): exactly one was played in 34 matches,
 both in 14 matches, and neither in the remaining 13. Our dataset contains 60 of these 62 games, 30
-per map, from 46 matches. The two Mirage games against BetBoom (FURIA vs BetBoom and Aurora vs
+per map, from 46 matches. Two Mirage games against BetBoom (FURIA vs BetBoom, and Aurora vs
 BetBoom, ESL Pro League Season 24) are not included because HLTV's filter did not return them at the
 time of data collection.
 
 Aside from popularity, choosing Dust2 and Mirage allows us to see if maps with unequal win
 distributions (CT/T win ratio) have an effect on our models. On Dust2, the CT/T round win-rate
 distribution is 49.7\%/50.3\% respectively, almost evenly split, while Mirage is biased toward CT
-with a 55.8\%/44.2\% distribution. In this project, we aim to predict the outcomes of a single CS2
-round using positional data of players, team equipment and other statistics.
+with a 55.8\%/44.2\% distribution. 
+
+In this project, we aim to predict the outcomes of a single CS2
+round using positional data of players, team equipment and other statistics. The choice of using positional
+information is informed by the relative lack of research on Counter Strike 2 outcome prediction using positional player data, especially that which uses machine learning methods. 
 
 \section{Literature Review}
 
 ML methods are used for sports predictions in football~\citep{moya-2025football,berrar-2024football,mills-2024football},
-basketball~\citep{chen2021nba,ouyang2024nba,alves-2025nba}, and
-esports~\citep{stanlly2022dota,makarov-2017dota,shen2022lol}. However, the niche of research
-concerning CS2 (and by extension Counter-Strike: Global Offensive, the game version before CS2) is
-very narrow, especially with regards to match or round outcome prediction. For that reason, this
-literature review mainly seeks to highlight the studies which have the most relevance to our
-established goal, that is round outcome prediction using in-game metrics, as well as reviewing
-publicly available tools that have sought to achieve similar goals.
+basketball~\citep{chen2021nba,ouyang2024nba,alves-2025nba}, and also
+esports~\citep{stanlly2022dota,makarov-2017dota,shen2022lol}. CS2 (and its' predecessor Counter-Strike: Global Offensive (CS:GO)) has various studies and publicly available tools related to predicting round outcome with in-game metrics.
 
-Of primary interest was the work done by \cite{xia2025_cs}. To the best of our knowledge, it is the
-only study focused on round win and match win prediction using spatial positioning as one of the key
-predictors. XGBoost, Logistic regression and Decision tree ML methods were implemented. While the
-data was limited to CS:GO professional matches in 2022 and only the Dust2 map, the results showed
-that both XGBoost and Logistic regression could be used to effectively predict match wins with
+The use of positional data with ML methods for CS:GO analysis was only seen in \cite{xia2025_cs}. It used XGBoost, Logistic regression and Decision trees for prediction, using data from CS:GO professional matches in Dust2 from 2022. XGBoost and Logistic regression could predict match wins with
 approx.\ 86\% accuracy, and player death in a given time window with approx.\ 66\% accuracy, with
 key predictors being economic factors, spatial positioning and team coordination.
 
-Less relevant, but still noteworthy are two studies by Jing et al. In \cite{jing2025_cs}, the
-authors used machine learning methods (primarily XGBoost), along with SHAP for interpretation, to
-distinguish key performance metrics in CSGO and CS2 professional players that correlate with a
-higher HLTV player rating. While this study is very valuable in determining performance
-characteristics that could possibly be used as features for predictions, it is also limited by the
-fact that the features used were highly correlated, and that the response variable is a HLTV rating
-which has been turned into a binary value representing ``good'' and ``okay'' players. In
-\cite{jing2026network_cs}, the authors continued their work in identifying key performance metrics
-by conducting network analysis of how different metrics associate with each other. While the
-strongest associations found were rather obvious, e.g., the metric ``Kills per round'' being highly
-associated with ``Rounds with kills'', an interesting finding was that the dominant network nodes
-shifted from an aggression focused play-style in CS:GO, to a more balanced play-style prioritizing a
-mixture of defense and offense in CS2. This could mean that features selected for CS:GO match or
-round prediction may not be suitable for CS2, and vice versa.
+Some studies are focused on individual player performance. In \cite{jing2025_cs} the
+authors used XGBoost and SHAP to find metrics in CSGO and CS2 professional players that increase player rating. Some of the features used for these predictions could be useful, but a lot of them are highly correlated. In
+\cite{jing2026network_cs}, the authors continued their work by identifying
+a shift from an aggression focused play-style in CS:GO, to a play-style prioritizing both defense and offense in CS2. This could mean that some features useful for CS:GO predictions may not be suitable for CS2.
 
 \cite{eshrah2025cs2analyticsapp_cs} investigated a machine learning approach to real time round
-outcome prediction, taking into account side, round number, economy management, equipment, win
-streak and player performance metrics. The methods used were XGBoost, Long short-term memory neural
-network and Random Forest. The models they trained showed very impressive prediction accuracies of
-around 95\%. However, a few glaring issues are noted, such as no mention of whether data used was of
-professional or casual play, whether the current round was predicted using only previous round data
-or together with real time current round data, and no mention of tests for model overfitting. Still,
-the work is of interest because it specifically targets CS2 and takes into account win streak data,
-under the assumption that this could reflect psychological stressors, for example a loss streak
-leading to players under-performing due to added stress.
+outcome prediction. The methods used were XGBoost, Long short-term memory neural
+networks and Random Forests. The models had accuracies of
+around 95\%. However, the origin of the data set used, which features were used for prediction, and what overfitting analysis was performed, is unknown. Its usage of win streak data could be a useful feature for further analysis.
 
-Finally, while not directly relevant to our goal, \cite{bjorklund2018_cs} used a neural network
-approach to predict CS:GO match outcomes. The interesting part of the work is that rather than using
-player data for direct prediction, instead the data was clustered into groups which were intended to
-represent unique play styles. These groups would then be used to evaluate the composition of
-opposing teams and that evaluation used to predict the match outcome. While the accuracy of the
-model was modest, being around 61--65\%, conceptually this work is of interest because it
-demonstrates that team composition based on play-style can be used as a metric for match outcome
-prediction.
+One of the most similar projects in goals and structure is the tool cs2-win-prediction \citep{cs2winprediction}, a data pipeline, exploratory analysis and classical modeling project which compares team statistics of top teams (based on hltv.org statistics) across multiple maps. Round outcome prediction is based on the use of 3 different models depending on round state: pistol, post-pistol and normal rounds. Predictability depends on round type with pistol rounds being unpredictable and post-pistol rounds are almost deterministic. Current round state is the dominant signal. Adding HLTV stats or map identity provided almost no improvement on normal and post-pistol rounds. Principal component analysis was not that useful for finding important features needing 12 components to capture 80\% of inertia in every regime.
 
-Moving on to the publicly available tools. One of the most similar in goals and structure is the
-tool cs2-win-prediction~\citep{cs2winprediction}, a data pipeline, exploratory analysis and
-classical modeling project which compares team statistics of top teams (based on hltv.org
-statistics) across multiple maps. Snapshots are taken at \texttt{freeze\_end} + 2~s (after players
-purchase equipment, but before any duel). Round outcome prediction is based on three logistic
-regression models, one each for pistol rounds, post-pistol rounds and normal rounds. Three takeaways
-are noted by the authors, that have potential for testing with our own research: ``1. The round type
-is the strongest predictor of predictability, pistol rounds stay barely above chance; post-pistol
-rounds are almost deterministic; 2. The immediate round state is the dominant signal. Adding HLTV
-stats or map identity gains at most +0.01 AUC over the round-state baseline on normal and
-post-pistol rounds; 3. PCA does not yield a useful dimensionality reduction. 12 components (out of
-28 to 43 input features) are needed to capture 80\% of inertia in every regime.''
+Another similar project ~\citep{csmapwinpredict} analyzes demo files to predict round winner of CS2 matches in real time (using snapshots of 1 second) using logistic regression. The project only focused on Mirage and has issues with processing time and memory usage for larger files. The reported per-match in-sample prediction accuracies ranged from 64.5\% to 84.1\%  A leaner but effective round outcome predictor project is CSGOPredictor~\citep{csgopredictor}. This tool used Logistic Regression with a dataset of 700 demos and reported a prediction accuracy 74.6\%. The project also provides data analysis documentation, which other sources lack. Its datasets are used for many similar projects and comparisons of results and methods can readily be made between them.
 
-A recently updated project csmapwinpredict~\citep{csmapwinpredict} has a very similar scope of
-analyzing demo files for predicting the current round winner of CS2 matches in real time (updated
-approximately once per second). One of its key advantages is the live demo replay function, where
-one can see win-rate probability as the replay goes, a potentially useful feature for testing. While
-not stated explicitly, a look at the round win probability evaluation code shows the use of
-sklearn's DummyClassifier, ColumnTransformer, SimpleImputer and LogisticRegression modules,
-indicating the project to be based on classical machine learning methods. However, there are
-limitations, as stated by the project authors: ``Predictions and map settings currently focus on
-Mirage. Results on other maps have not been verified. Large Demos may require substantial processing
-time and memory.'' The fact that the tool is based on Mirage serves our research, though only
-partially and some reservations have to be made. Additionally, the slow processing time of large
-demos could become a liability if scaling a solution would ever be considered, and our project
-prefers to have that option in case we need a greater dataset.
+While deep learning tools are outside the scope of our work they are used in some CS2 and CS:GO prediction models. \cite{bjorklund2018_cs} used neural networks to predict CS:GO match outcomes. Instead of using player data for prediction directly, it was clustered into groups representing unique play styles. Model accuracy was modest, around 61--65\%, but conceptually interesting due to its use of team playstyle composition.
 
-Another CS2 prediction tool is CS2\_RoundPrediction~\citep{cs2roundprediction}, which ``Predicts
-which team (CT or T) will win a given round in CS2 using deep learning on mid-round game state
-snapshots.'' The MLP Tuned (Optuna, 50 trials) model showed the best results, MLP Standard (86
+Another CS2 deep learning prediction tool is CS2\_RoundPrediction~\citep{cs2roundprediction}, which estimates
+which side will win a round using mid-round game states. The multilayer perceptron (MLP) Tuned (Optuna, 50 trials) model showed the best results, MLP Standard (86
 features) coming second and KNN (k=3) coming in third. Other methods used were Logistic regression,
-Random Forest, LSTM and XGBoost. Top predictive features were 1. \texttt{man\_advantage} (player
-count differential, 29.8\%), 2. \texttt{equipment\_advantage} (8.4\%), 3. \texttt{health\_advantage}
-(4.7\%), 4. and \texttt{t\_alive}, \texttt{kills\_this\_round\_t}, \texttt{armor/helmet\_counts}
-(presumably < 4.7\%). Their analysis involved 530 matches, 9,746 rounds and 161,271 snapshots, with
-86 features extracted from mid-round game state, and a class balance of 48.9\% CT wins / 51.1\% T
-wins.
+Random Forest, LSTM and XGBoost. The top predictive feature was \texttt{man\_advantage} (player count differential). Other examples of deep learning approaches to round outcome prediction include cs2-evalbar \citep{cs2evalbar}, using a transformer model at different match time snapshots, reporting accuracies between 60\% and 88\%, and cs-net~\citep{csnet}, also transformer based, which sought to evaluate the advantage a player has in a firefight using his current position as the predictor, though reported accuracies were modest, ranging from 55.99\% to 58.25\%.
 
-Another lean but effective round outcome predictor project is CSGOPredictor~\citep{csgopredictor}.
-This tool used Logistic Regression with a robust, verified and prepared dataset of 700 demos for
-model training to predict CS:GO round outcomes. The total number of snapshots in the dataset were
-122,411, with the snapshots being i.i.d., treated as individual data points. The project also
-provides data analysis documentation, which other sources lack. It is one of the more used datasets
-for many similar projects and comparisons of results and methods can readily be made between them.
+To conclude, the literature analysis shows that CS2 and CS:GO outcome prediction has been conducted using ML methods, primarily XGBoost, linear regression, random forest, with encouraging accuracies reported. The primary predictors used were round state, such as economy and player advantages, though positional data and individual player playstyle were incorporated, with varying degress of improvement on predictive power compared to the round state predictors. Furthermore, it has been shown that CS:GO and CS2 predictors are not necessarily interchangeable. With this in mind, we conclude that our work investigates a gap in the literature, that is the usage of player positional data with machine learning methods to predict the outcome of CS2 match rounds.
 
-Two deep learning based tools for CS2 are worth mentioning here, despite deep learning falling
-outside of the scope of our work. cs2-evalbar~\citep{cs2evalbar} is a neural network based tool,
-using a ``roughly 70K-parameter GraphTemporalTransformer over a 20-second, 4 Hz state window.'' It
-claims meaningful results by game phase ($<$15~s, 30--60~s, $\geq$90~s) with accuracies of 0.60,
-0.68, 0.88 respectively. Another interesting finding is that the project claims ``extra capacity
-overfits near 95 groups, but widening can help once the dataset reaches 142 groups.'' One big caveat
-is that the application was trained on Inferno, a map which we will not use in our work, so the
-results could be difficult to compare.
-
-cs-net~\citep{csnet} is a transformer-based path prediction \& game-state forecasting tool for
-Counter-Strike 2 trained with Pro architecture (\texttt{d\_model}=768, 138.7M params). While the
-intended use is for player movement, per-player win rate, survival probability and future kill
-probability prediction, it is still an interesting example for comparison between DL and ML
-solutions. However, the detailed documentation is in Chinese, so correct reproducibility may be
-unreliable because of translation.
-
+% Positional data rarely used, pull together and shorten deep learning approaches, mention importance a bit more and talk about how we will be doing things differently.
 \section{Data}
 
 \subsection{Dataset}
@@ -241,14 +165,14 @@ The 12 distinct teams represented across the analyzed games were 9z, Aurora, FUR
 Falcons, G2, Legacy, MOUZ, NAVI (also referred to as Natus Vincere), Spirit, and Vitality. More than
 ten teams appear because the HLTV ranking changed over the period.
 
-For exploratory data analysis purposes, round state data (\texttt{round\_states}) was created by
+Round state data (\texttt{round\_states}) was created by
 aggregating round, bomb, equipment, economy and health data team-wide for each 1~s snapshot during a
 round. This was combined with non-snapshot round data (\texttt{rounds}) to produce an enriched round
 state dataset (\texttt{round\_states\_enriched}). Information about these three datasets is
 presented in Table~\ref{tab:datasets}. The variables contained within the enriched round state
 dataset are presented in Appendix~A.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Information about the round, round state and enriched round state datasets}
   \label{tab:datasets}
@@ -263,19 +187,11 @@ dataset are presented in Appendix~A.
   \end{tabular}
 \end{table}
 
-To check that the parsed data can be trusted, we ran four checks. First, two games had been parsed
-earlier with a second, independent parser, demoinfocs-golang~\citep{demoinfocs}, and the player
-positions and health values agreed exactly with those from Awpy. Second, all 60 games pass
-consistency checks: every final score is a valid match result, and the number of rounds in each game
-equals the sum of both teams' round wins. Third, the final scores of three games, including the game
-recorded in two parts, match the official results on HLTV. Fourth, the side win rates in our data,
-49.7\% CT round wins on Dust2 and 55.8\% on Mirage, match those HLTV reports for the same period and
-ranking filter~\citep{hltvstats}.
+The results of parsing were validated by comparing with a second parser, demoinfocs-golang~\citep{demoinfocs}, with no differences in the extracted data observed between demoinfocs-golang and awpy. All 60 games had valid final scores which agreed with HLTV official results, the total number of rounds for each match were the sum of both sides rounds, and the win share for each side by map matched the shares reported by HLTV for the same period and ranking filter.
 
 \subsection{Exploratory Data Analysis}
 
-Using the data in the enriched round state dataset, exploratory data analysis was performed. First
-we present some information about the dataset itself.
+Using the data in the enriched round state dataset, exploratory data analysis was performed.
 
 Table~\ref{tab:missing} lists the missing values in the enriched round state dataset. The variables
 \texttt{seconds\_since\_plant}, \texttt{plant\_site} and \texttt{plant\_tick} have many missing
@@ -288,7 +204,7 @@ reasons for the first 12 rounds and buy-type values for 11 rounds could not be r
 missing round-level values also appear repeatedly in the snapshot-level dataset after enrichment.
 The game remains in the analyzed dataset.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Missing variables in the enriched round state dataset}
   \label{tab:missing}
@@ -310,7 +226,7 @@ The game remains in the analyzed dataset.
 
 Table~\ref{tab:map-coverage} lists the number of map games and rounds played for each map.
 
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Number of rounds and map games played by map}
   \label{tab:map-coverage}
@@ -324,228 +240,49 @@ Table~\ref{tab:map-coverage} lists the number of map games and rounds played for
   \end{tabular}
 \end{table}
 
-Next, we provide some data related to in-game metrics. Figure~\ref{fig:round-duration} provides
+Figure~\ref{fig:round-duration} provides
 information about round duration by map. The distribution is left-skewed: on both Dust2 and Mirage,
 the number of rounds rises toward a peak at about 115 seconds, which is how much time a single round
 can take without a bomb plant occurring. Longer rounds are only possible after a bomb plant, which
 starts the 40-second bomb timer.
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=1.0\linewidth]%
-    {figures/cs2_combined_analysis/01_round_duration_distribution.pdf}
+\begin{figure}[H]
+  \includegraphics[width=1.0\linewidth]{"figures/cs2_combined_analysis/EDA_shortening_round_duration_distribution.pdf"}
   \caption{Round duration distribution by map type}
   \label{fig:round-duration}
 \end{figure}
 
-Figure~\ref{fig:side-win-share} provides information about round-win share by map and side. Dust2
-seems to have a very balanced win share for both sides, while Mirage favors the CT side.
+Figure~\ref{fig:side-win-share} provides information about round-win share by map and side and the round-win conditions by map. Dust2
+seems to have a very balanced win share for both sides, while Mirage favors the CT side. For both maps, the round-win conditions have similar proportions. The missing values for Mirage come from the Falcons versus Natus Vincere match.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=1.0\linewidth]{figures/cs2_combined_analysis/02_side_win_share_by_map.pdf}
-  \caption{Side win share by map}
+  \includegraphics[width=0.43\linewidth]{figures/cs2_combined_analysis/02_side_win_share_by_map.pdf}\hfill
+  \includegraphics[width=0.56\linewidth]{figures/cs2_combined_analysis/03_win_condition_distribution.pdf}
+  \caption{Side win share (left) and round-win condition distribution (right), by map}
   \label{fig:side-win-share}
 \end{figure}
 
-Table~\ref{tab:win-types} and Figure~\ref{fig:win-types} show the win types by map. The 12 missing
-Mirage win types correspond to the unavailable round-end reasons in the reconstructed Falcons versus
-Natus Vincere game. \texttt{ct\_win} and \texttt{terrorists\_win} types are achieved by one side
-killing all players from the other side without a bomb being planted. \texttt{target\_bombed} is a T
-side victory by bomb plant with the CT side not being able to defuse it in time, and
-\texttt{bomb\_defused} is the CT victory type where they manage to defuse the bomb in time.
-\texttt{target\_saved} is a CT side win by running out the timer, that is the T side is unable to
-plant the bomb in time.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Win types by map}
-  \label{tab:win-types}
-  \begin{tabular}{llrr}
-    \toprule
-    Map    & Win type                 & Rounds with this win type & \% Rounds \\
-    \midrule
-    Dust2  & \texttt{bomb\_defused}   & 79                        & 12.6      \\
-    Dust2  & \texttt{ct\_win}         & 210                       & 33.4      \\
-    Dust2  & \texttt{target\_bombed}  & 129                       & 20.5      \\
-    Dust2  & \texttt{target\_saved}   & 23                        & 3.7       \\
-    Dust2  & \texttt{terrorists\_win} & 187                       & 29.8      \\
-    Mirage & \texttt{bomb\_defused}   & 75                        & 11.9      \\
-    Mirage & \texttt{ct\_win}         & 225                       & 35.8      \\
-    Mirage & \texttt{target\_bombed}  & 105                       & 16.7      \\
-    Mirage & \texttt{target\_saved}   & 43                        & 6.8       \\
-    Mirage & \texttt{terrorists\_win} & 169                       & 26.9      \\
-    Mirage & \texttt{NA}              & 12                        & 1.9       \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.85\linewidth]%
-    {figures/cs2_combined_analysis/03_win_condition_distribution.pdf}
-  \caption{Win type distribution by map}
-  \label{fig:win-types}
-\end{figure}
-
-Figure~\ref{fig:team-win-share} shows the win shares by side and map among different teams. The
-observed shares differ across teams, maps and sides, but several team-map combinations contain only
-a small number of games. These descriptive differences should not be interpreted as reliable
-evidence of persistent attacking or defending strengths.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=1\linewidth]%
-    {figures/cs2_combined_analysis/04_team_win_rate_by_map_side.pdf}
-  \caption{Share of rounds won by side, map and team}
-  \label{fig:team-win-share}
-\end{figure}
-
 Figure~\ref{fig:alive-heatmap} shows a heatmap of CT win rate based on how many players are alive on
-each side. Unsurprisingly, CT win rates remain high if the CT side has an advantage in player
-number, and vice versa. The seemingly peculiar case of CTs losing some rounds with no T players
-alive is due to the CT side killing all T players, but not having enough time to defuse the planted
-bomb, resulting in a T victory.
+each side, along with how the per-side buy-type affects CT win rate. A buy type indicates the strategy used to purchase equipment at the start of a round. In short, the buy types are pistol (only pistols with no primary weapons), full buy (expensive primary weapons, many utilities), eco (cheaper primary weapons, limited utilities), force buy (players use most available money for a buy, risking having very little money for the next round in the event of losing the current one).
 
-\begin{figure}[htbp]
+CT win rates remain high if the CT side has an advantage in player
+number. The case of CTs losing some rounds with no T players
+alive is due to the CT side killing all T players, but not having enough time to defuse the planted
+bomb, resulting in a T victory. Pistol rounds and full buy--full
+buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force buy
+matchup, the T side is far more likely to win than the CT side. Table 4 additionally presents win rates by side when sides have a summed equipment value advantage. On average, a higher equipment difference results in a higher win rate for both sides, with T side having a slightly higher proportion of wins when they have an equipment advantage.
+
+\begin{figure}[H]
   \centering
-  \includegraphics[width=1\linewidth]%
-    {figures/cs2_combined_analysis/06_alive_player_win_rate_heatmap.pdf}
-  \caption{Heatmap of CT win rate according to how many players are alive on each side}
+  \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/EDA_shortening_buytype_alive.pdf}
+  \caption{
+  Top: Heatmap of CT win rate according to how many players are alive on each side,  bottom: CT win rate by side buy type across both maps
+  }
   \label{fig:alive-heatmap}
 \end{figure}
 
-Figure~\ref{fig:round-end-health} shows box plots of the number of players alive at the end of
-rounds along with their average health. The T side being the attacking side usually has a lower
-average health at the end of a round. Figure~\ref{fig:round-end-alive} shows more clearly the
-distribution of alive players by side and map at the end of a round, with the most common occurrence
-being that only one player survives on both sides.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=1\linewidth]%
-    {figures/cs2_combined_analysis/07_round_end_alive_and_health.pdf}
-  \caption{Number of players and their average health at the end of round by side and map}
-  \label{fig:round-end-health}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=1\linewidth]%
-    {figures/cs2_combined_analysis/08_round_end_alive_distribution.pdf}
-  \caption{Distribution of alive players at the end of round by side and map}
-  \label{fig:round-end-alive}
-\end{figure}
-
-Figure~\ref{fig:plant-rate} shows the percentage of rounds that had bomb plants occur. As was
-mentioned previously, Mirage is a map more favorable to the CT side, which could explain the lower
-number of bomb plants as compared to Dust2, which is a more balanced map for both sides.
-Figure~\ref{fig:plant-site} also shows that in both maps, bomb plants occurred more frequently in
-the A site rather than B. However, as can be seen in Figure~\ref{fig:t-win-plant}, the T side would
-win a larger share of rounds on both maps if the chosen site was B instead of A, perhaps indicating
-that the B site is easier to defend, thus when T players successfully plant in the B site and start
-defending, with the CTs attacking, the T side is more likely to win the round.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/09_bomb_plant_rate.pdf}
-  \caption{Percentage of rounds with bomb plant by map}
-  \label{fig:plant-rate}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.7\linewidth]%
-    {figures/cs2_combined_analysis/10_bomb_plant_site_distribution.pdf}
-  \caption{Distribution of which bomb site was chosen for planting by map}
-  \label{fig:plant-site}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=1\linewidth]%
-    {figures/cs2_combined_analysis/11_t_win_rate_by_plant_status.pdf}
-  \caption{Distribution of T side wins by bomb plant and bomb site choice status}
-  \label{fig:t-win-plant}
-\end{figure}
-
-Another interesting area of exploration is how the buy-type affects win rate. A buy type indicates
-the strategy used to purchase equipment under different economic scenarios. A pistol buy (or pistol
-round) occurs during the first round of a map game (or after switching sides at the half point),
-where players have only enough money to buy a secondary weapon (a pistol) and/or a utility grenade.
-A full buy means that players buy a primary weapon, armor and utilities according to their role, and
-this usually occurs when the players have money to spare. An eco round is the opposite, usually
-occurring when players have little money, which usually means purchasing a cheaper primary weapon,
-forgoing utilities or armor, or even purchasing nothing. A force buy occurs when players have little
-money, and either commit to a full buy leaving them with no money in case of a round loss, or
-spending what little money they have on the best equipment possible. A force buy is usually done as
-a risky strategy to break a losing streak, as winning rounds rewards the winning side with more
-money than losing.
-
-Table~\ref{tab:buy-types} shows the CT win rates according to the CT and T buy type, and
-Figure~\ref{fig:buy-heatmap} shows a heatmap of these win rates. Pistol rounds and full buy--full
-buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force buy
-matchup, the T side is far more likely to win than the CT side.
-
-\begin{table}[htbp]
-  \centering
-  \caption{CT and T buy types with corresponding CT win rates}
-  \label{tab:buy-types}
-  \begin{tabular}{llrr}
-    \toprule
-    CT buy type & T buy type & \% CT win & Rounds \\
-    \midrule
-    pistol      & pistol     & 52.5      & 120    \\
-    eco         & force      & 0.0       & 5      \\
-    eco         & full       & 7.5       & 40     \\
-    force       & eco        & 100.0     & 12     \\
-    force       & force      & 21.6      & 37     \\
-    force       & full       & 20.7      & 150    \\
-    full        & eco        & 92.3      & 78     \\
-    full        & force      & 72.3      & 191    \\
-    full        & full       & 53.7      & 613    \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=1\linewidth]%
-    {figures/cs2_combined_analysis/13_buy_type_matchup_heatmap.pdf}
-  \caption{CT win rate by side buy type across both maps}
-  \label{fig:buy-heatmap}
-\end{figure}
-
-Data was also explored at the (approximately) 30-second snapshot, to see how CT win rates change
-with one side having more players alive (Table~\ref{tab:alive-adv}, Figure~\ref{fig:alive-adv}),
-better equipment (Table~\ref{tab:equip-adv}) or having an advantage in player health point and armor
-conditions (Table~\ref{tab:hp-adv}). Perhaps unsurprisingly, having an advantage in player count,
-equipment value, health and armor results in a higher probability of winning the round.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Alive player by side advantage and CT win rates with corresponding statistics, at 30~s
-    snapshot. Rounds indicates how many rounds had such an advantage.}
-  \label{tab:alive-adv}
-  \begin{tabular}{lrr}
-    \toprule
-    Advantage           & Rounds & \% CT win \\
-    \midrule
-    More CTs alive      & 300    & 81.0      \\
-    Equal player counts & 749    & 50.7      \\
-    More Ts alive       & 208    & 19.2      \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=1\linewidth]{figures/cs2_combined_analysis/14_alive_advantage_at_30s.pdf}
-  \caption{Change in CT win rate by side alive player count advantage}
-  \label{fig:alive-adv}
-\end{figure}
-
-\begin{table}[htbp]
+\begin{table}[H]
   \centering
   \caption{Equipment advantage and CT win rates with corresponding statistics, at 30~s snapshot.
     Rounds indicates how many rounds had such an advantage. Means calculated by taking every round
@@ -562,27 +299,144 @@ equipment value, health and armor results in a higher probability of winning the
   \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
-  \centering
-  \caption{Player health point and armor advantage and CT win rates with corresponding statistics,
-    at 30~s snapshot. Means calculated by taking every round (CT $-$ T) value and then taking the
-    mean of those values.}
-  \label{tab:hp-adv}
-  \begin{tabular}{lrrrr}
-    \toprule
-    Advantage     & Rounds & \% CT win & Mean HP diff. & Mean armor diff. \\
-    \midrule
-    CTs higher HP & 551    & 68.4      & 95.5          & 120.1            \\
-    Equal HP      & 342    & 51.8      & 0.0           & 27.6             \\
-    Ts higher HP  & 364    & 29.9      & $-76.7$       & $-84.4$          \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+To summarize, the main findings are that Dust 2 has a balanced win-share, while Mirage is skewed slightly towards the CT side; most rounds are won by one side eliminating the other; having a player advantage increases the win-share considerably; having an equipment advantage increases the probability of winning, which is also reflected when the buy-types of both sides differ.
 
-This concludes the exploratory data analysis. The data and statistics chosen here are only a
-fraction of the data that is possible to visualize and explore, but nonetheless even in this narrow
-slice, some noteworthy findings showed up, e.g., the bomb site choice distribution compared to the
-win rates by bomb site choice.
+\section{Methods}
+\label{sec:methods}
+
+After the exploratory analysis, four stages build on each other (Figure~\ref{fig:pipeline}). The unit
+of analysis is a round observed at a prediction time $t$, in seconds after freeze time, and the
+outcome is $y = 1$ if the CTs win the round.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/methods_pipeline.pdf}
+  \caption{Analysis pipeline. The data rules (top) and the validation design (bottom) are shared by
+    all stages; arrows show which stage uses the output of another.
+    Sections~\ref{sec:m-validation} to~\ref{sec:m-prediction} describe the stages in this order.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsection{Prediction Task and Validation}
+\label{sec:m-validation}
+
+The state of a round at time $t$ is its latest 1-s snapshot at or before $t$, and only rounds still
+being played at $t$ enter, since an ended round reveals its winner. Pistol and overtime rounds are
+excluded. Predictions are made at nine checkpoints ($t = 0, 15, \dots, 105, 115$~s).
+
+Snapshots of a round share one outcome, and rounds of a match share teams and an economy carried
+from round to round. We measured the dependence between rounds by the intraclass correlation (ICC;
+\citealp{shrout1979icc}) of the outcome within matches and the lag-1 autocorrelation within halves,
+before and after removing the economy (residuals of a logistic regression on buy types and equipment
+value), with a within-half permutation test for the order of rounds. Consecutive rounds correlate
+(lag-1 $r = 0.27$, $p < 0.001$), but not once the economy is removed ($r = -0.002$ and $-0.07$ on
+Dust2 and Mirage), and the ICC is near zero (0.001 and 0.048): rounds depend on each other through
+the economy, which every model contains.
+
+All models are evaluated out of match, by 5-fold cross-validation over whole matches repeated five
+times \citep{roberts2017cv}. One fold assignment per map is shared by all times, feature sets and
+learners, so comparisons are paired on identical test matches. Log-loss is the primary metric; ROC
+AUC and the Brier score \citep{brier1950} are reported alongside. Intervals come from a bootstrap of
+whole matches \citep{field2007bootstrap}. Fitted preprocessing (scaling, PCA, cluster centres used as
+features, ensemble weights) is estimated in the training folds, and missing values get fixed values
+that use no other rounds. Comparisons of feature sets include a placebo, the added features with
+their rows permuted, which shows what extra columns cost when they carry no information.
+
+\subsection{Structure of the Round State}
+\label{sec:m-structure}
+
+On the team-level variables at 30~s (549 Dust2 and 534 Mirage rounds), PCA was fitted per map with
+components retained by parallel analysis \citep{horn1965}. Clustering tendency was measured by the
+Hopkins statistic \citep{hopkins1954} against a column-permuted null, as the variables are bounded
+counts. The number of clusters was chosen from internal indices \citep{rousseeuw1987}, the gap
+statistic \citep{tibshirani2001gap}, the BIC of Gaussian mixtures \citep{fraley2002mclust} and
+stability under a match bootstrap \citep{monti2003consensus}. Partitions from $k$-means, PAM
+\citep{kaufman1990}, hierarchical clustering and Gaussian mixtures were compared with each other and
+with buy types by the adjusted Rand index (ARI; \citealp{hubert1985ari}), with Gower-distance PAM
+\citep{gower1971}, DBSCAN and OPTICS \citep{ester1996dbscan,ankerst1999optics} as alternatives. A
+supervised benchmark tuned in caret \citep{kuhn2008caret} compared logistic regression, the elastic
+net \citep{zou2005elasticnet}, PLS-DA \citep{barker2003plsda}, PCA with logistic regression, cluster
+membership, random forest and gradient boosting. Each side's win streak before the round was added
+as context.
+
+\paragraph{Findings.} Four components explain 82--83\% of the variance, and the outcome follows the
+CT$-$T equipment balance ($|r| \approx 0.5$). Cluster structure is weak (Hopkins 0.80 against a null
+of 0.72--0.75; silhouettes 0.13--0.43) but stable (bootstrap ARI $\approx 0.9$): the four to five
+clusters are economic regimes split by early fights, with CT win rates from 0.09 to 0.88. The elastic
+net reaches an out-of-match AUC of 0.81; trees do not improve on it, and cluster membership loses
+0.04--0.07. The win streak predicts the outcome only through equipment value.
+
+\subsection{Spatial Features}
+\label{sec:m-spatial}
+
+Each alive player's position was assigned to a polygon of the map's navigation mesh \citep{awpy},
+snapping points just off the mesh to the nearest polygon at the right height so that stacked levels
+stay apart. Polygons were labelled with the game's callouts, and callouts were grouped into tactical
+regions. Per callout and side we computed deaths per player-minute of occupancy and found death
+hotspots with HDBSCAN \citep{campello2013hdbscan}. T setups (the share of alive Ts per region at
+30~s) were clustered by PAM on chi-square distance, and position slots by $k$-means
+\citep{hartigan1979kmeans} on each side's player positions.
+
+For prediction, each round at each time received the \emph{baseline} (team state and bomb) and
+families of position features: summaries (nearest player to each site, net map control), the target
+site (the planted site, or the site the Ts are closer to), retake feasibility (bomb time left against
+the fastest CT's walking time plus defuse time), the race to the target, the bomb carrier, isolation
+of players, firepower near the site, movement over the last 3~s, and site-weighted map control.
+Distances are walking paths over the mesh; slots are refitted inside each training fold.
+
+\paragraph{Findings.} Over 99.9\% of positions are placed on the mesh, with callouts matching the
+game's for 91--97\% of players. Ts die most on the final entries to the sites (3.3 deaths per
+player-minute). T setups form three groups on Mirage and six on Dust2, mostly with similar win rates,
+and slots describe positions rather than roles: five alive CTs hold five different slots in only
+5--14\% of rounds.
+
+\subsection{Value of Kills by Location}
+\label{sec:m-kills}
+
+Kill events (3,516 on Dust2, 3,522 on Mirage) were placed on the mesh and labelled with region, order
+and trade status. A state model, an elastic-net logistic regression on the team state at every second
+in the manner of play-by-play win-probability models \citep{lock2014nfl}, cross-fitted over matches,
+gives the win probability before a kill and after it, with the victim removed. For the killer's side,
+the win probability added is $\mathrm{WPA} = P_{\text{after}} - P_{\text{before}}$, and the excess
+$y - P_{\text{after}}$ is what the outcome shows beyond the post-kill state. Both were summarised by
+kill order, opening-kill region and hotspot with match-bootstrap intervals. Out-of-match models then
+predicted the outcome from the post-kill state, adding the kill's attributes and then its location,
+against a placebo.
+
+\paragraph{Findings.} Kills are worth slightly less than their change of state implies (mean excess
+$-0.033$ and $-0.011$), plausibly because the killer is often traded. An opening kill adds 17--22
+percentage points. Location matters only in a few early situations (e.g.\ CT opening kills on
+Dust2's B site, $-30$ points) and adds no predictive value: the post-kill state alone reaches an AUC
+of 0.91--0.92, and location raises the log-loss without beating its placebo.
+
+\subsection{Predictive Models}
+\label{sec:m-prediction}
+
+At each checkpoint the elastic net was fitted to nested feature sets, from the baseline (with and
+without win streaks) through each position family to all families together (the \emph{objective}
+set). On the baseline, objective and placebo sets we compared the elastic net, $k$-nearest
+neighbours, random forest \citep{breiman2001rf}, XGBoost \citep{chen2016xgboost} and LightGBM
+\citep{ke2017lightgbm}, the boosters with small trees, optional monotone constraints and SHAP values
+\citep{lundberg2020treeshap}. Ensembles averaged, weighted or stacked \citep{wolpert1992stacking} the
+out-of-fold predictions, with weights fitted on other folds. Finally, a pooled model was trained on
+every second of every round (47,000--52,000 rows per map). Its elastic net lets each coefficient
+drift over the round,
+\begin{equation}
+  \operatorname{logit} P(y = 1 \mid \mathbf{x}, t)
+  = \beta_0 + \sum_j (\beta_j + \gamma_j \tau)\, x_j + \delta_1 \tau + \delta_2 \tau^2,
+  \qquad \tau = t / 115,
+\end{equation}
+and fitting it to the baseline alone separates the gain from pooling from the gain from positions.
+
+\paragraph{Findings.} The elastic net is the best learner in 16 of 18 map--time cells; boosters are
+mostly 0.01--0.05 worse in log-loss, and no ensemble beats the elastic net on average. Position
+features beat their placebo for every learner, but for the elastic net they only offset their added
+variance on average; they help on Mirage from about 75~s (up to $-0.036$), when plants and retakes
+are common, and little on Dust2. Win streaks add nothing. The pooled elastic net beats the per-time
+one in 12 of 18 cells ($-0.0069$), mostly through pooling ($-0.0051$ with the baseline alone) rather
+than positions ($-0.0016$).
+
+\newpage
 
 \bibliography{bibliography}
 
@@ -591,6 +445,7 @@ win rates by bomb site choice.
 
 \section*{Appendix A. Variables in the Enriched Round State Dataset along with Their Source Datasets
   and Data Types}
+
 
 \begin{longtable}[c]{lll}
   \caption{Variables, source datasets and data types\label{tab:variables}} \\
@@ -673,3 +528,4 @@ win rates by bomb site choice.
 \end{longtable}
 
 \end{document}
+ on 
