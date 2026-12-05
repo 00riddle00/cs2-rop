@@ -40,8 +40,8 @@
 
 \author{\noindent
   \name Augustas Markevičius\textsuperscript{1} \email augustas.markevicius@mif.vu.lt \\
-  \name Petras Radžiūnas\textsuperscript{2} \email petras.radziunas@mif.stud.vu.lt \\
-  \name Titas Burinskas\textsuperscript{2} \email titas.burinskas@mif.stud.vu.lt \\
+  \name Petras Radžiūnas\textsuperscript{2} \email petras.radziunas@gmc.stud.vu.lt \\
+  \name Titas Burinskas\textsuperscript{2} \email titas.burinskas@gmc.stud.vu.lt \\
   \name Tomas Giedraitis\textsuperscript{1} \email tomas.giedraitis@mif.stud.vu.lt \\
   \addr Data Science\textsuperscript{1} and Bioinformatics\textsuperscript{2} study programs \\
   Faculty of Mathematics and Informatics\textsuperscript{1},
@@ -73,8 +73,7 @@ Counter-Strike 2 (CS2) is a first-person shooter game with two teams of five pla
 conditions for each side are different. For terrorists (T) it is either:
 
 \begin{enumerate}
-  \item Planting the bomb at one of the two bombsites and successfully running out the timer (40~s)
-    of the bomb, or
+  \item Planting the bomb at one of the two bombsites and and preventing its' defusion for 40~seconds.
   \item Eliminating all counter-terrorists.
 \end{enumerate}
 
@@ -82,8 +81,8 @@ For counter-terrorists (CT) it is:
 
 \begin{enumerate}
   \item Defusing the planted bomb,
-  \item Eliminating all terrorists, or
-  \item Running out the round timer (115~s), as long as a bomb is not planted.
+  \item Eliminating all terrorists before the bomb is planted.
+  \item Running out the round timer (115~s) with no bomb planted.
 \end{enumerate}
 
 Due to their win conditions, the T side is considered attacking, while the CT side is considered
@@ -115,8 +114,7 @@ round using positional data of players, team equipment and other statistics.
 
 \section{Literature Review}
 
-Machine learning methods have been applied for sports outcome prediction, for example
-football~\citep{moya-2025football,berrar-2024football,mills-2024football},
+ML methods are used for sports predictions in football~\citep{moya-2025football,berrar-2024football,mills-2024football},
 basketball~\citep{chen2021nba,ouyang2024nba,alves-2025nba}, and
 esports~\citep{stanlly2022dota,makarov-2017dota,shen2022lol}. However, the niche of research
 concerning CS2 (and by extension Counter-Strike: Global Offensive, the game version before CS2) is
