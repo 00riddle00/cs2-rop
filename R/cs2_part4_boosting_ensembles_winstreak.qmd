@@ -963,8 +963,10 @@ pos_in_pool <- paired_gain(four |> filter(model %in% c("pooled_baseline", "poole
   filter(metric == "logLoss")
 pos_in_pool |>
   group_by(learner, map) |>
-  summarise(mean_gain = mean(mean_gain), cells_better = sum(share_better > 0.5), cells = n(),
-            best_t = t[which.min(mean_gain)], best_gain = min(mean_gain), .groups = "drop") |>
+  summarise(best_t = t[which.min(mean_gain)], best_gain = min(mean_gain),
+            mean_gain = mean(mean_gain), cells_better = sum(share_better > 0.5), cells = n(),
+            .groups = "drop") |>
+  relocate(best_t, best_gain, .after = cells) |>
   kable(digits = 4, caption = "Position features inside the pooled model: pooled objective minus pooled baseline (log-loss; negative = positions help)")
 
 pb <- \(lr, md) four_avg |> filter(learner == lr, model == md)
@@ -1085,7 +1087,7 @@ pool_line <- sprintf("**One model for the whole round.** Trained on every second
 
 **Limitations.**
 
-* **Sample size.** About 30 matches per map and 100–550 live rounds per time. Gains below about 0.005 log-loss are within resampling noise; the paired p-values are optimistic because resamples overlap.
+* **Sample size.** About 30 matches per map and 100–550 live rounds per time. Gains below about 0.016 log-loss for a feature set, and about 0.006 for a single family, are within resampling noise (95 % bands of the paired differences, with the variance corrected for overlapping resamples as in Nadeau and Bengio); the paired p-values in the tables are optimistic because they ignore that overlap.
 * **Selection over time.** Later times contain only the rounds still live, so levels at different times describe different rounds; the comparisons that matter are within a time.
 * **Tuning is not nested.** Each learner's settings are chosen on the same resamples that score it, so its best score, and the weighted and stacked ensembles built from it, are slightly optimistic. The grids are small, so the effect is small; it applies equally to the baseline and to the position sets, so the gains are less affected than the levels.
 * **Two maps, one pool of teams.** Results may differ for other maps or for a different level of play.
