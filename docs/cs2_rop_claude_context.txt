@@ -317,4 +317,12 @@ Render order: Part 3 (Dust2, Mirage) -> Part 4; _winstreak: Part 2_ws, Part 3_ws
   * Parts 2, 5: limitation bullet "Time-dependent data" pointing to Part 4's section.
   Expected effect: small (leak was position distribution only, no outcomes); pooled model changes
   only through the dense fills. Needs re-render: Part 3 (both maps) -> Part 4 (cache bumped).
+- 2026-12-05: Part 2 dependence section (both versions): ICC (ANOVA) and lag-1 autocorrelation within
+  halves, raw and economy-adjusted (glm residuals), match bootstrap + within-half shuffle test.
+  Results: lag-1 r = 0.27 both maps (shuffled 0.06-0.10, p<0.001); economy removed -0.002 / -0.07
+  (p 0.70 / 0.07); ICC 0.001 Dust2 / 0.048 Mirage (CIs incl. 0). => serial dependence = economy.
+- 2026-12-05: Part 4 pooled baseline: fit_pooled(m, set) with set = "baseline" (numeric + bomb only),
+  cached separately (<map>_pooled_base_step<k>.rds); new section #pooled-baseline: 2x2 decomposition
+  (per-time/pooled x baseline/objective) per learner vs per-time baseline, + positions inside pooled
+  (pooled objective - pooled baseline). Duplicate "Shared tuning" limitation removed.
 ################################################################################

@@ -199,7 +199,7 @@ The data are time-dependent: a round is a sequence of 1-s snapshots that share o
 
 | risk | what the research does | where |
 |---|---|---|
-| Snapshots of a round, and rounds of a match, are not independent | Every split keeps whole matches together: match-grouped folds (5 × 5) for every model, a match bootstrap for every interval | Parts 2–5 |
+| Snapshots of a round, and rounds of a match, are not independent | Dependence between rounds is measured in Part 2: consecutive rounds correlate (lag-1 r = 0.27), entirely through the economy (r ≈ 0 once it is removed), and the ICC of the CT win is near 0. Every split keeps whole matches together: match-grouped folds (5 × 5) for every model, a match bootstrap for every interval | Parts 2–5 |
 | A random split of snapshots puts second 40 of a round in training and second 41 in the test set | Never used. One fold assignment per map is shared by all prediction times, so a match is a test match at every time | Parts 4, 5 |
 | Information from after the prediction time | Features come from the latest snapshot at or before t; movement looks 3 s back; the dense export carries map control forward from the latest earlier time; round results (duration, winner, win reason) are never features; win streaks count earlier rounds only | Parts 2–4 |
 | Late times hold a selected sample (rounds still live) | Each time uses only the rounds live at t; comparisons are made within a time and paired on the same test matches | Parts 3, 4 |
@@ -215,6 +215,7 @@ What is **not** done, and what it means for the results:
 * **Tuning is not nested**, so the best setting of each learner is scored on the resamples that chose it (see the limitations).
 * **No validation in time order.** Training on earlier matches and testing on later ones would also test how well the models carry over between tournaments and game patches.
 * **Survival is conditioned on, not modelled.** Rounds that end early leave the later times; a competing-risks hazard model would treat the end of the round as the event.
+* **Snapshots within a round are not tested for autocorrelation.** Consecutive 1-s snapshots are near-copies with one shared outcome; their dependence is taken as given and handled by design (one snapshot per round per time; match folds for the pooled model).
 * **Many comparisons.** 18 map × time cells and several families are tested; the paired p-values are optimistic because repeated-CV resamples overlap.
 * **Descriptive clusters use all matches.** T setups, death hotspots and the 30-s slot labels are fitted on all matches. They describe the map and are never used as predictors.
 
@@ -749,22 +750,28 @@ pool_specs <- function(p, vars) {
   s
 }
 
-fit_pooled <- function(m) {
+# set = "objective": every column of the dense export (as above); set = "baseline": only the
+# numeric state and the bomb, the features of the per-time baseline.
+fit_pooled <- function(m, set = "objective") {
   pf <- pooled_frame(m)
   d <- pf$df
+  feats <- pf$feats
+  if (set == "baseline")
+    feats <- intersect(feats, groups_tbl |> filter(map == m, group %in% c("numeric", "bomb")) |> pull(feature))
   idx <- index_from_folds(d$match_id, match_folds[[m]])
-  X0 <- make_matrix(d, pf$feats)
+  X0 <- make_matrix(d, feats)
   tau <- d$snapshot_s / 115
   X_lin <- cbind(X0, sweep(X0, 1, tau, "*"), tau = tau, tau2 = tau^2)
   colnames(X_lin)[ncol(X0) + seq_len(ncol(X0))] <- paste0(colnames(X0), "_x_t")
   X_tree <- cbind(X0, snapshot_s = d$snapshot_s)
   sp_lin  <- pool_specs(ncol(X_lin), colnames(X_lin))
   sp_tree <- pool_specs(ncol(X_tree), colnames(X_tree))
-  list(map = m, n = nrow(d), feats = colnames(X0),
+  list(map = m, set = set, n = nrow(d), feats = colnames(X0),
        keys = d |> select(match_id, round_num, snapshot_s),
        slims = list(
          glmnet = fit_slim(X_lin, d$outcome, idx, "glmnet", sp_lin, seed = seed),
-         xgb    = fit_slim(X_tree, d$outcome, idx, "xgb", sp_tree, seed = seed, importance = TRUE),
+         xgb    = fit_slim(X_tree, d$outcome, idx, "xgb", sp_tree, seed = seed,
+                           importance = set == "objective"),
          lgbm   = fit_slim(X_tree, d$outcome, idx, "lgbm", sp_tree, seed = seed)))
 }
 
@@ -792,6 +799,24 @@ pooled_met <- purrr::map_dfr(pooled, \(pr) {
     mutate(map = map_label[[pr$map]])
 })
 
+# The same three pooled learners on the baseline set only (own cache file).
+pooled_base <- purrr::map(setNames(maps, maps), \(m) {
+  f <- file.path(cache_dir, sprintf("%s_pooled_base_step%d.rds", m, pool_step))
+  if (!use_cache) return(fit_pooled(m, "baseline"))
+  cached(f, inputs = c(dense_files[[m]], group_files[[m]]),
+         key = list(cache_version, "pooled_base", pool_step, seed, cv_folds, cv_repeats, checkpoints),
+         fit_pooled(m, "baseline"))
+})
+pooled_base_met <- purrr::map_dfr(pooled_base, \(pr) {
+  purrr::imap_dfr(pr$slims, \(s, nm) s$pred |> mutate(learner = paste0("pooled_base_", nm))) |>
+    mutate(t = pr$keys$snapshot_s[rowIndex]) |>
+    group_by(learner, Resample, t) |>
+    summarise(m = list(binary_metrics(p, y)), .groups = "drop") |>
+    tidyr::unnest_wider(m) |>
+    pivot_longer(c(ROC, logLoss, Brier), names_to = "metric", values_to = "value") |>
+    mutate(map = map_label[[pr$map]])
+})
+
 purrr::map_dfr(pooled, \(pr) tibble(map = map_label[[pr$map]], training_rows = pr$n,
                                     rounds = n_distinct(paste(pr$keys$match_id, pr$keys$round_num)),
                                     features = length(pr$feats),
@@ -799,6 +824,12 @@ purrr::map_dfr(pooled, \(pr) tibble(map = map_label[[pr$map]], training_rows = p
                                     xgb = paste(pr$slims$xgb$best$nrounds, "trees, depth", pr$slims$xgb$best$max_depth),
                                     lgbm = paste(pr$slims$lgbm$best$nrounds, "trees,", pr$slims$lgbm$best$num_leaves, "leaves"))) |>
   kable(caption = "Pooled models: training rows, features and tuned settings")
+
+purrr::map_dfr(pooled_base, \(pr) tibble(map = map_label[[pr$map]], features = length(pr$feats),
+                                         glmnet_alpha = pr$slims$glmnet$best$alpha,
+                                         xgb = paste(pr$slims$xgb$best$nrounds, "trees, depth", pr$slims$xgb$best$max_depth),
+                                         lgbm = paste(pr$slims$lgbm$best$nrounds, "trees,", pr$slims$lgbm$best$num_leaves, "leaves"))) |>
+  kable(caption = "Pooled baseline models (numeric state + bomb only): features and tuned settings")
 ```
 
 ## Pooled against per-time models
@@ -862,6 +893,101 @@ pool_avg <- pool_gain |>
 pool_avg |> kable(digits = 4, caption = "Average over maps and checkpoints (log-loss minus per-time elastic net)")
 ```
 
+## Pooling without positions: the pooled baseline {#pooled-baseline}
+
+The pooled model differs from the per-time models in two ways at once: it learns from every second, and it uses the position features. The **pooled baseline** fits the same three learners, on the same rows and folds, with the baseline features only (numeric state and bomb, plus the time terms). The four combinations separate the two effects, each paired by resample against the per-time baseline of the same learner:
+
+| | per-time | pooled |
+|---|---|---|
+| **baseline features** | reference | effect of pooling |
+| **+ position features** | effect of positions | both |
+
+If pooling and positions were additive, "both" would equal the sum of the two single effects; the last table tests the positions inside the pooled model directly (pooled objective minus pooled baseline).
+
+```{r}
+#| label: pooled-baseline-compare
+#| eval: !expr pooled_ok
+#| fig-height: 7
+pb_learners <- c("glmnet", "xgb", "lgbm")
+four <- bind_rows(
+  met |> filter(set %in% c("baseline", "objective"), learner %in% pb_learners) |>
+    transmute(map, t, Resample, metric, value, learner, model = paste0("per_time_", set)),
+  pooled_met |> filter(t %in% checkpoints, learner %in% paste0("pooled_", pb_learners)) |>
+    transmute(map, t, Resample, metric, value, learner = sub("^pooled_", "", learner),
+              model = "pooled_objective"),
+  pooled_base_met |> filter(t %in% checkpoints) |>
+    transmute(map, t, Resample, metric, value, learner = sub("^pooled_base_", "", learner),
+              model = "pooled_baseline"))
+
+four_gain <- paired_gain(four, reference = "per_time_baseline", by = c("map", "t", "learner"))
+four_avg <- four_gain |>
+  filter(metric == "logLoss") |>
+  group_by(learner, model) |>
+  summarise(mean_gain = mean(mean_gain), cells_better = sum(share_better > 0.5), cells = n(),
+            .groups = "drop") |>
+  mutate(model = factor(model, levels = c("per_time_objective", "pooled_baseline", "pooled_objective")))
+
+four_avg |>
+  arrange(learner, model) |>
+  transmute(learner, comparison = recode(as.character(model),
+                                         per_time_objective = "positions (per-time objective)",
+                                         pooled_baseline = "pooling (pooled baseline)",
+                                         pooled_objective = "both (pooled objective)"),
+            mean_gain, better_in = paste(cells_better, "of", cells)) |>
+  kable(digits = 4, caption = "Log-loss minus the per-time baseline of the same learner, averaged over maps and checkpoints (paired; negative = better)")
+
+four_gain |>
+  filter(metric == "logLoss", learner == "glmnet") |>
+  select(map, t, model, mean_gain) |>
+  pivot_wider(names_from = model, values_from = mean_gain) |>
+  kable(digits = 4, caption = "Elastic net: log-loss minus the per-time baseline at each checkpoint (paired; negative = better)")
+
+four_gain |>
+  filter(metric == "logLoss") |>
+  mutate(model = factor(model, levels = c("per_time_objective", "pooled_baseline", "pooled_objective"))) |>
+  ggplot(aes(t, mean_gain, colour = model)) +
+  geom_hline(yintercept = 0, linetype = 2) +
+  geom_line(position = position_dodge(width = 4)) +
+  geom_pointrange(aes(ymin = lo, ymax = hi), size = 0.15, position = position_dodge(width = 4)) +
+  facet_grid(learner ~ map) +
+  scale_x_continuous(breaks = checkpoints) +
+  scale_colour_manual(values = c(per_time_objective = "#7b3294", pooled_baseline = "grey45",
+                                 pooled_objective = "#1a9641")) +
+  labs(title = "Pooling and positions, each against the per-time baseline of the same learner",
+       subtitle = "Log-loss difference, paired by resample; below 0 = better. Bars: 10-90 % over resamples",
+       x = "seconds after freeze end", y = "model minus per-time baseline", colour = NULL)
+
+# Positions inside the pooled model: pooled objective minus pooled baseline.
+pos_in_pool <- paired_gain(four |> filter(model %in% c("pooled_baseline", "pooled_objective")),
+                           reference = "pooled_baseline", by = c("map", "t", "learner")) |>
+  filter(metric == "logLoss")
+pos_in_pool |>
+  group_by(learner, map) |>
+  summarise(mean_gain = mean(mean_gain), cells_better = sum(share_better > 0.5), cells = n(),
+            best_t = t[which.min(mean_gain)], best_gain = min(mean_gain), .groups = "drop") |>
+  kable(digits = 4, caption = "Position features inside the pooled model: pooled objective minus pooled baseline (log-loss; negative = positions help)")
+
+pb <- \(lr, md) four_avg |> filter(learner == lr, model == md)
+pip_glm <- pos_in_pool |> filter(learner == "glmnet")
+```
+
+```{r}
+#| label: pooled-baseline-text
+#| results: asis
+if (pooled_ok) {
+  cat(sprintf(paste(
+    "For the elastic net, pooling alone changes the log-loss by %+.4f against the per-time baseline (better in %d of %d cells),",
+    "positions alone by %+.4f (%d of %d) and both together by %+.4f (%d of %d).",
+    "Inside the pooled model the positions change the log-loss by %+.4f on average and are better in %d of %d cells.",
+    "For LightGBM the three numbers are %+.4f (pooling), %+.4f (positions) and %+.4f (both).\n"),
+    pb("glmnet", "pooled_baseline")$mean_gain, pb("glmnet", "pooled_baseline")$cells_better, pb("glmnet", "pooled_baseline")$cells,
+    pb("glmnet", "per_time_objective")$mean_gain, pb("glmnet", "per_time_objective")$cells_better, pb("glmnet", "per_time_objective")$cells,
+    pb("glmnet", "pooled_objective")$mean_gain, pb("glmnet", "pooled_objective")$cells_better, pb("glmnet", "pooled_objective")$cells,
+    mean(pip_glm$mean_gain), sum(pip_glm$share_better > 0.5), nrow(pip_glm),
+    pb("lgbm", "pooled_baseline")$mean_gain, pb("lgbm", "per_time_objective")$mean_gain, pb("lgbm", "pooled_objective")$mean_gain))
+}
+```
+
 ## The whole round second by second
 
 The pooled models predict every second, so their out-of-match log-loss can be drawn as a continuous curve. The points are the per-time elastic net at the checkpoints. As everywhere, each second has its own set of live rounds, so the level falls as rounds are decided; compare models at the same second.
@@ -870,7 +996,7 @@ The pooled models predict every second, so their out-of-match log-loss can be dr
 #| label: pooled-curve
 #| eval: !expr pooled_ok
 #| fig-height: 7
-pooled_met |>
+bind_rows(pooled_met, pooled_base_met |> filter(learner == "pooled_base_glmnet")) |>
   filter(metric == "logLoss") |>
   group_by(map, t, learner) |> summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop") |>
   ggplot(aes(t, logLoss, colour = learner)) +
@@ -880,7 +1006,7 @@ pooled_met |>
              aes(t, logLoss), inherit.aes = FALSE, size = 2) +
   facet_wrap(~ map, ncol = 1) +
   scale_x_continuous(breaks = checkpoints) +
-  labs(title = "Out-of-match log-loss at every second (pooled models; points = per-time elastic net)",
+  labs(title = "Out-of-match log-loss at every second (pooled models, incl. the pooled baseline elastic net; points = per-time elastic net)",
        x = "seconds after freeze end", y = "mean log-loss", colour = NULL)
 
 # Pooled XGBoost: share of mean |SHAP| by family, including the time feature.
@@ -949,8 +1075,10 @@ n_boost_better <- nrow(best_single) - n_glmnet_best
 ```{r}
 #| label: headline-pooled
 #| eval: !expr pooled_ok
-pool_line <- sprintf("**One model for the whole round.** Trained on every second of every round, the best pooled or mixed model (%s) changes the log-loss by %+.4f against the per-time elastic net on average over maps and checkpoints, and the pooled LightGBM by %+.4f.",
-                     best_pool$model, best_pool$mean_gain, pl_lgbm$mean_gain)
+pool_line <- sprintf("**One model for the whole round.** Trained on every second of every round, the best pooled or mixed model (%s) changes the log-loss by %+.4f against the per-time elastic net on average over maps and checkpoints, and the pooled LightGBM by %+.4f. The pooled baseline separates the two ingredients: for the elastic net, pooling without positions gives %+.4f against the per-time baseline, positions without pooling %+.4f, and both %+.4f.",
+                     best_pool$model, best_pool$mean_gain, pl_lgbm$mean_gain,
+                     pb("glmnet", "pooled_baseline")$mean_gain, pb("glmnet", "per_time_objective")$mean_gain,
+                     pb("glmnet", "pooled_objective")$mean_gain)
 ```
 
 `r if (exists("pool_line")) pool_line else ""`
@@ -959,7 +1087,6 @@ pool_line <- sprintf("**One model for the whole round.** Trained on every second
 
 * **Sample size.** About 30 matches per map and 100–550 live rounds per time. Gains below about 0.005 log-loss are within resampling noise; the paired p-values are optimistic because resamples overlap.
 * **Selection over time.** Later times contain only the rounds still live, so levels at different times describe different rounds; the comparisons that matter are within a time.
-* **Shared tuning.** Members are tuned on all folds before their out-of-fold predictions are combined, so the fitted ensembles (weighted, stacked) are mildly optimistic, like the members' own CV scores.
 * **Tuning is not nested.** Each learner's settings are chosen on the same resamples that score it, so its best score, and the weighted and stacked ensembles built from it, are slightly optimistic. The grids are small, so the effect is small; it applies equally to the baseline and to the position sets, so the gains are less affected than the levels.
 * **Two maps, one pool of teams.** Results may differ for other maps or for a different level of play.
 

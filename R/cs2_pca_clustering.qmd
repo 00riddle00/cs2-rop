@@ -39,6 +39,7 @@ This part describes the state of a round 30 seconds after freeze time ends, for 
 * **Prediction.** Out-of-match ROC AUC is about 0.81 (log-loss 0.52) on both maps for the elastic net and for PCA + logistic regression. Random forest and GBM are not better. Using cluster membership as the predictor loses 0.04–0.07 AUC: the clusters summarise the state but discard outcome-relevant detail. Equipment value of both sides, armour and players alive are the most important variables in every model.
 * **PCA versus PLS (NIPALS).** PLS-DA reaches its highest AUC with two or three components, where PCA + logistic regression needs four or five; on Mirage one principal component gives AUC 0.59 against 0.79 for one PLS component. This is the situation described in Lecture 4: the outcome-related direction is not the direction of largest variance.
 * **Granularity.** Replacing equipment totals by weapon and utility counts changes the geometry very little (RV coefficient 0.94) and does not improve prediction (the fine set is 0.001–0.017 AUC lower).
+* **Dependence between rounds.** Outcomes of consecutive rounds in the same half are positively correlated (lag-1 r = 0.27 on both maps), more than after shuffling the rounds within each half (0.06–0.10; permutation p < 0.001). With the economy removed the correlation disappears (−0.002 on Dust2, −0.07 on Mirage; p = 0.70 and 0.07): a round depends on the previous ones through the economy, which the feature sets contain, and not beyond it. The ICC of the CT win is close to zero (0.001 Dust2, 0.048 Mirage, both intervals include 0): matches differ little in how often the CT side wins, partly because the teams swap sides at half time.
 
 The analysis code shared with Part 3 (data loading, feature sets, model evaluation, clustering utilities) is in `cs2_helpers.R`.
 
@@ -158,6 +159,113 @@ snap_main |>
 ```
 
 About 46 % of rounds on both maps have at least one death by 30 s, and the win rate moves steeply with the alive difference: from about 50 % at equal numbers to 75–77 % with one extra CT and 0 % at a three-player deficit. The 30 s state therefore mixes two kinds of information. **Economy**, decided before the round, forms discrete regimes; **first-contact outcomes** (players alive, HP) form a continuous gradient. The `economy` and `condition` feature sets below separate the two.
+
+
+## Dependence between rounds of a match
+
+The rounds of a match are not independent observations: the same two teams play all of them, and the economy carries the result of each round into the next (loss bonus, saved weapons). Two measures put a size on this dependence, for the outcome this project predicts (a CT win) and for the same outcome after the economy has been taken out.
+
+* **Intraclass correlation (ICC).** The share of the variance of the outcome that lies between matches rather than between rounds of one match, from the one-way ANOVA estimator for unbalanced groups. ICC = 0 means that knowing the match says nothing about a round; a positive ICC means that rounds of one match resemble each other, so the effective sample size is smaller than the number of rounds.
+* **Lag-1 autocorrelation.** The correlation between the outcomes of consecutive rounds of the same half (rounds 1–12 or 13–24, so that the same team plays CT in both rounds; pistol and overtime rounds left out). It mixes two sources: differences in team strength between matches (the same as the ICC) and dependence on the order of the rounds (momentum). Shuffling the rounds within each half keeps the first and destroys the second, so the lag-1 correlation of the shuffled data is the reference, and the share of 1,000 shuffles at least as far from that reference as the observed value is a permutation p-value for the order effect.
+* **Economy removed.** The residual y − p̂ of a logistic regression of the CT win on the map, both buy types (with their interaction) and the freeze-end equipment value of both sides. What remains of the ICC and the lag-1 correlation in the residual is dependence that does not run through the economy.
+
+Intervals are 95 % match-bootstrap intervals (1,000 resamples of whole matches; a match drawn twice counts as two matches). The economy model is fitted once on all rounds; it is a description of the outcome, not a predictor.
+
+```{r}
+#| label: round-dependence
+# Rounds of the main analysis in play order; a half is rounds 1-12 or 13-24.
+dep <- rounds |>
+  filter(regime %in% main_regimes) |>
+  mutate(half = ifelse(round_num <= 12, 1L, 2L)) |>
+  arrange(map, match_id, round_num)
+
+# Economy-adjusted outcome: residual of a logistic model on the freeze-end economy.
+econ_fit <- suppressWarnings(stats::glm(
+  y ~ map + ct_buy_type * t_buy_type + log1p(ct_equipment_freeze_end) + log1p(t_equipment_freeze_end),
+  family = stats::binomial, data = dep, na.action = stats::na.exclude))
+dep$y_resid <- dep$y - as.numeric(stats::fitted(econ_fit))
+
+# One-way ANOVA estimator of the intraclass correlation (unbalanced groups).
+icc_anova <- function(v, g) {
+  ok <- !is.na(v); v <- v[ok]; g <- factor(g[ok])
+  k <- nlevels(g); N <- length(v); n_i <- tabulate(g, k)
+  if (k < 2 || N <= k) return(NA_real_)
+  n0 <- (N - sum(n_i^2) / N) / (k - 1)
+  m_i <- as.numeric(tapply(v, g, mean)); m <- mean(v)
+  msb <- sum(n_i * (m_i - m)^2) / (k - 1)
+  msw <- sum((v - m_i[as.integer(g)])^2) / (N - k)
+  (msb - msw) / (msb + (n0 - 1) * msw)
+}
+
+# Lag-1 autocorrelation over consecutive rounds of the same half of a match
+# (d sorted by match and round).
+lag1 <- function(d, v) {
+  x <- d[[v]]; n <- length(x)
+  if (n < 4) return(NA_real_)
+  key <- paste(d$match_id, d$half)
+  prev <- c(NA, x[-n])
+  same <- c(FALSE, key[-1] == key[-n] & d$round_num[-1] == d$round_num[-n] + 1)
+  ok <- same & !is.na(x) & !is.na(prev)
+  if (sum(ok) < 3) return(NA_real_)
+  stats::cor(x[ok], prev[ok])
+}
+
+# 95 % interval of a statistic over resamples of whole matches.
+match_boot_stat <- function(d, stat, B = 1000) {
+  rows <- split(seq_len(nrow(d)), d$match_id)
+  reps <- replicate(B, {
+    s <- sample(names(rows), replace = TRUE)
+    idx <- unlist(rows[s], use.names = FALSE)
+    b <- d[idx, , drop = FALSE]
+    b$match_id <- rep(seq_along(s), lengths(rows[s]))
+    stat(b)
+  })
+  stats::quantile(reps, c(0.025, 0.975), na.rm = TRUE)
+}
+
+# Shuffle values within groups (here: the rounds of one half of one match).
+shuffle_within <- function(x, g) {
+  for (ii in split(seq_along(x), g)) x[ii] <- x[ii[sample.int(length(ii))]]
+  x
+}
+
+set.seed(seed)
+dep_tbl <- purrr::map_dfr(sort(unique(dep$map)), \(mp) {
+  d <- as.data.frame(dep[dep$map == mp, c("match_id", "half", "round_num", "y", "y_resid")])
+  purrr::map_dfr(c("y", "y_resid"), \(v) {
+    icc_ci <- match_boot_stat(d, \(b) icc_anova(b[[v]], b$match_id))
+    lag_ci <- match_boot_stat(d, \(b) lag1(b, v))
+    obs <- lag1(d, v)
+    null <- replicate(1000, {
+      s <- d; s[[v]] <- shuffle_within(d[[v]], paste(d$match_id, d$half)); lag1(s, v)
+    })
+    ref <- mean(null, na.rm = TRUE)
+    tibble(map = mp, outcome = if (v == "y") "CT win" else "CT win, economy removed",
+           rounds = sum(!is.na(d[[v]])), matches = length(unique(d$match_id)),
+           icc = icc_anova(d[[v]], d$match_id), icc_lo = icc_ci[[1]], icc_hi = icc_ci[[2]],
+           lag1 = obs, lag1_lo = lag_ci[[1]], lag1_hi = lag_ci[[2]],
+           lag1_shuffled = ref,
+           p_order = mean(abs(null - ref) >= abs(obs - ref), na.rm = TRUE))
+  })
+})
+
+dep_tbl |>
+  transmute(map = tools::toTitleCase(sub("^de_", "", map)), outcome, rounds, matches,
+            ICC = sprintf("%.3f (%.3f to %.3f)", icc, icc_lo, icc_hi),
+            `lag-1 r` = sprintf("%.3f (%.3f to %.3f)", lag1, lag1_lo, lag1_hi),
+            `lag-1 r, order shuffled` = sprintf("%.3f", lag1_shuffled),
+            `p (order)` = sprintf("%.3f", p_order)) |>
+  kable(caption = "Dependence between rounds of a match: ICC and lag-1 autocorrelation (95 % match-bootstrap intervals)")
+
+dep_text <- paste(vapply(sort(unique(dep_tbl$map)), \(mp) {
+  r <- dep_tbl[dep_tbl$map == mp & dep_tbl$outcome == "CT win", ]
+  e <- dep_tbl[dep_tbl$map == mp & dep_tbl$outcome == "CT win, economy removed", ]
+  sprintf("on %s the ICC is %.3f (%.3f with the economy removed) and the lag-1 correlation %.3f (%.3f with the economy removed, against %.3f after shuffling the order; p = %.3f)",
+          tools::toTitleCase(sub("^de_", "", mp)), r$icc, e$icc, r$lag1, e$lag1, e$lag1_shuffled, e$p_order)
+}, character(1)), collapse = "; ")
+```
+
+In numbers, `r dep_text`. A positive ICC means the rounds of a match are not independent draws, which is why every interval and every cross-validation fold in this project resamples whole matches rather than rounds. The comparison of the raw and the economy-adjusted rows shows how much of that dependence runs through the economy; the comparison of the observed and the shuffled lag-1 correlation shows whether the order of the rounds matters beyond what the match as a whole explains. Neither measure covers the snapshots within a round: consecutive 1-s snapshots of a round are near-copies that share one outcome, so their dependence is taken as given and handled by design (one snapshot per round per prediction time).
 
 # Feature sets
 
@@ -1152,6 +1260,6 @@ The two feature sets give almost the same configuration of rounds (RV 0.94 on bo
 
 * **Sample size.** 30 matches per map, about 550 rounds. Differences in AUC below about 0.01 are within resampling noise, and all inference resamples whole matches.
 * **One snapshot time.** Everything here is measured at 30 s. Part 3 repeats the prediction at later times, where the state is further developed and bomb plants become common.
-* **Time-dependent data.** Each round enters once, through its latest snapshot at or before 30 s, and only if it is still being played then; pistol and overtime rounds are kept apart. All preprocessing of the benchmark (centring, scaling, PCA, the k-means of `kmeans_rate`) is fitted inside the training folds of whole matches. The clusterings of this part are fitted on all rounds because they describe the data; the variable filters are only reported, not applied. Part 4 lists the safeguards of the whole project (section "Safeguards for time-dependent data").
+* **Time-dependent data.** The dependence between rounds of a match is measured (ICC and lag-1 autocorrelation, before and after the economy); the dependence between snapshots of a round is not tested but handled by design. Each round enters once, through its latest snapshot at or before 30 s, and only if it is still being played then; pistol and overtime rounds are kept apart. All preprocessing of the benchmark (centring, scaling, PCA, the k-means of `kmeans_rate`) is fitted inside the training folds of whole matches. The clusterings of this part are fitted on all rounds because they describe the data; the variable filters are only reported, not applied. Part 4 lists the safeguards of the whole project (section "Safeguards for time-dependent data").
 * **No positions.** This part uses only counts and equipment. Part 3 adds where the players are, using the same snapshot definition, the same keys (`match_id`, `map`, `part`, `round_num`, `tick`) and the same match-grouped evaluation, so its results compare directly with the benchmark above.
 * **Bomb plant times.** In 34 T-win rounds `plant_tick` is later than `end_tick` (a plant after the round was already won by elimination). Part 3 therefore takes the bomb state from the round-state snapshots, not from `rounds.parquet`.
