@@ -25,11 +25,15 @@ library(arrow)
 library(knitr)
 library(scales)
 
-rounds_file <- "data/analysis/rounds.parquet"
-states_file <- "data/analysis/round_states.parquet"
-enriched_file <- "data/analysis/round_states_enriched.parquet"
-figures_dir <- "reports/figures/cs2_combined_analysis"
-tables_dir <- "data/analysis/cs2_combined_analysis"
+# Paths from the repository root (found from cs2-rop.Rproj), whichever folder the report is
+# rendered from, so figures always land in reports/figures/cs2_combined_analysis.
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org")
+project_dir <- here::here()
+rounds_file <- file.path(project_dir, "data/analysis/rounds.parquet")
+states_file <- file.path(project_dir, "data/analysis/round_states.parquet")
+enriched_file <- file.path(project_dir, "data/analysis/round_states_enriched.parquet")
+figures_dir <- file.path(project_dir, "reports/figures/cs2_combined_analysis")
+tables_dir <- file.path(project_dir, "data/analysis/cs2_combined_analysis")
 dir.create(figures_dir, showWarnings = FALSE, recursive = TRUE)
 dir.create(tables_dir, showWarnings = FALSE, recursive = TRUE)
 
@@ -264,7 +268,7 @@ p_duration <- ggplot(rounds, aes(x = round_duration_s, colour = map)) +
                  position = "identity") +
   scale_colour_manual(values = c(Dust2 = "#4a7fb5", Mirage = "#d9a03f")) +
   facet_wrap(~map, ncol = 1) +
-  labs(title = "Round-duration distribution", x = "Round duration (seconds)", y = "Rounds")
+  labs(x = "Round duration (seconds)", y = "Rounds")
 p_duration
 save_pdf(p_duration, "01_round_duration_distribution.pdf", 8, 7)
 ```
@@ -282,14 +286,14 @@ side_distribution <- rounds |>
 p_side <- ggplot(side_distribution, aes(map, percentage, fill = side)) +
   geom_col(width = .68) +
   geom_text(aes(label = sprintf("%.1f%%", percentage)),
-            position = position_stack(vjust = .5), colour = "white", fontface = "bold") +
+            position = position_stack(vjust = .5), size = 3, colour = "black") +
   scale_fill_manual(values = c(CT = "#4a7fb5", T = "#d9a03f")) +
   scale_y_continuous(limits = c(0, 100), labels = \(x) paste0(x, "%"),
                      expand = c(0, 0)) +
   scale_fill_manual(values = c(T = "#d9a03f", CT = "#4a7fb5")) +
-  labs(title = "Round-win share by map and side", x = NULL, y = "Share of rounds", fill = "Side")
+  labs(x = NULL, y = "Share of rounds", fill = "Side")
 p_side
-save_pdf(p_side, "02_side_win_share_by_map.pdf", 7, 5)
+save_pdf(p_side, "02_side_win_share_by_map.pdf", 3.4, 2.8)
 ```
 
 ### Win conditions by map
@@ -314,19 +318,24 @@ condition_palette <- c(
   target_saved = "#86aaa6",
   terrorists_win = "#b97862"
 )
+condition_labels <- c(
+  bomb_defused = "Bomb Defused", ct_win = "CT Win", "NA" = "N/A",
+  target_bombed = "Target Bombed", target_saved = "Target Saved", terrorists_win = "Terrorist Win"
+)
 p_conditions <- ggplot(win_condition_summary,
                        aes(x = map, y = pct_of_map_rounds, fill = reason_label)) +
   geom_col(width = .68) +
-  scale_fill_manual(values = condition_palette, na.value = "#9a9b70") +
+  scale_fill_manual(values = condition_palette, na.value = "#9a9b70",
+                    labels = \(x) unname(condition_labels[x])) +
   geom_text(aes(label = if_else(pct_of_map_rounds >= 5,
                                 sprintf("%.1f%%", pct_of_map_rounds), "")),
-            position = position_stack(vjust = .5), size = 3) +
+            position = position_stack(vjust = .5), size = 3, colour = "black") +
   scale_y_continuous(limits = c(0, 100), labels = \(x) paste0(x, "%"),
                      expand = c(0, 0)) +
-  labs(title = "Round-win condition distribution by map", x = NULL,
+  labs(x = NULL,
        y = "Share of rounds", fill = "Win condition")
 p_conditions
-save_pdf(p_conditions, "03_win_condition_distribution.pdf", 9, 6)
+save_pdf(p_conditions, "03_win_condition_distribution.pdf", 4.4, 2.8)
 ```
 
 ### Team performance by map and side
@@ -382,8 +391,7 @@ p_team_side <- ggplot(team_map_side_summary,
   coord_flip() + facet_wrap(~map) +
   scale_y_continuous(limits = c(0, 100), labels = \(x) paste0(x, "%")) +
   scale_fill_manual(values = c(T = "#d9a03f", CT = "#4a7fb5")) +
-  labs(title = "Professional team round-win rate by map and side",
-       x = NULL, y = "Rounds won on side (%)", fill = "Side")
+  labs(x = NULL, y = "Rounds won on side (%)", fill = "Side")
 p_team_side
 save_pdf(p_team_side, "04_team_win_rate_by_map_side.pdf", 12, 9)
 ```
@@ -412,8 +420,7 @@ p_team_wins <- ggplot(team_round_outcomes,
             hjust = -.12, size = 3) +
   scale_y_continuous(expand = expansion(mult = c(0, .18)),
                      labels = \(x) paste0(x, "%")) +
-  labs(title = "Share of recorded round wins by team and map",
-       x = NULL, y = "Share of winning-team records")
+  labs(x = NULL, y = "Share of winning-team records")
 p_team_wins
 save_pdf(p_team_wins, "05_team_round_win_share.pdf", 12, 9)
 ```
@@ -458,7 +465,7 @@ p_alive <- ggplot(alive, aes(t_alive, ct_alive, fill = ct_win_rate)) +
                        midpoint = .5, limits = c(0, 1), labels = percent) +
   scale_x_continuous(breaks = 0:5) + scale_y_continuous(breaks = 0:5) +
   coord_equal() + facet_wrap(~map) +
-  labs(title = "CT win rate by alive players", x = "T players alive",
+  labs(x = "T players alive",
        y = "CT players alive", fill = "CT win rate",
        caption = "Cells with fewer than 20 rounds are omitted.")
 p_alive
@@ -506,8 +513,7 @@ p_round_end <- ggplot(round_end_long, aes(map, value, fill = side)) +
   scale_fill_manual(values = c(CT = "#4a7fb5", T = "#d9a03f")) +
   facet_grid(metric ~ ., scales = "free_y") +
   scale_fill_manual(values = c(T = "#d9a03f", CT = "#4a7fb5")) +
-  labs(title = "Round-end alive players and team health",
-       x = NULL, y = "Value", fill = "Side")
+  labs(x = NULL, y = "Value", fill = "Side")
 p_round_end
 save_pdf(p_round_end, "07_round_end_alive_and_health.pdf", 8, 7)
 ```
@@ -535,8 +541,7 @@ p_alive_dist <- ggplot(round_end_alive_dist,
   scale_y_continuous(labels = \(x) paste0(x, "%"),
                      expand = expansion(mult = c(0, .12))) +
   scale_fill_manual(values = c(T = "#d9a03f", CT = "#4a7fb5")) +
-  labs(title = "Round-end alive-player distribution",
-       x = "Players alive", y = "Share within map and side", fill = "Side")
+  labs(x = "Players alive", y = "Share within map and side", fill = "Side")
 p_alive_dist
 save_pdf(p_alive_dist, "08_round_end_alive_distribution.pdf", 9, 5)
 ```
@@ -639,7 +644,7 @@ p_plant <- ggplot(plant_summary, aes(map, plant_rate_pct, fill = map)) +
   geom_text(aes(label = sprintf("%.1f%%", plant_rate_pct)), vjust = -.35) +
   scale_y_continuous(limits = c(0, 100), labels = \(x) paste0(x, "%"),
                      expand = expansion(mult = c(0, .08))) +
-  labs(title = "Bomb plant rate by map", x = NULL, y = "Rounds with a plant (%)")
+  labs(x = NULL, y = "Rounds with a plant (%)")
 p_plant
 save_pdf(p_plant, "09_bomb_plant_rate.pdf", 7, 5)
 
@@ -659,7 +664,7 @@ p_site <- ggplot(plant_site, aes(map, pct, fill = as.character(plant_site))) +
   scale_fill_manual(values = c("A" = "#B86F5C", "B" = "#5E8C8A")) +
   scale_y_continuous(limits = c(0, 100), labels = \(x) paste0(x, "%"),
                      expand = c(0, 0)) +
-  labs(title = "Bomb plant-site distribution", x = NULL,
+  labs(x = NULL,
        y = "Share of planted rounds (%)", fill = "Site")
 p_site
 save_pdf(p_site, "10_bomb_plant_site_distribution.pdf", 7, 5)
@@ -697,7 +702,7 @@ p_plant_outcome <- ggplot(plant_outcomes,
             vjust = -.3, size = 3) +
   scale_y_continuous(limits = c(0, 100), labels = \(x) paste0(x, "%"),
                      expand = expansion(mult = c(0, .1))) +
-  labs(title = "T round-win rate by bomb-plant status", x = NULL, y = "T round wins (%)") +
+  labs(x = NULL, y = "T round wins (%)") +
   theme(axis.text.x = element_text(angle = 20, hjust = 1))
 p_plant_outcome
 save_pdf(p_plant_outcome, "11_t_win_rate_by_plant_status.pdf", 9, 5)
@@ -752,8 +757,7 @@ p_timing <- ggplot(timing_long, aes(reason_label, median_seconds, fill = reason_
   geom_text(aes(label = sprintf("%.1f s", median_seconds)), vjust = -.3, size = 2.8) +
   facet_grid(timing ~ map, scales = "free_y") +
   scale_y_continuous(expand = expansion(mult = c(0, .15))) +
-  labs(title = "Median bomb-plant timing by round outcome",
-       x = "Round outcome", y = "Median time (seconds)") +
+  labs(x = "Round outcome", y = "Median time (seconds)") +
   theme(axis.text.x = element_text(angle = 30, hjust = 1))
 p_timing
 save_pdf(p_timing, "12_bomb_plant_timing.pdf", 11, 7)
@@ -777,7 +781,7 @@ p_buy <- ggplot(buy, aes(t_buy_type, ct_buy_type, fill = ct_win_rate)) +
   geom_text(aes(label = sprintf("%.0f%%\nn=%d", 100 * ct_win_rate, n)), size = 3) +
   scale_fill_gradient2(low = "#d9a03f", mid = "white", high = "#4a7fb5",
                        midpoint = .5, limits = c(0, 1), labels = percent) +
-  labs(title = "CT win rate by buy-type matchup", x = "T buy type",
+  labs(x = "T buy type",
        y = "CT buy type", fill = "CT win rate",
        caption = "Buy types are recorded at freeze end; missing buy types are excluded.")
 p_buy
@@ -821,8 +825,7 @@ p_alive_30 <- ggplot(alive_outcome_30s,
             vjust = -.35) +
   scale_y_continuous(limits = c(0, 100), labels = \(x) paste0(x, "%"),
                      expand = expansion(mult = c(0, .1))) +
-  labs(title = "CT win rate by alive-player advantage at 30 seconds",
-       x = NULL, y = "CT round wins (%)")
+  labs(x = NULL, y = "CT round wins (%)")
 p_alive_30
 save_pdf(p_alive_30, "14_alive_advantage_at_30s.pdf", 8, 5)
 ```
