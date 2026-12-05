@@ -68,7 +68,7 @@ grid_times  <- c(0, 15, seq(30, 115, by = 5))
 new_families <- c("retake", "race", "carrier", "isolation", "firepower", "movement", "mc_objective")
 run_pooled  <- TRUE                                   # one model for the whole round (section 9)
 pool_step   <- 1                                      # training snapshot every pool_step s
-cache_version <- "p4-v1"                              # bump to force a refit
+cache_version <- "p4-v2"                              # bump to force a refit
 
 n_workers <- start_parallel()
 theme_set(theme_minimal())
@@ -130,7 +130,7 @@ The protocol is the one of Parts 2 and 3, with one change that makes comparisons
 * **Paired gains.** A set or learner is compared with a reference resample by resample: same training matches, same test matches. The tables give the mean gain, the 10–90 % range over resamples, the share of resamples in which it wins, and a t-test p-value, which is optimistic because repeated-CV resamples overlap.
 * **Placebo.** With 100–550 rounds per time, a flexible learner can look better when more columns are added even if the columns carry no information, for example because random forest's random choice of split variables then spreads over more columns and regularises the forest. To measure that effect, every comparison includes a **placebo set**: the baseline plus a copy of all new position features whose rows have been permuted together (`placebo_block()`). The copy has exactly the distribution and correlations of the real features but no link to the round. A learner's gain from the placebo is its noise floor; a real gain has to exceed it.
 
-**Feature sets.** All sets are built from the families exported by Part 3; families that are nearly constant at a time (for example the retake features before plants are common) are removed at that time by the near-zero-variance filter.
+**Feature sets.** All sets are built from the families exported by Part 3. Features that are constant over all rounds of a time (for example a region nobody holds) are removed at that time; they carry no information in any training fold. Rare but non-constant features (the retake features before plants are common) are kept: a near-zero-variance filter would decide on all rounds, the test matches included, so they are left to the learners, and the elastic net and k-NN drop a column that is constant within a training fold.
 
 | set | features |
 |---|---|
@@ -140,7 +140,7 @@ The protocol is the one of Parts 2 and 3, with one change that makes comparisons
 | `target` | compact + the relevant-site features (the best set of earlier versions of Part 3) |
 | `target+<family>` | target + one new family: retake, race, carrier, isolation, firepower, movement, mc_objective |
 | `objective` | target + all new families |
-| `slots` | baseline + position slots |
+| `slots` | baseline + position slots, fitted by k-means inside each training fold from the raw positions (`cs2_slot_glmnet`) |
 | `all` | objective + slots + all region counts, distances and map control |
 | `placebo` | baseline + permuted copy of the objective features |
 
@@ -152,11 +152,11 @@ time_frame <- function(m, t) {
   d <- d[, vapply(d, \(v) !anyNA(v), logical(1))]          # features that do not exist at t
   g <- groups_tbl |> filter(map == m, feature %in% names(d))
   fam <- split(g$feature, g$group)
+  # Only columns constant over all rounds of this time are dropped (no information in any
+  # fold). Raw positions are kept whole: the slots are built from them inside each fold.
   usable <- function(vars, nm) {
-    if (!length(vars)) return(vars)
-    if (nm == "numeric") return(vars[vapply(d[vars], \(v) stats::sd(v) > 0, logical(1))])
-    nz <- caret::nearZeroVar(as.data.frame(d[vars]), saveMetrics = TRUE)
-    vars[!(nz$zeroVar | nz$nzv)]
+    if (!length(vars) || nm == "slots") return(vars)
+    vars[vapply(d[vars], \(v) isTRUE(stats::sd(v) > 0), logical(1))]
   }
   list(df = d, fam = purrr::imap(fam, usable))
 }
@@ -186,8 +186,33 @@ match_folds <- purrr::map(features, \(d) make_match_folds(d$match_id, cv_folds, 
 
 set_sizes <- purrr::map_dfr(maps, \(m) purrr::map_dfr(checkpoints, \(t)
   tibble(map = map_label[[m]], t = t, !!!as.list(lengths(make_sets(time_frame(m, t)$fam))))))
-set_sizes |> kable(caption = "Number of features in each set after the near-zero-variance filter")
+set_sizes |> kable(caption = "Number of features in each set (constant columns removed; the slots sets count the raw position columns)")
 ```
+
+## Safeguards for time-dependent data
+
+The data are time-dependent: a round is a sequence of 1-s snapshots that share one outcome, and the rounds of a match share teams and economy. Data mining on such data fails in a few typical ways: dependent rows treated as independent, information from after the prediction time, preprocessing that sees the test data, and comparisons across times that mix different rounds. The table lists what the research does against each, across all parts; the two rows marked *new* were added in this version.
+
+| risk | what the research does | where |
+|---|---|---|
+| Snapshots of a round, and rounds of a match, are not independent | Every split keeps whole matches together: match-grouped folds (5 × 5) for every model, a match bootstrap for every interval | Parts 2–5 |
+| A random split of snapshots puts second 40 of a round in training and second 41 in the test set | Never used. One fold assignment per map is shared by all prediction times, so a match is a test match at every time | Parts 4, 5 |
+| Information from after the prediction time | Features come from the latest snapshot at or before t; movement looks 3 s back; the dense export carries map control forward from the latest earlier time; round results (duration, winner, win reason) are never features; win streaks count earlier rounds only | Parts 2–4 |
+| Late times hold a selected sample (rounds still live) | Each time uses only the rounds live at t; comparisons are made within a time and paired on the same test matches | Parts 3, 4 |
+| Many rows per round overstate the sample | The pooled model learns from every second but is tuned and scored on the same match folds, second by second | Part 4 |
+| Round types that behave differently | Pistol and overtime rounds are separate regimes, outside the main analysis | Parts 2–5 |
+| Preprocessing that sees the test data | Centring, scaling, PCA and k-means of the Part 2 benchmark, ensemble weights and stacking are fitted on training folds only; Part 5 predicts each round from a win-probability model fitted without its match | Parts 2, 4, 5 |
+| *New:* fills and filters estimated from all rounds | Missing values get fixed values (a distance: the longest walking distance on the map; otherwise 0, or 0.5 for the T lean); only columns constant over all rounds of a time are dropped. No exported value depends on other rounds | Parts 3, 4 |
+| *New:* position slots fitted on all rounds | Part 3 exports the raw positions; the slots are fitted by k-means inside every training fold and the test rounds assigned to those centres | Parts 3, 4 |
+| Spurious gains from extra columns | A placebo copy of the features with permuted rows gives each learner's noise floor | Parts 4, 5 |
+
+What is **not** done, and what it means for the results:
+
+* **Tuning is not nested**, so the best setting of each learner is scored on the resamples that chose it (see the limitations).
+* **No validation in time order.** Training on earlier matches and testing on later ones would also test how well the models carry over between tournaments and game patches.
+* **Survival is conditioned on, not modelled.** Rounds that end early leave the later times; a competing-risks hazard model would treat the end of the round as the event.
+* **Many comparisons.** 18 map × time cells and several families are tested; the paired p-values are optimistic because repeated-CV resamples overlap.
+* **Descriptive clusters use all matches.** T setups, death hotspots and the 30-s slot labels are fitted on all matches. They describe the map and are never used as predictors.
 
 # What do the position features add? (elastic net) {#feature-value}
 
@@ -210,10 +235,15 @@ fit_time <- function(m, t, mode = "full") {
   }
   slims <- list()
   for (lr in names(plan)) for (st in plan[[lr]]) {
-    x <- make_matrix(df, sets[[st]])
+    # Sets with raw positions (slots, all) are fitted with the elastic net whose slots are
+    # built inside each training fold; the positions are kept as exported (no column dropped).
+    with_pos <- any(grepl("^pos_", sets[[st]]))
+    if (with_pos && lr != "glmnet") next
+    x <- make_matrix(df, sets[[st]], drop_constant = !with_pos)
     specs <- part4_specs(ncol(x), colnames(x))
     slims[[paste(st, lr, sep = "|")]] <-
-      fit_slim(x, df$outcome, idx, lr, specs, seed = seed, importance = st %in% core)
+      fit_slim(x, df$outcome, idx, if (with_pos) "glmnet_slots" else lr, specs,
+               seed = seed, importance = st %in% core)
   }
   list(map = m, t = t, n = nrow(df), planted = mean(df$bomb_planted),
        sets = sets, y = as.integer(df$outcome == "CT_win"), slims = slims)
@@ -917,7 +947,7 @@ pool_line <- sprintf("**One model for the whole round.** Trained on every second
 * **Sample size.** About 30 matches per map and 100–550 live rounds per time. Gains below about 0.005 log-loss are within resampling noise; the paired p-values are optimistic because resamples overlap.
 * **Selection over time.** Later times contain only the rounds still live, so levels at different times describe different rounds; the comparisons that matter are within a time.
 * **Shared tuning.** Members are tuned on all folds before their out-of-fold predictions are combined, so the fitted ensembles (weighted, stacked) are mildly optimistic, like the members' own CV scores.
-* **Features fitted outside the folds.** Position slots (k-means) and the median / maximum fills of Part 3 use all rounds of a time. They use no outcome, so the leak is limited to the distribution of positions in the test matches.
+* **Tuning is not nested.** Each learner's settings are chosen on the same resamples that score it, so its best score, and the weighted and stacked ensembles built from it, are slightly optimistic. The grids are small, so the effect is small; it applies equally to the baseline and to the position sets, so the gains are less affected than the levels.
 * **Two maps, one pool of teams.** Results may differ for other maps or for a different level of play.
 
 ```{r}

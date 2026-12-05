@@ -901,6 +901,130 @@ cs2_lgbm <- list(
 cs2_xgb  <- .strip_env(cs2_xgb)
 cs2_lgbm <- .strip_env(cs2_lgbm)
 
+# --- Position slots fitted inside each training fold + elastic net (Part 4, sets with slots).
+#     The position slots of Part 3 are k-means clusters of player positions. Fitted on all
+#     rounds they would let the test matches shape the slot centres, so this model learns them
+#     from the training rows of every resample instead:
+#       1. x holds the ordinary features and the raw positions pos_<side>_<i>_{x, y, z, alive}
+#          exported by Part 3 (alive = 0 marks a player who is not alive);
+#       2. per side, k-means with k_slots centres on the (x, y, z_weight * z) positions of the
+#          alive players of the training rows (as fit_slots() in Part 3);
+#       3. every round, training or test, gets per side the number of players nearest to each
+#          centre, the number of slots filled and the mean distance from the slot centres
+#          (0 when nobody of that side is alive);
+#       4. columns constant in the training rows are dropped, the rest centred and scaled with
+#          training means and SDs, and the elastic net is fitted.
+#     Tuning (alpha, lambda) is the same as caret's glmnet: one fit per alpha, every lambda of
+#     that alpha predicted from the same path. k_slots and z_weight are passed through train().
+cs2_slot_glmnet <- list(
+  label = "Elastic net with position slots fitted in the training fold",
+  library = "glmnet", type = "Classification",
+  parameters = data.frame(parameter = c("alpha", "lambda"), class = c("numeric", "numeric"),
+                          label = c("Mixing percentage", "Regularization parameter")),
+  grid = function(x, y, len = NULL, search = "grid") {
+    expand.grid(alpha = c(0, 0.5, 1), lambda = 10^seq(-4, -0.5, length.out = 20))
+  },
+  loop = function(grid) {
+    alph <- unique(grid$alpha)
+    loop <- data.frame(alpha = alph, lambda = NA_real_)
+    submodels <- vector(mode = "list", length = length(alph))
+    for (i in seq_along(alph)) {
+      np <- grid$lambda[grid$alpha == alph[i]]
+      loop$lambda[i] <- max(np)
+      submodels[[i]] <- data.frame(lambda = np[-which.max(np)])
+    }
+    list(loop = loop, submodels = submodels)
+  },
+  fit = function(x, y, wts, param, lev, last, weights, classProbs, k_slots = 5, z_weight = 2, ...) {
+    x <- as.data.frame(x)
+    pos <- grepl("^pos_(CT|T)_[0-9]+_(x|y|z|alive)$", names(x))
+    # Positions of the alive players of one side, one row per player (alive flag kept apart).
+    side_points <- function(x, side, z_weight) {
+      stems <- sub("x$", "", grep(paste0("^pos_", side, "_[0-9]+_x$"), names(x), value = TRUE))
+      stems <- stems[paste0(stems, "y") %in% names(x) & paste0(stems, "z") %in% names(x)]
+      lapply(stems, function(st) {
+        a <- if (paste0(st, "alive") %in% names(x)) x[[paste0(st, "alive")]] > 0.5 else rep(TRUE, nrow(x))
+        list(alive = a, P = cbind(x[[paste0(st, "x")]], x[[paste0(st, "y")]], z_weight * x[[paste0(st, "z")]]))
+      })
+    }
+    # Slot features of every row from fixed centres (a list with one k x 3 matrix per side).
+    build <- function(x, centres, z_weight, side_points) {
+      out <- list()
+      for (side in names(centres)) {
+        C <- centres[[side]]
+        cnt <- matrix(0, nrow(x), nrow(C), dimnames = list(NULL, paste0(side, "_slot_", seq_len(nrow(C)))))
+        dev <- numeric(nrow(x)); n <- numeric(nrow(x))
+        for (pl in side_points(x, side, z_weight)) {
+          d2 <- outer(rowSums(pl$P^2), rowSums(C^2), "+") - 2 * pl$P %*% t(C)
+          j <- max.col(-d2, ties.method = "first")
+          idx <- which(pl$alive)
+          if (!length(idx)) next
+          cnt[cbind(idx, j[idx])] <- cnt[cbind(idx, j[idx])] + 1
+          dev[idx] <- dev[idx] + sqrt(pmax(d2[cbind(idx, j[idx])], 0))
+          n[idx] <- n[idx] + 1
+        }
+        filled <- rowSums(cnt > 0)
+        out[[side]] <- cbind(cnt, filled, ifelse(n > 0, dev / pmax(n, 1), 0))
+        colnames(out[[side]])[ncol(cnt) + 1:2] <- paste0(side, c("_slots_filled", "_slot_dev"))
+      }
+      if (!length(out)) return(matrix(numeric(0), nrow(x), 0))
+      do.call(cbind, out)
+    }
+    centres <- list()
+    for (side in c("CT", "T")) {
+      pts <- side_points(x, side, z_weight)
+      P <- do.call(rbind, lapply(pts, function(pl) pl$P[pl$alive, , drop = FALSE]))
+      if (is.null(P) || nrow(P) < 2) next
+      k <- min(k_slots, nrow(unique(P)))
+      if (k < 1) next
+      set.seed(2026)
+      centres[[side]] <- stats::kmeans(P, centers = k, nstart = 25, iter.max = 100)$centers
+    }
+    environment(build) <- globalenv()
+    environment(side_points) <- globalenv()
+    X <- cbind(as.matrix(x[, !pos, drop = FALSE]), build(x, centres, z_weight, side_points))
+    keep <- apply(X, 2, function(v) isTRUE(stats::sd(v) > 0))
+    X <- X[, keep, drop = FALSE]
+    mu <- colMeans(X); s <- apply(X, 2, stats::sd)
+    Z <- sweep(sweep(X, 2, mu), 2, s, "/")
+    g <- glmnet::glmnet(Z, y, family = "binomial", alpha = param$alpha)
+    list(glmnet = g, centres = centres, build = build, side_points = side_points,
+         z_weight = z_weight, cols = colnames(X), mu = mu, s = s,
+         lambdaOpt = param$lambda, lev = lev)
+  },
+  prob = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
+    nd <- as.data.frame(newdata)
+    pos <- grepl("^pos_(CT|T)_[0-9]+_(x|y|z|alive)$", names(nd))
+    X <- cbind(as.matrix(nd[, !pos, drop = FALSE]),
+               modelFit$build(nd, modelFit$centres, modelFit$z_weight, modelFit$side_points))
+    Z <- sweep(sweep(X[, modelFit$cols, drop = FALSE], 2, modelFit$mu), 2, modelFit$s, "/")
+    as_df <- function(p) { out <- data.frame(1 - p, p); names(out) <- modelFit$lev; out }  # glmnet: P(2nd level)
+    out <- as_df(as.numeric(stats::predict(modelFit$glmnet, Z, s = modelFit$lambdaOpt, type = "response")))
+    if (!is.null(submodels)) {
+      P <- as.matrix(stats::predict(modelFit$glmnet, Z, s = submodels$lambda, type = "response"))
+      out <- c(list(out), lapply(seq_len(ncol(P)), function(j) as_df(as.numeric(P[, j]))))
+    }
+    out
+  },
+  predict = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
+    nd <- as.data.frame(newdata)
+    pos <- grepl("^pos_(CT|T)_[0-9]+_(x|y|z|alive)$", names(nd))
+    X <- cbind(as.matrix(nd[, !pos, drop = FALSE]),
+               modelFit$build(nd, modelFit$centres, modelFit$z_weight, modelFit$side_points))
+    Z <- sweep(sweep(X[, modelFit$cols, drop = FALSE], 2, modelFit$mu), 2, modelFit$s, "/")
+    as_cls <- function(p) factor(ifelse(p >= 0.5, modelFit$lev[2], modelFit$lev[1]), levels = modelFit$lev)
+    out <- as_cls(as.numeric(stats::predict(modelFit$glmnet, Z, s = modelFit$lambdaOpt, type = "response")))
+    if (!is.null(submodels)) {
+      P <- as.matrix(stats::predict(modelFit$glmnet, Z, s = submodels$lambda, type = "response"))
+      out <- c(list(out), lapply(seq_len(ncol(P)), function(j) as_cls(as.numeric(P[, j]))))
+    }
+    out
+  },
+  sort = function(x) x[order(-x$lambda, x$alpha), , drop = FALSE],
+  levels = function(x) x$lev
+)
+cs2_slot_glmnet <- .strip_env(cs2_slot_glmnet)
+
 # ---- 10. Part 4 evaluation: shared match folds, slim fits, ensembles ---------
 # One fold assignment per map, shared by every prediction time: match m is in the same
 # test fold at 0 s and at 115 s. Comparisons across times (and the pooled model) are
@@ -939,7 +1063,11 @@ part4_specs <- function(p, vars) {
     xgb       = list(method = cs2_xgb),
     lgbm      = list(method = cs2_lgbm),
     xgb_mono  = list(method = cs2_xgb, mono_signs = signs),
-    lgbm_mono = list(method = cs2_lgbm, mono_signs = signs)))
+    lgbm_mono = list(method = cs2_lgbm, mono_signs = signs),
+    # Sets with raw positions: slots fitted inside each training fold (cs2_slot_glmnet), with
+    # the elastic net's tuning grid and Part 3's slot settings (5 slots, height weighted x2).
+    glmnet_slots = list(method = cs2_slot_glmnet, tuneGrid = base$glmnet$tuneGrid,
+                        k_slots = 5, z_weight = 2)))
 }
 
 # Rank-based AUC, log-loss and Brier for P(CT win) = p and y = 1 for a CT win.

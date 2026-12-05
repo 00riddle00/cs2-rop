@@ -11,7 +11,7 @@
 #   data/analysis/winstreaks_winstreak.csv                        the old winstreaks.csv columns
 #                                                                 + the new ones
 #
-# Run from the project folder (or from R/):   Rscript R/build_winstreak.R
+# Run from anywhere in the repository:   Rscript R/build_winstreak.R
 # The _winstreak notebooks run it automatically when its outputs are missing.
 #
 # Columns
@@ -32,15 +32,18 @@ suppressPackageStartupMessages({
   library(dplyr)
 })
 
-# Project folder: the notebooks set project_dir; otherwise the working directory or its parent.
+# Repository root: the notebooks pass project_dir; otherwise here::here() (finds cs2-rop.Rproj
+# from any folder of the repository), else the working directory or its parent.
 ws_root <- if (exists("project_dir") && dir.exists(file.path(project_dir, "data/analysis"))) {
   project_dir
+} else if (requireNamespace("here", quietly = TRUE) && dir.exists(file.path(here::here(), "data/analysis"))) {
+  here::here()
 } else if (dir.exists("data/analysis")) {
   "."
 } else if (dir.exists("../data/analysis")) {
   ".."
 } else {
-  stop("Run build_winstreak.R from the project folder (data/analysis/ not found).", call. = FALSE)
+  stop("Run build_winstreak.R from inside the repository (data/analysis/ not found).", call. = FALSE)
 }
 ws_path <- function(f) file.path(ws_root, "data/analysis", f)
 

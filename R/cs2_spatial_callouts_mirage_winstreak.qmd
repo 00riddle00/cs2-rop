@@ -515,23 +515,26 @@ The setups and slots below are described at the same time as Part 2: the latest 
 | `n_contested_regions` | regions with both sides present |
 | `T_lean_A` | share of alive Ts closer (by walking distance) to the first target than to the second |
 
-The feature builder is a function of the prediction time, so the same code produces the features at every prediction time in the [features section](#features-for-prediction). Rarely occupied regions are removed by the near-zero-variance filter.
+The feature builder is a function of the prediction time, so the same code produces the features at every prediction time in the [features section](#features-for-prediction). Regions that nobody occupies at a time are dropped there (constant columns). Rarely occupied regions are kept: any filter that looks at how often a value occurs would also look at the test matches, so near-constant columns are left to the models.
 
 ```{r}
 #| label: round-features
-# Remaining NAs (a side with nobody alive / no path): distances get the column max
-# (= "far away"), other columns the median.
-fill_na <- function(v, how) {
-  if (all(is.na(v))) return(coalesce(v, 0))
-  coalesce(v, if (how == "max") max(v, na.rm = TRUE) else median(v, na.rm = TRUE))
-}
+# Missing values (a side with nobody alive, no path) get fixed values that use no data of any
+# round, so an exported feature never carries information from other rounds or matches:
+# a distance becomes far_dist, the longest walking distance on this map's nav mesh ("far away");
+# counts, margins, speeds and control shares become 0, their neutral value.
+dist_mat  <- as.matrix(areas[dist_cols])
+far_dist  <- max(dist_mat[is.finite(dist_mat)])
+fill_far  <- \(v) coalesce(as.numeric(v), far_dist)
+fill_zero <- \(v) coalesce(as.numeric(v), 0)
 
-# Near-zero-variance filter (L2; caret::nearZeroVar as in Lab 3): rarely occupied regions are dropped.
-drop_nzv <- function(df, vars) {
+# Only columns that are constant over all rounds of a time are dropped: they carry no
+# information in any training fold. Near-zero-variance filtering (caret::nearZeroVar) depends
+# on the distribution of the rows it is given, so it would look at the test matches too.
+drop_constant <- function(df, vars) {
   if (!length(vars)) return(list(keep = vars, dropped = 0L))
-  nz <- caret::nearZeroVar(as.data.frame(df[vars]), saveMetrics = TRUE)
-  flags <- nz$zeroVar | nz$nzv
-  list(keep = vars[!flags], dropped = sum(flags))
+  ok <- vapply(df[vars], \(v) isTRUE(stats::sd(as.numeric(v), na.rm = TRUE) > 0), logical(1))
+  list(keep = vars[ok], dropped = sum(!ok))
 }
 
 # Spatial features at prediction time at_s: latest snapshot at or before t, rounds still live at t.
@@ -589,11 +592,12 @@ spatial_features_at <- function(at_s, regimes = main_regimes) {
 
   feature_names <- setdiff(names(spatial), names(round_keys))
   spatial <- spatial |>
-    mutate(across(all_of(feature_names) & contains("dist_to_"), \(v) fill_na(v, "max")),
-           across(all_of(feature_names) & !contains("dist_to_"), \(v) fill_na(v, "median")))
-  nzv <- drop_nzv(spatial, feature_names)
+    mutate(across(all_of(feature_names) & contains("dist_to_"), fill_far),
+           across(any_of("T_lean_A"), \(v) coalesce(v, 0.5)),          # no T alive: no lean
+           across(all_of(feature_names) & !contains("dist_to_"), fill_zero))
+  kept <- drop_constant(spatial, feature_names)
 
-  list(spatial = spatial, feature_names = nzv$keep, dropped_nzv = nzv$dropped,
+  list(spatial = spatial, feature_names = kept$keep, dropped_constant = kept$dropped,
        round_keys = round_keys, alive_snap = alive_snap)
 }
 
@@ -626,7 +630,7 @@ round_keys            <- sf$round_keys
 alive_snap            <- sf$alive_snap
 
 tibble(rounds = nrow(spatial), features = length(spatial_feature_names),
-       dropped_nzv = sf$dropped_nzv) |> kable()
+       dropped_constant = sf$dropped_constant) |> kable()
 ```
 
 # T setups: clustering with histogram and set distances (L3)
@@ -753,7 +757,7 @@ Properties of the slots:
 
 * Five slots do **not** mean one player per slot. Stacks put two or three players in one slot, and dead players leave slots empty, so the features are counts, not one-hot roles. The table below checks how role-like the slots are: with five players alive, how often does every slot hold exactly one?
 * Euclidean (x, y, z) distance ignores walls. Slots are compact clusters of players who are usually in the same place, so this matters less than for distances between sites; the nav-graph distances remain in the compact set.
-* The slots are fitted on all rounds at each time. k-means uses no outcome information, so using them in Part 4's cross-validation leaks no outcome, only the position distribution of the test matches (a small effect).
+* Here the slots are fitted on all rounds, which is right for describing how the map is played. As predictors they would let the test matches shape the slot centres, so they are not exported as features: Part 3 exports the raw positions of the alive players, and Part 4 fits the slots inside every training fold and assigns the test rounds to those centres.
 * k = 5 follows the number of players; the table compares k = `r min(slot_k_grid)`–`r max(slot_k_grid)`.
 
 
@@ -792,6 +796,25 @@ slot_features_at <- function(alive_snap, k = n_slots, seed = 2026) {
     fits[[sd_]] <- f
   }
   list(features = full_join(out$CT, out$T, by = c("match_id", "round_num")), fits = fits)
+}
+
+# Raw positions for the slots that Part 4 fits inside each training fold: up to five alive
+# players per side, ordered by player id, as pos_<side>_<i>_{x, y, z, alive}. A player who is
+# not alive gets alive = 0 and coordinates 0 (filled in build_time_data()).
+position_columns_at <- function(alive_snap, max_players = 5) {
+  pid <- if ("steamid" %in% names(alive_snap)) "steamid" else "name"
+  alive_snap |>
+    filter(side %in% c("CT", "T")) |>
+    arrange(match_id, round_num, side, .data[[pid]]) |>
+    group_by(match_id, round_num, side) |>
+    mutate(i = row_number()) |>
+    ungroup() |>
+    filter(i <= max_players) |>
+    transmute(match_id, round_num, stem = paste0("pos_", side, "_", i),
+              x = as.numeric(x), y = as.numeric(y), z = as.numeric(z), alive = 1) |>
+    pivot_longer(c(x, y, z, alive), names_to = "coord", values_to = "value") |>
+    transmute(match_id, round_num, key = paste0(stem, "_", coord), value) |>
+    pivot_wider(names_from = key, values_from = value)
 }
 ```
 
@@ -893,7 +916,7 @@ The families are listed in the order of their expected value for prediction, jud
 | `firepower` | `CT_fp_target`, `T_fp_target`, `fp_diff_target` | equipment × health of the players within reach of the relevant site |
 | `movement` | `{side}_approach`, `{side}_rotating` | change in walking distance to the relevant site over the last `r move_window` s |
 | `mc_objective` | `mc_<method>_obj_A`, `_obj_B`, `_obj_target` | map control weighted by closeness to each site |
-| `slots` | players per position slot, slots filled, distance from usual positions | data-driven positions (previous section) |
+| `slots` | players per position slot, slots filled, distance from usual positions; exported as raw positions, the slots are fitted in Part 4 inside each training fold | data-driven positions (previous section) |
 | `regions`, `distances`, `map_control` | all region counts, all distances, all map-control shares | the full, large spatial sets |
 
 **How the new families are computed.** Distances to a site are walking distances over the nav graph (`dist_to_*`), converted to time at `r run_speed` units/s (running with a rifle).
@@ -906,7 +929,7 @@ The families are listed in the order of their expected value for prediction, jud
 * *Movement.* For each player alive now and `r move_window` s earlier, the drop in walking distance to the relevant site per second; `{side}_approach` is the side's mean and `{side}_rotating` counts players approaching faster than 150 units/s.
 * *Objective-weighted map control.* awpy's per-callout control shares weighted by exp(−d / 1000), where d is the callout's walking distance to the site, so control near a site counts more than control of a far corridor.
 
-All fills of missing values follow one rule: distances get the column maximum ("far away"), other quantities the median, counts 0. They are computed per time on all rounds; no outcome is used.
+Missing values get fixed values that use no data: a distance becomes the longest walking distance on the map's nav mesh (`r round(far_dist)` units, "far away"), the T lean becomes 0.5 (no lean), and counts, margins, speeds and control shares become 0. No fill is estimated from the rounds, so no exported value depends on other rounds, and in particular not on the test matches of Part 4.
 
 ```{r}
 #| label: time-features
@@ -956,9 +979,8 @@ add_target_features <- function(df) {
     mc_net_target_site  = by_site(get_col("mc_reachability_net_A_site"), get_col("mc_reachability_net_B_site"), is_a))
   # Post-plant retake distance: how far the nearest CT is from the planted site (0 before a plant).
   out$retake_distance <- out$bomb_planted * coalesce(out$CT_dist_target_min, 0)
-  out |> mutate(across(c(CT_dist_target_min, CT_dist_target_mean, T_dist_target_min),
-                       \(v) fill_na(v, "max")),
-                mc_net_target_site = fill_na(mc_net_target_site, "median"))
+  out |> mutate(across(c(CT_dist_target_min, CT_dist_target_mean, T_dist_target_min), fill_far),
+                mc_net_target_site = fill_zero(mc_net_target_site))
 }
 ```
 
@@ -1027,7 +1049,7 @@ objective_features_at <- function(alive_snap, df) {
       CT_fp_target    = coalesce(CT_fp_target, 0),
       T_fp_target     = coalesce(T_fp_target, 0),
       fp_diff_target  = CT_fp_target - T_fp_target) |>
-    mutate(bomb_dist_target = fill_na(bomb_dist_target, "max")) |>
+    mutate(bomb_dist_target = fill_far(bomb_dist_target)) |>
     select(match_id, round_num, bomb_time_left, retake_margin, CT_can_retake,
            race_margin, CT_in_time, T_near_target,
            any_of(if (has_col("has_bomb")) c("bomb_dropped", "bomb_dist_target", "carrier_in_zone") else character()),
@@ -1110,7 +1132,7 @@ mc_objective_at <- function(at_s) {
 #| label: build-features
 # Everything for one prediction time: the joined feature table and the feature names per family.
 # mc_s: the time whose map control is used (= at_s, or the latest earlier time with map control
-# for the dense export); with_slots = FALSE skips the slot clustering.
+# for the dense export); with_slots = FALSE leaves out the raw positions for the slots.
 build_time_data <- function(at_s, mc_s = at_s, with_slots = TRUE, regimes = main_regimes) {
   sf_t <- spatial_features_at(at_s, regimes)
   df <- sf_t$spatial |> inner_join(numeric_at(at_s, regimes), by = c("match_id", "round_num"))
@@ -1122,19 +1144,20 @@ build_time_data <- function(at_s, mc_s = at_s, with_slots = TRUE, regimes = main
     df <- df |> inner_join(mcf, by = c("match_id", "round_num"))
     tick_agree <- mean(df$tick == df$tick_mc)   # same snapshot picked in R and in Python?
     mc_names <- grep("^mc_", names(mcf), value = TRUE)
-    df <- df |> mutate(across(all_of(mc_names), \(v) fill_na(v, "median")))
-    mc_names <- drop_nzv(df, mc_names)$keep
+    df <- df |> mutate(across(all_of(mc_names), fill_zero))     # region without control data: neutral
+    mc_names <- drop_constant(df, mc_names)$keep
   }
 
+  # The slots are not fitted here: k-means on all rounds would let the test matches of Part 4
+  # shape the slot centres. The raw positions are exported instead, and Part 4 fits the slots
+  # inside every training fold (cs2_slot_glmnet in cs2_helpers.R).
   slot_names <- character()
   if (with_slots) {
-    slots <- slot_features_at(sf_t$alive_snap)
-    slot_names <- setdiff(names(slots$features), c("match_id", "round_num"))
+    pos <- position_columns_at(sf_t$alive_snap)
+    slot_names <- setdiff(names(pos), c("match_id", "round_num"))
     df <- df |>
-      left_join(slots$features, by = c("match_id", "round_num")) |>
-      mutate(across(all_of(slot_names) & !ends_with("_slot_dev"), \(v) coalesce(v, 0)),
-             across(all_of(slot_names) & ends_with("_slot_dev"), \(v) fill_na(v, "median")))
-    slot_names <- drop_nzv(df, slot_names)$keep
+      left_join(pos, by = c("match_id", "round_num")) |>
+      mutate(across(all_of(slot_names), fill_zero))     # no such player alive: alive = 0, coordinates 0
   }
 
   df <- add_target_features(df)
@@ -1176,13 +1199,13 @@ build_time_data <- function(at_s, mc_s = at_s, with_slots = TRUE, regimes = main
   groups$regions <- setdiff(groups$regions, c("CT_n_regions", "T_n_regions"))
   groups$distances <- union(groups$distances, intersect(c("CT_n_regions", "T_n_regions"), sf_t$feature_names))
 
-  # Fills for the new families: counts -> 0, distances -> column max, the rest -> median.
+  # Fixed fills for the new families: distances -> far_dist, everything else -> 0.
   dist_like <- c("CT_nn_mate", "T_nn_mate", "min_enemy_dist", "bomb_dist_target")
   fill_cols <- unlist(groups[c("retake", "race", "carrier", "isolation", "firepower", "movement", "mc_objective")])
   count_cols <- intersect(c("CT_isolated", "T_isolated", "contact_pairs", "CT_rotating", "T_rotating"), names(df))
-  for (v in count_cols) df[[v]] <- coalesce(as.numeric(df[[v]]), 0)    # no player of that side alive
+  for (v in count_cols) df[[v]] <- fill_zero(df[[v]])    # no player of that side alive
   for (v in setdiff(fill_cols, count_cols))
-    df[[v]] <- fill_na(as.numeric(df[[v]]), if (v %in% dist_like) "max" else "median")
+    df[[v]] <- if (v %in% dist_like) fill_far(df[[v]]) else fill_zero(df[[v]])
 
   list(df = df, groups = groups, tick_agree = tick_agree, alive_snap = alive_t)
 }
@@ -1292,7 +1315,7 @@ By reachability, CTs hold about 57 % of Mirage's walkable area at every time and
 
 The features of every time are stacked into one table, one row per round and prediction time, and written with a list that assigns each feature to its family. Part 4 reads these two files for both maps.
 
-* `data/analysis/features_winstreak/<map>/round_features.parquet`: `map`, `match_id`, `round_num`, `snapshot_s`, `outcome`, `tick` and all features. A feature that does not exist at some time (a slot label, a region that is never occupied) is missing there; Part 4 drops such columns per time.
+* `data/analysis/features_winstreak/<map>/round_features.parquet`: `map`, `match_id`, `round_num`, `snapshot_s`, `outcome`, `tick` and all features. A feature that does not exist at some time (a region that is never occupied) is missing there; Part 4 drops such columns per time. The `slots` family holds the raw positions `pos_<side>_<i>_{x, y, z, alive}`, from which Part 4 builds the slot features inside each training fold.
 * `data/analysis/features_winstreak/<map>/feature_groups.csv`: `feature`, `group`.
 
 ```{r}
@@ -1335,7 +1358,7 @@ The T setup (chi-square PAM, from the setups section) and the position slots are
 * `setup_T` belongs to the **round**: it describes how the T side was spread over the regions at 30 s, and every player of that round, CT or T, gets the same value. For a CT player it means "the setup the Ts used against this player". `setup_T_is_medoid` marks the medoid round of each setup (its most typical round).
 * `slot_30s` belongs to the **player**: the position slot the player held at 30 s (k-means, `r n_slots` slots per side, labelled by their main region), with `slot_dist_30s` the distance from that slot's centre.
 * Rounds without a label get `NA`: rounds that ended before 30 s, pistol and overtime rounds, rounds without an alive T at 30 s (no setup), and players who were dead at 30 s (no slot).
-* As predictors these labels describe the state at 30 s: they must not be used for predictions before 30 s. The clustering uses no outcome, but it was fitted on all matches.
+* As predictors these labels describe the state at 30 s: they must not be used for predictions before 30 s. The clustering uses no outcome, but it was fitted on all matches, so a model that uses them must refit the clustering inside its training folds, as Part 4 does for the slots. Here they serve description (Part 3b / Part 5 tables).
 
 Written to `data/analysis/features_winstreak/<map>/player_setup_labels.parquet` (and `.csv`), one row per player and round.
 
@@ -1432,15 +1455,15 @@ build_dense <- function(regimes) purrr::map_dfr(dense_times, \(t) {
            map = map_name, snapshot_s = t, mc_snapshot_s = mc_s, .before = 1)
 })
 # Movement needs a snapshot move_window s earlier: 0 before that. Any other gap (a column that
-# could not be built at one time) is filled with the median of that time.
+# could not be built at one time) gets the same fixed fills as the features themselves:
+# distances far_dist, everything else 0. No fill is estimated from the rounds.
 clean_dense <- function(dense) {
-  mv_cols <- intersect(c("CT_approach", "T_approach", "CT_rotating", "T_rotating"), names(dense))
+  id_cols  <- c("map", "match_id", "round_num", "outcome", "tick", "snapshot_s", "mc_snapshot_s")
+  feat     <- setdiff(names(dense), id_cols)
+  far_cols <- grep("dist|nn_mate", feat, value = TRUE)
   dense <- dense |>
-    mutate(across(all_of(mv_cols), \(v) coalesce(v, 0))) |>
-    group_by(snapshot_s) |>
-    mutate(across(-c(map, match_id, round_num, outcome, tick, mc_snapshot_s),
-                  \(v) coalesce(v, stats::median(v, na.rm = TRUE)))) |>
-    ungroup()
+    mutate(across(all_of(far_cols), fill_far),
+           across(all_of(setdiff(feat, far_cols)), fill_zero))
   dense[, vapply(dense, \(v) !anyNA(v), logical(1)) |
           names(dense) %in% c("map", "match_id", "round_num", "outcome", "snapshot_s")]
 }
@@ -1506,6 +1529,7 @@ On Mirage, nav-mesh positions describe rounds well: setups, risky callouts, deat
 * **Map control is a model, not an observation.** Reachability ignores what players can see; vision ignores where they can go and assumes a 90° field of view around the view angle at that tick. Both use awpy's default parameters (`MapControlParams`).
 * **Slots are habitual positions, not roles.** A slot count says how many players hold a spot, not which player has which role.
 * **Selection over time.** Each later prediction time uses only the rounds still being played, so results at different times describe different subsets of rounds.
+* **Time-dependent data.** Every exported feature uses only the state at or before its prediction time, and no exported value is estimated from other rounds (fixed fills, no near-zero-variance filter, slots fitted in Part 4's training folds). The full list of safeguards is in Part 4, section "Safeguards for time-dependent data".
 
 ```{r}
 #| label: teardown

@@ -885,6 +885,7 @@ cat(sprintf(paste(
 * **The state model is the reference.** WPA and excess are only as good as the state model; it is fitted out of match and its calibration is checked above, but it knows nothing about positions, so part of what looks like a location effect can be a position effect that was already visible before the kill (Part 4).
 * **Before/after states** are built from 1-s snapshots and the victim's own last values; damage taken in the last fraction of a second before a kill is not removed, and kills within the same second are ordered by tick.
 * **Regulation rounds only**; pistol and overtime rounds are not analysed.
+* **Time-dependent data.** The state before a kill comes from the snapshots up to the kill, never later. The win-probability model predicts every round from a model fitted without that round's match, and the machine-learning comparison uses Part 4's match folds, so no test match shapes the model that scores it. The location features are nav-mesh regions, which are fixed map geometry; the death hotspots and the 30-s slot and setup labels are fitted on all matches and are used only to describe. Part 4 lists the safeguards of the whole project (section "Safeguards for time-dependent data").
 
 ```{r}
 #| label: teardown
