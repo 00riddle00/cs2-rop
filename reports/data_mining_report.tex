@@ -148,9 +148,8 @@ which side will win a round using mid-round game states. The multilayer perceptr
 features) coming second and KNN (k=3) coming in third. Other methods used were Logistic regression,
 Random Forest, LSTM and XGBoost. The top predictive feature was \texttt{man\_advantage} (player count differential). Other examples of deep learning approaches to round outcome prediction include cs2-evalbar \citep{cs2evalbar}, using a transformer model at different match time snapshots, reporting accuracies between 60\% and 88\%, and cs-net~\citep{csnet}, also transformer based, which sought to evaluate the advantage a player has in a firefight using his current position as the predictor, though reported accuracies were modest, ranging from 55.99\% to 58.25\%.
 
-To conclude, the literature analysis shows that CS2 and CS:GO outcome prediction has been conducted using ML methods, primarily XGBoost, linear regression, random forest, with encouraging accuracies reported. The primary predictors used were round state, such as economy and player advantages, though positional data and individual player playstyle were incorporated, with varying degress of improvement on predictive power compared to the round state predictors. Furthermore, it has been shown that CS:GO and CS2 predictors are not necessarily interchangeable. With this in mind, we conclude that our work investigates a gap in the literature, that is the usage of player positional data with machine learning methods to predict the outcome of CS2 match rounds.
+To conclude, the literature analysis shows that CS2 and CS:GO outcome prediction has been conducted using ML methods, primarily XGBoost, linear regression, random forest, with encouraging accuracies reported. The primary predictors used were round state, such as economy and player advantages, though positional data and individual player playstyle were incorporated, with varying degress of improvement on predictive power compared to the round state predictors. Furthermore, it has been shown that CS:GO and CS2 predictors are not necessarily interchangeable. Thus, our work targets a gap in the literature, that is the usage of player positional data with machine learning methods to predict the outcome of CS2 rounds.
 
-% Positional data rarely used, pull together and shorten deep learning approaches, mention importance a bit more and talk about how we will be doing things differently.
 \section{Data}
 
 \subsection{Dataset}
@@ -310,7 +309,7 @@ outcome is $y = 1$ if the CTs win the round.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{figures/methods_pipeline.pdf}
+  \includegraphics[width=0.7\textwidth]{figures/methods_pipeline.pdf}
   \caption{Analysis pipeline. The data rules (top) and the validation design (bottom) are shared by
     all stages; arrows show which stage uses the output of another.
     Sections~\ref{sec:m-validation} to~\ref{sec:m-prediction} describe the stages in this order.}
@@ -436,7 +435,73 @@ are common, and little on Dust2. Win streaks add nothing. The pooled elastic net
 one in 12 of 18 cells ($-0.0069$), mostly through pooling ($-0.0051$ with the baseline alone) rather
 than positions ($-0.0016$).
 
+Figure~\ref{fig:model-comparison} puts all models on a probability scale. A pooled elastic net is
+the best model in 15 of the 18 cells, and trees and $k$-nearest neighbours give the actual winner a
+median of 2.4 percentage points less probability than the best model, and up to 11.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_model_comparison.pdf}
+  \caption{Model comparison by map and seconds after freeze end. ``Mean probability on the
+    actual winner'' is $\exp(-\text{log-loss})$, the geometric mean of the probability a model gave
+    to the side that won the round; it ranks models as log-loss does. EN: elastic net; ``+ spatial'':
+    the objective set (Section~\ref{sec:m-prediction}).
+    (a)~Top row: the best model's mean probability on the actual winner (\%), averaged over 25
+    match-grouped resamples (5\,$\times$\,5 CV); a star marks that model. Other tiles: percentage points below
+    the top-row value. Trees, kNN and ensembles use the objective set; pooled models are fitted on
+    all seconds at once with time interactions. (b)~Paired log-loss difference of three
+    elastic-net variants against the per-time EN on baseline features (left axis) and the same
+    difference as a relative change of the mean probability on the actual winner (right axis);
+    points are means, bars the 25–75\, \% range over resamples, cut at the panel edge where longer.}
+  \label{fig:model-comparison}
+\end{figure}
+
 \newpage
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Predictability over Time}
+\label{sec:res-time}
+
+Table~\ref{tab:progress} shows how much of the outcome uncertainty each model removes as the
+round unfolds. At the end of freeze time, the state of both teams removes 17.6\% of the base-rate
+log-loss on Dust2 and 14.7\% on Mirage (AUC 0.75 and 0.74). The share grows as players die: to
+approx.\ 25\% at 30~s, approx.\ 35\% at 60~s and approx.\ 61\% at 105~s, where the AUC reaches 0.96
+on both maps. Each time point uses only the rounds still live at that time (Dust2: 554 rounds at
+0~s, 244 at 105~s; Mirage: 534 and 194), so models are compared within a row, not across rows.
+The pooled model in the last column is discussed with the model comparison below.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Share of the base-rate log-loss removed by each model (\%), by time since the end of
+    freeze time. Economy: equipment value bought by each side. State: players alive, health, armor,
+    equipment and money of each side. Pooled: one elastic net for the whole round, with position
+    features.}
+  \label{tab:progress}
+  \begin{tabular}{rrrrrrrrr}
+    \toprule
+    & \multicolumn{4}{c}{Dust2} & \multicolumn{4}{c}{Mirage} \\
+    \cmidrule(lr){2-5} \cmidrule(lr){6-9}
+    Time (s) & Economy & State & + bomb & Pooled & Economy & State & + bomb & Pooled \\
+    \midrule
+    0        & 16.7    & 17.6  & 17.6   & 16.9   & 14.6    & 14.7  & 14.7   & 13.9   \\
+    30       & 16.3    & 24.8  & 24.8   & 25.5   & 14.0    & 24.7  & 24.3   & 24.8   \\
+    60       & 14.1    & 35.2  & 35.4   & 36.5   & 10.8    & 33.6  & 33.3   & 34.1   \\
+    90       & 8.3     & 48.3  & 49.3   & 49.8   & 4.2     & 46.3  & 46.9   & 49.7   \\
+    105      & 5.9     & 61.7  & 62.0   & 62.9   & 3.3     & 60.5  & 61.4   & 64.7   \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Economy}
+\label{sec:res-economy}
+
+At the end of freeze time, the economy alone (the equipment each side bought) removes nearly as
+much uncertainty as the full state: 16.7\% versus 17.6\% on Dust2 and 14.6\% versus 14.7\% on
+Mirage. At the start of a round, the outcome is therefore largely set by what the teams could
+afford. As the fights decide the round, the economy's share falls to 5.9\% on Dust2 and 3.3\% on
+Mirage at 105~s, while the state's share rises to approx.\ 61\%.
 
 \bibliography{bibliography}
 
