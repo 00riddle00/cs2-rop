@@ -4,7 +4,7 @@
 #
 # Prerequisites:
 #   All platforms: uv
-#   Linux/macOS:   GNU Make and standard Unix utilities
+#   Linux/macOS:   GNU Make and standard Unix utilities (including find and unzip)
 #   Windows:       GNU Make and Unix utilities via MSYS2, Git Bash, or WSL
 #
 # Optional development tools:
@@ -41,7 +41,7 @@ endif
 .PHONY: analysis eda
 .PHONY: parse parse-all parse-dust2 parse-mirage
 .PHONY: pylint shlint lint
-.PHONY: report clean-report clean-report-aux
+.PHONY: overleaf-import report clean-report clean-report-aux
 .PHONY: clean check-env smoke-test
 
 # --- Default ------------------------------------------------------------------
@@ -53,27 +53,28 @@ all: setup parse
 
 help:
 	@echo ""
-	@echo "  make all                Run setup and extract missing baseline matches"
-	@echo "  make setup              Install Python dependencies"
-	@echo "  make setup-r            Install R packages from renv.lock"
-	@echo "  make download-demos     Download and verify all manifest demos"
-	@echo "  make parse              Extract baseline demos, skipping existing matches"
-	@echo "  make parse-all          Extract missing normal matches, then the split match"
-	@echo "                           Add FORCE=1 to re-extract existing matches"
-	@echo "  make parse-dust2        Parse the Dust2 demo"
-	@echo "  make parse-mirage       Parse the Mirage demo"
-	@echo "  make analysis           Rebuild the analysis tables in data/analysis/"
-	@echo "  make eda                Write the EDA figures to reports/figures/"
-	@echo "  make pylint             Lint & format Python code"
-	@echo "  make shlint             Lint & format shell scripts"
-	@echo "  make lint               Run pylint & shlint"
-	@echo "  make check-env          Verify Python environment and baseline datasets"
-	@echo "  make smoke-test         Verify demos and compare parser output"
-	@echo "  make report             Compile the LaTeX report"
-	@echo "  make clean-report-aux   Remove LaTeX temporary files, keeping the PDF"
-	@echo "  make clean-report       Remove all generated LaTeX files, including the PDF"
-	@echo "  make clean              Remove generated caches and LaTeX temporary files"
-	@echo "  make help               Show this message"
+	@echo "  make all                      Run setup and extract missing baseline matches"
+	@echo "  make setup                    Install Python dependencies"
+	@echo "  make setup-r                  Install R packages from renv.lock"
+	@echo "  make download-demos           Download and verify all manifest demos"
+	@echo "  make parse                    Extract baseline demos, skipping existing matches"
+	@echo "  make parse-all                Extract missing normal matches, then the split match"
+	@echo "                                  Add FORCE=1 to re-extract existing matches"
+	@echo "  make parse-dust2              Parse the Dust2 demo"
+	@echo "  make parse-mirage             Parse the Mirage demo"
+	@echo "  make analysis                 Rebuild the analysis tables in data/analysis/"
+	@echo "  make eda                      Write the EDA figures to reports/figures/"
+	@echo "  make pylint                   Lint & format Python code"
+	@echo "  make shlint                   Lint & format shell scripts"
+	@echo "  make lint                     Run pylint & shlint"
+	@echo "  make check-env                Verify Python environment and baseline datasets"
+	@echo "  make smoke-test               Verify demos and compare parser output"
+	@echo "  make overleaf-import ZIP=...  Replace reports/ with an Overleaf export, keeping the PDF"
+	@echo "  make report                   Compile the LaTeX report"
+	@echo "  make clean-report-aux         Remove LaTeX temporary files, keeping the PDF"
+	@echo "  make clean-report             Remove all generated LaTeX files, including the PDF"
+	@echo "  make clean                    Remove generated caches and LaTeX temporary files"
+	@echo "  make help                     Show this message"
 	@echo ""
 
 # --- Setup -------------------------------------------------------------------
@@ -167,6 +168,19 @@ smoke-test:
 # Lint and also format (!) all supported languages (modifies files).
 lint: pylint shlint
 	@echo "==> Linting and formatting complete"
+
+# --- Overleaf import ----------------------------------------------------------
+# The report is written in Overleaf. Its Git sync needs a paid plan, so the
+# sources are pulled in from a zip export (Menu > Download > Source). Files
+# deleted in Overleaf are deleted here too; the compiled PDF is kept.
+overleaf-import:
+	@test -n "$(ZIP)" || { echo "Usage: make overleaf-import ZIP=path/to/export.zip"; exit 1; }
+	@test -f "$(ZIP)" || { echo "No such file: $(ZIP)"; exit 1; }
+	@echo "==> Importing $(ZIP) into $(REPORT_DIR)/"
+	mkdir -p $(REPORT_DIR)
+	find $(REPORT_DIR) -mindepth 1 ! -name '$(notdir $(REPORT_PDF))' -delete
+	unzip -q -o "$(ZIP)" -d $(REPORT_DIR)
+	@echo "==> Imported. Review the changes with: git status $(REPORT_DIR)"
 
 # --- Final report ------------------------------------------------------------
 report:
