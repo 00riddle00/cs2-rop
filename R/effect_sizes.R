@@ -15,7 +15,8 @@
 # Only the elastic nets without the equipment block and without the players-alive block are new
 # fits (cached under data/analysis/effect_sizes_cache/); everything else is read from the caches.
 #   setwd("C:/Projects/cs2-rop"); source("R/effect_sizes.R")
-# Outputs (reports/effect_sizes/): effect_sizes.csv, marginal_effects.csv, fig_effect_sizes.pdf
+# Outputs: effect_sizes.csv and marginal_effects.csv in data/analysis/effect_sizes/,
+# fig_effect_sizes.pdf in reports/figures/.
 
 suppressPackageStartupMessages({
   library(dplyr); library(tidyr); library(purrr); library(ggplot2); library(grid)
@@ -30,7 +31,7 @@ feat_root <- file.path(root, "data/analysis/features_winstreak")
 p4_cache  <- file.path(root, "data/analysis/part4_winstreak_cache")
 p5_cache  <- file.path(root, "data/analysis/part5_cache")
 es_cache  <- file.path(root, "data/analysis/effect_sizes_cache")
-out_dir   <- Sys.getenv("CS2_OUT", unset = file.path(root, "reports/effect_sizes"))
+out_dir   <- Sys.getenv("CS2_OUT", unset = file.path(root, "data/analysis/effect_sizes"))
 dir.create(es_cache, recursive = TRUE, showWarnings = FALSE)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
@@ -321,4 +322,4 @@ draw <- function() {
   grid.text("b", x = unit(3, "pt"), y = unit(0.48, "npc") - unit(8, "pt"), gp = gpar(fontface = "bold", fontsize = 9))
 }
 cairo_pdf(file.path(root, "reports/figures", "fig_effect_sizes.pdf"), width = 6, height = 5.4); draw(); invisible(dev.off())
-message("Saved effect_sizes.csv, marginal_effects.csv and fig_effect_sizes.pdf in ", out_dir)
+message("Saved effect_sizes.csv and marginal_effects.csv in ", out_dir, ", fig_effect_sizes.pdf in reports/figures/")

@@ -621,6 +621,14 @@ cached fits, download `part4_winstreak_cache.zip` from the release
 and unzip it into `data/analysis/`. Each cached fit is checked against the MD5 sums of
 its inputs and refitted if they changed.
 
+**Part 5 and effect-size caches:**
+[`R/cs2_part5_kill_locations.qmd`](./R/cs2_part5_kill_locations.qmd) and
+[`R/effect_sizes.R`](./R/effect_sizes.R) read their fits from
+`data/analysis/part5_cache/` and `data/analysis/effect_sizes_cache/`, also ignored by
+Git. Download `part5_effect_sizes_cache.zip` from the release
+[`part5-cache`](https://github.com/00riddle00/cs2-rop/releases/tag/part5-cache) and
+unzip it into `data/analysis/`; `R/effect_sizes.R` also needs the Part 4 cache above.
+
 **Preserve identifier precision:** `steamid` is a `uint64` identifier, not a numeric
 measurement. Converting it to an R double loses precision for these large IDs.
 Use `name` for player labels, or convert `steamid` to text while it is still an
