@@ -320,5 +320,5 @@ draw <- function() {
   grid.text("a", x = unit(3, "pt"), y = unit(1, "npc") - unit(8, "pt"), gp = gpar(fontface = "bold", fontsize = 9))
   grid.text("b", x = unit(3, "pt"), y = unit(0.48, "npc") - unit(8, "pt"), gp = gpar(fontface = "bold", fontsize = 9))
 }
-cairo_pdf(file.path(out_dir, "fig_effect_sizes.pdf"), width = 6, height = 5.4); draw(); invisible(dev.off())
+cairo_pdf(file.path(root, "reports/figures", "fig_effect_sizes.pdf"), width = 6, height = 5.4); draw(); invisible(dev.off())
 message("Saved effect_sizes.csv, marginal_effects.csv and fig_effect_sizes.pdf in ", out_dir)
