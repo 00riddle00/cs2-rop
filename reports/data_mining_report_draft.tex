@@ -830,4 +830,51 @@ net beats the per-time one in 12 of 18 cells ($-0.0069$), mostly through pooling
 baseline alone) rather than positions ($-0.0016$); counting the pooled models, an elastic net is the
 best model in 17 of 18 cells (Figure~\ref{fig:model-comparison}).
 
+\clearpage
+\section*{Appendix C. Code}
+
+The code for data extraction, the enriched round state dataset, the exploratory analysis and the
+models is available at \url{https://github.com/00riddle00/cs2-rop}. The model cache of the modeling
+stage is not in the repository, as it is large and rewritten on every refit. The results are
+reproducible without it (fixed seeds and folds, package versions recorded in \texttt{renv.lock}),
+but a full refit takes several hours; the cache is available from the authors on request.
+
+\clearpage
+\section*{Appendix D. Declaration on the Use of Artificial Intelligence}
+
+% TODO: add the tools the others used (ChatGPT?).
+Artificial intelligence tools (Claude) were used in this project in the following ways:
+
+\begin{itemize}
+  \item \textbf{Idea generation:} discussing candidate features, models and ways to compare them.
+    The research questions, the features, the models and the interpretation of the results were
+    chosen by the authors, either by consensus or by the member responsible for the respective part
+    of the project.
+  \item \textbf{Coding assistance:} code suggestions and debugging, in Python for data extraction
+    and in R for the analysis. All generated code was reviewed by the authors and reflects what they
+    intended to implement.
+  \item \textbf{Verification:} the analysis was rerun, and Claude was used to compare the
+    regenerated tables and figures with the committed ones and the numbers in this report with the
+    model outputs.
+  \item \textbf{Writing:} parts of the Results, of the comparison with earlier work and of the
+    limitations, and the Conclusions were first drafted with Claude from the model outputs, then
+    checked and revised by the authors. The rest of the report was written by the authors. Claude
+    was also used to format the bibliography.
+\end{itemize}
+
+% TODO: did the bootstrap and the t-test come from AI, not from Titas?
+% TODO: ask the others for their main AI suggestions that we kept.
+% TODO: replace [TODO] below with 1-2 AI suggestions we rejected + why.
+The main suggestions taken from AI tools were the match-level bootstrap for the confidence intervals
+of the model comparison and the corrected resampled $t$-test of \citet{nadeau2003inference} for the
+noise bands of the gains, both included because they account for rounds of the same match not being
+independent. Suggestions that were not included were [TODO].
+
+Only public data was shared with AI tools: recordings of professional matches, the tables derived
+from them, the code and the text of this report. No personal data beyond the public player names in
+those recordings was shared.
+
+The final content of the project and its report reflects the decisions of its authors and is not a
+byproduct of AI text generation.
+
 \end{document}
