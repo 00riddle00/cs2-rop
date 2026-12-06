@@ -542,6 +542,21 @@ Tucker), N-way PLS or functional data analysis, built only from data up to the p
 Finally, sequential pattern mining over kills, trades and plants could extend the kill-location
 analysis from single events to chains of events.
 
+\section{Conclusions}
+\label{sec:conclusions}
+
+Scored on whole matches they had not seen, our models show three things. First, the state of the two
+teams carries the prediction: the economy alone explains most of what is predictable at the start of
+the round, and once the fights begin, the players alive and their equipment take over, removing
+about 61\% of the base-rate log-loss at 105~s. Second, a regularised logistic model on this state is
+the best learner in 16 of the 18 map and time combinations; tree ensembles and their combinations do
+not beat it, and only pooling all seconds into one elastic net improves on it, clearly so on Dust2.
+Third, player positions and the bomb add little once the state is known: their gains stay within the
+noise bands, although positions help somewhat on Mirage late in the round. For practice, a simple
+model on the team state is enough for a live win probability; for research, holding out whole
+matches matters as much as the choice of model, since a random split of snapshots inflates the AUC
+of kNN from 0.730 to 0.953 on the same data.
+
 \bibliography{bibliography}
 
 \clearpage

@@ -499,6 +499,36 @@ what the pooled model gains from.
 \section{Discussion}
 \label{sec:discussion}
 
+\paragraph{Comparison with earlier work.} The accuracies reported in related work, from about 60\%
+to 95\% \citep{xia2025_cs,eshrah2025cs2analyticsapp_cs,csmapwinpredict,cs2evalbar}, are not directly
+comparable with our results: they pool snapshots from all stages of the round or predict whole
+matches, report accuracy rather than the quality of the probabilities, and in several cases are
+measured in-sample or with an unknown validation. How much the validation matters is shown by
+CS2\_RoundPrediction~\citep{cs2roundprediction}, which reports an accuracy of 93.8\% and an AUC of
+0.978 for kNN. Its snapshots were split into training and test sets at random, so snapshots of the
+same round end up on both sides. With that split on our data, kNN reaches an AUC of 0.953, against
+0.730 with whole matches held out, while logistic regression barely changes (0.835 against 0.849):
+the flexible learner profits from the leak, the linear one does not. Our state-only model reaches an
+AUC of 0.74--0.75 at the start of the round and about 0.96 at 105~s, on matches it has never seen.
+As in earlier work, the difference in players alive and the economy carry most of the signal
+\citep{cs2roundprediction,xia2025_cs}; unlike \citet{xia2025_cs}, who list spatial positioning among
+the key predictors, we find that positions add little once the state is known and whole matches are
+held out.
+
+\paragraph{Limitations.} The sample is small: about 30 matches per map and 100--550 rounds still
+live at each time point. Effects smaller than the noise bands (about 0.016 in log-loss for a feature
+set and 0.006 for a single family) cannot be detected, so a small benefit of the position features
+may exist undetected. Later time points contain only the rounds still in progress, a shrinking and
+selected subset, so levels at different times describe different rounds; we therefore compare models
+only within a time point. The hyperparameters were tuned on the same resamples that score the
+models, without nested cross-validation, which makes every score, and the ensembles built from them,
+slightly optimistic; the bias applies equally to the baseline and to the position sets, so the
+differences are less affected than the levels. The folds hold out whole matches but not teams, and
+there is no validation in time order, so how well the models carry over to new teams, tournaments or
+game patches is not tested. The results cover two maps and the top teams of one period; pistol and
+overtime rounds are not modelled, and the split Falcons vs NAVI game is left out of the
+position-based models on Mirage (29 of its 30 games).
+
 \paragraph{Models that treat the round as a process.} Our models handle time only indirectly: the
 per-time models see the round in separate slices, and the pooled model adds hand-chosen time terms.
 A discrete-time competing-risks model, with a CT win and a T win as the two causes of a round
@@ -511,6 +541,21 @@ as a rounds $\times$ seconds $\times$ features array and summarised with tensor 
 Tucker), N-way PLS or functional data analysis, built only from data up to the prediction time.
 Finally, sequential pattern mining over kills, trades and plants could extend the kill-location
 analysis from single events to chains of events.
+
+\section{Conclusions}
+\label{sec:conclusions}
+
+Scored on whole matches they had not seen, our models show three things. First, the state of the two
+teams carries the prediction: the economy alone explains most of what is predictable at the start of
+the round, and once the fights begin, the players alive and their equipment take over, removing
+about 61\% of the base-rate log-loss at 105~s. Second, a regularised logistic model on this state is
+the best learner in 16 of the 18 map and time combinations; tree ensembles and their combinations do
+not beat it, and only pooling all seconds into one elastic net improves on it, clearly so on Dust2.
+Third, player positions and the bomb add little once the state is known: their gains stay within the
+noise bands, although positions help somewhat on Mirage late in the round. For practice, a simple
+model on the team state is enough for a live win probability; for research, holding out whole
+matches matters as much as the choice of model, since a random split of snapshots inflates the AUC
+of kNN from 0.730 to 0.953 on the same data.
 
 \bibliography{bibliography}
 
