@@ -381,12 +381,6 @@ every feature, are worse than the baseline in 26 of 36 cells. Of the 135 tests o
 families, 4 fall outside their bands, about as many as chance gives at the 95\% level (7 expected),
 so no family helps consistently.
 
-Tested over the whole round at once (Section~\ref{sec:res-effects},
-Appendix~\ref{app:effect-sizes}), the position features change the log-loss by less than 0.007 on
-either map ($p \geq 0.24$), and equivalence tests with a margin of $\pm 0.005$ cannot rule out
-effects that small, except for four single position families on at least one map. The position
-features therefore add little rather than nothing.
-
 \subsection{Model Comparison}
 \label{sec:res-models}
 
@@ -779,8 +773,8 @@ takes several hours; the caches are available as release assets at
 \section{Declaration on the Use of Artificial Intelligence}
 \label{app:ai-declaration}
 
-Artificial intelligence tools (Claude Opus 5.5 with high reasoning effort, and GPT Sol 6.0) were
-used in this project in the following ways:
+Artificial intelligence tools (Claude Opus 5.5 with high reasoning effort, Claude Haiku 5.5 and GPT
+Sol 6.0) were used in this project in the following ways:
 
 \begin{itemize}
   \item \textbf{Idea generation:} discussing candidate features, models and ways to compare them.
@@ -806,7 +800,8 @@ noise bands of the gains, both included because they account for rounds of the s
 independent. Suggestions that were not included were a description of how the literature was
 searched together with a summary table of the reviewed studies, judged unnecessary for a short
 paper, and a separate statement of the contributions, since the literature review already states the
-gap the work addresses.
+gap the work addresses. Code suggested by AI for the win-streak features was not used either; that
+code was written by hand in base R.
 
 Only public data was shared with AI tools: recordings of professional matches, the tables derived
 from them, the code and the text of this report. No personal data beyond the public player names in
