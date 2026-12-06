@@ -82,21 +82,8 @@ $k$-nearest neighbors from 0.730 to 0.953 on the same data.
 \section{Introduction}
 
 Counter-Strike 2 (CS2) is a first-person shooter game with two teams of five players. Round win
-conditions for each side are different. For terrorists (T) it is either:
-
-\begin{enumerate}
-  \item Planting the bomb at one of the two bombsites and and preventing its' defusion for
-    40~seconds.
-  \item Eliminating all counter-terrorists.
-\end{enumerate}
-
-For counter-terrorists (CT) it is:
-
-\begin{enumerate}
-  \item Defusing the planted bomb,
-  \item Eliminating all terrorists before the bomb is planted.
-  \item Running out the round timer (115~s) with no bomb planted.
-\end{enumerate}
+conditions for each side are different. For terrorists (T) it is either: \textbf{1)} Planting the bomb at one of the two bombsites and and preventing its' defusion for 40~seconds, \textbf{2)} Eliminating all counter-terrorists. For counter-terrorists (CT) it is: \textbf{1)} Defusing the planted bomb,
+\textbf{2)} Eliminating all terrorists before the bomb is planted. \textbf{3)} Running out the round timer (115~s) with no bomb planted.
 
 Due to their win conditions, the T side is considered attacking, while the CT side is considered
 defending. The results of previous rounds influence future ones: surviving players can keep their
@@ -190,9 +177,9 @@ predict the outcome of CS2 rounds.
 \section{Data}
 
 \subsection{Dataset}
-We chose to investigate professional games between top-10 teams from 2026-08-01 to 2026-10-11. Games were selected using HLTV's top-10 ranking filter at the time of data collection. Only LAN (Local Area Network) tournament matches were selected to avoid the influence of internet connection on our analysis. We included the 60 map games (30 on Dust2 and 30 on Mirage) from the 46 matches. The demo recordings were parsed with Awpy~\citep{awpy}. In total, 1,257 rounds (Appendix F Table \ref{tab:map-coverage}, 628 for Dust2, 629 for Mirage) were extracted, along with round-level data on economy, kills, deaths, and game state. Sixty-one demo files represent these 60 map games because one game (Falcons versus Natus Vincere on Mirage) was recorded in two parts and is combined during processing.
+We chose to investigate professional games between top-10 teams from 2026-08-01 to 2026-10-11. Games were selected using HLTV's top-10 ranking filter at the time of data collection. Only LAN (Local Area Network) tournament matches were selected to avoid the influence of internet connection on our analysis. We included the 60 map games (30 on Dust2 and 30 on Mirage) from the 46 matches. The demo recordings were parsed with Awpy~\citep{awpy}. In total, 1,257 rounds (Appendix E Table \ref{tab:map-coverage}, 628 for Dust2, 629 for Mirage) were extracted, along with round-level data on economy, kills, deaths, and game state. Sixty-one demo files represent these 60 map games because one game (Falcons versus Natus Vincere on Mirage) was recorded in two parts and is combined during processing.
 
-Round state data (\texttt{round\_states}) was created by aggregating round, bomb, equipment, economy and health data team-wide for each 1~s snapshot during a round. This was combined with non-snapshot round data (\texttt{rounds}) to produce an enriched round state dataset (\texttt{round\_states\_enriched}), which is the dataset used for exploratory data analysis. Information about these three datasets is presented in Appendix F Table~\ref{tab:datasets}. The variables contained within the enriched round state dataset are presented in Appendix~A.
+Round state data (\texttt{round\_states}) was created by aggregating round, bomb, equipment, economy and health data team-wide for each 1~s snapshot during a round. This was combined with non-snapshot round data (\texttt{rounds}) to produce an enriched round state dataset (\texttt{round\_states\_enriched}), which is the dataset used for exploratory data analysis. Information about these three datasets is presented in Appendix E Table~\ref{tab:datasets}. The variables contained within the enriched round state dataset are presented in Appendix~E Table \ref{tab:round-state-enriched-variables}.
 
 The results of parsing were validated by comparing with a second parser,
 demoinfocs-golang~\citep{demoinfocs}, with no differences in the extracted data observed between
@@ -203,7 +190,7 @@ filter.
 
 \subsection{Exploratory Data Analysis}
 
-Figure \ref{fig:side-win-share} describes the round win share and win conditions, by side and map. The win share is approximately equal on Dust2 and favoring CT on Mirage. The most frequent win condition on both maps is elimination of the opposing team (CT Win and Terrorist Win)
+Figure \ref{fig:side-win-share} describes the round win share and win conditions, by side and map. The win share is approximately equal on Dust2 and favoring CT on Mirage. The most frequent win condition on both maps is elimination of the opposing team (CT Win and T Win).
 
 
 \begin{figure}[H]
@@ -225,7 +212,7 @@ risking having very little money for the next round in the event of losing the c
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\linewidth]{figures/cs2_combined_analysis/EDA_shortening_buytype_alive.pdf}
+  \includegraphics[width=1.0\linewidth]{figures/cs2_combined_analysis/EDA_shortening_buytype_alive.pdf}
   \caption{
   Top: Heatmap of CT win rate according to how many players are alive on each side,  bottom: CT win
   rate by side buy type across both maps
@@ -233,14 +220,7 @@ risking having very little money for the next round in the event of losing the c
   \label{fig:alive-heatmap}
 \end{figure}
 
-CT win rates remain high if the CT side has an advantage in player number. The case of CTs losing
-some rounds with no T players alive is due to the CT side killing all T players, but not having
-enough time to defuse the planted bomb, resulting in a T victory. Pistol rounds and full buy--full
-buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force buy
-matchup, the T side is far more likely to win than the CT side. Table 4 additionally presents win
-rates by side when sides have a summed equipment value advantage. On average, a higher equipment
-difference results in a higher win rate for both sides, with T side having a slightly higher
-proportion of wins when they have an equipment advantage.
+CT win rates remain high if the CT side has an advantage in player number. The case of CTs losing some rounds with no T players alive is due to the CT side killing all T players, but not having enough time to defuse the planted bomb, resulting in a T victory. Pistol rounds and full buy--full buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force buy matchup, the T side is far more likely to win than the CT side. Table 4 additionally presents win rates by side when sides have a summed equipment value advantage. On average, a higher equipment difference results in a higher win rate for both sides, with T side having a slightly higher proportion of wins when they have an equipment advantage.
 
 \begin{table}[H]
   \centering
@@ -257,16 +237,9 @@ proportion of wins when they have an equipment advantage.
   \end{tabular}
 \end{table}
 
-Additional exploratory data analysis figures are provided in Appendix F.
+Additional exploratory data analysis figures are provided in Appendix E.
 
-To summarize, the main findings are that Dust 2 has a balanced win-share, while Mirage is skewed slightly towards the CT side; most rounds are won by one side eliminating the other; having a player advantage increases the win-share considerably; having an equipment advantage increases the
-probability of winning, which is also reflected when the buy-types of both sides differ.
-
-% --------------------------------------------------------------------------------------------------
-% Short Methods section for the main text. Replaces the whole current \section{Methods} block,
-% including the pipeline figure and the model-comparison figure. The detailed methods move to
-% Appendix B (methods_appendix.tex).
-% --------------------------------------------------------------------------------------------------
+To summarize, the main findings are that Dust 2 has a balanced win-share, while Mirage is skewed slightly towards the CT side; most rounds are won by one side eliminating the other; having a player advantage increases the win-share considerably; having an equipment advantage increases the probability of winning, which is also reflected when the buy-types of both sides differ.
 
 \section{Methods}
 \label{sec:methods}
@@ -279,17 +252,15 @@ Next, we placed every player on the map's navigation mesh \citep{awpy}, named th
 
 Finally, we compared the elastic net \citep{zou2005elasticnet}, random forest, gradient boosting (XGBoost and LightGBM) and their ensembles at each checkpoint, with and without the position features. A \emph{pooled} elastic net was also trained on every second of every round at once, with coefficients that change linearly over the round.
 
-Additional details about the methods used and relevant findings are provided in Appendix B.
+Additional details about the methods used and relevant findings are provided in Appendix A.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{figures/methods_pipeline.pdf}
-  \caption{Analysis pipeline. The data rules (top) and the validation design (bottom) are shared by
-    all stages; arrows show which stage uses the output of another. Appendix~B describes each stage
-    in detail.}
+  \caption{Analysis pipeline. Arrows show which stage uses the output of another. Appendix~A
+    describes each stage in detail.}
   \label{fig:pipeline}
 \end{figure}
-
 \section{Results}
 \label{sec:results}
 
@@ -338,7 +309,7 @@ Adding the bomb features (planted, site and seconds since the plant) raises the 
 For the elastic net, the position features add little to the state. Added to the baseline, they change the log-loss by between $-0.028$ and $+0.015$, and no feature set is clearly better than the baseline at any time: every difference lies inside its noise band ($\pm 0.010$ to $\pm 0.055$). On Dust2 the position features never lower the log-loss ($+0.006$ on average). On Mirage they help from 75~s on ($-0.017$ at 75~s, $-0.028$ at 105~s and $-0.017$ at 115~s), when plants and retakes are common, but each of these gains is inside its band; at 30--60~s they make the prediction slightly worse ($+0.005$ to $+0.007$), and the sets built around the bomb sites are clearly worse at 45~s. The features are not noise, though: a placebo copy of the same columns with shuffled rows costs $+0.016$ on average and is clearly worse in 7 of the 18 cells, so the real features earn back most of what their extra columns cost. The larger sets, with the raw positions grouped into slots or with every feature, are worse than the baseline in 26 of 36 cells. Of the 135 tests of single feature families, 4 fall outside their bands, about as many as chance gives at the 95\% level (7 expected),
 so no family helps consistently.
 
-Tested over the whole round at once (Section~\ref{sec:res-effects}, Appendix~C), the position
+Tested over the whole round at once (Section~\ref{sec:res-effects}, Appendix~B), the position
 features change the log-loss by less than 0.007 on either map ($p \geq 0.24$), and equivalence tests
 with a margin of $\pm 0.005$ cannot rule out effects that small, except for four single position
 families on at least one map. The position features therefore add little rather than nothing.
@@ -346,26 +317,28 @@ families on at least one map. The position features therefore add little rather 
 \subsection{Model Comparison}
 \label{sec:res-models}
 
-Figure~\ref{fig:model-comparison} compares all models. A pooled elastic net is the best model in 15 of the 18 map and time combinations, and trees and $k$-nearest neighbours give the actual winner a median of 2.4 percentage points less probability than the best model, and up to 11. Most of the pooled model's gain comes from learning across seconds rather than from the position features, which help only on Mirage late in the round.
+Figures~\ref{fig:model-comparison} and~\ref{fig:pooling-gain} compare all models. A pooled elastic net is the best model in 15 of the 18 map and time combinations, and trees and $k$-nearest neighbours give the actual winner a median of 2.4 percentage points less probability than the best model, and up to 11. Most of the pooled model's gain comes from learning across seconds rather than from the position features, which help only on Mirage late in the round.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{figures/fig_model_comparison.pdf}
+  \includegraphics[width=0.97\textwidth]{figures/fig_model_heatmap.pdf}
   \caption{Model comparison by map and seconds after freeze end. ``Mean probability on the
-    actual winner'' is $\exp(-\text{log-loss})$, the geometric mean of the probability a model gave
-    to the side that won the round; it ranks models as log-loss does. EN: elastic net; ``+
-    spatial'': all position features (Appendix~B.5). (a)~Top row: the best model's mean probability
-    on the actual winner (\%), averaged over 25 match-grouped resamples (5\,$\times$\,5 CV); a star
-    marks that model. Other tiles: percentage points below the top-row value. Trees, kNN and
-    ensembles use all position features; pooled models are fitted on all seconds at once with time
-    interactions. (b)~Paired log-loss difference of three elastic-net variants against the per-time
-    EN on baseline features (left axis) and the same difference as a relative change of the mean
-    probability on the actual winner (right axis); points are means, bars the 25--75\,\% range over
-    resamples, cut at the panel edge where longer.}
+    actual winner'' is $e^{(-\text{log-loss})}$, the geometric mean of the probability a model gave to the side that won the round; it ranks models as log-loss does. Top row: the best model's mean probability on the actual winner (\%), averaged over 25 match-grouped resamples (5\,$\times$\,5 CV); a star marks that model. Other tiles: percentage points below the top-row value. EN: elastic net; ``+ spatial'': all position features (Appendix~B.5). Trees, kNN and ensembles use all position features; pooled models are fitted on all seconds at once with time interactions.}
   \label{fig:model-comparison}
 \end{figure}
 
-The match bootstrap confirms this ranking (Table~\ref{tab:boot}). Averaged over the nine times, kNN,
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=1.0\textwidth]{figures/fig_pooling_gain.pdf}
+  \caption{Gain from pooling and from position features in the elastic net: paired log-loss
+    difference of three variants against the per-time elastic net (EN) on baseline features (left
+    axis), and the same difference as a relative change of the mean probability on the actual
+    winner, $\exp(-\Delta) - 1$ (right axis). Points are means over 25 match-grouped resamples, bars
+    the 25--75\,\% range, cut at the panel edge where longer. ``+ spatial'': all position features.}
+  \label{fig:pooling-gain}
+\end{figure}
+
+The match bootstrap confirms this ranking (Appendix B Table~\ref{tab:boot}). Averaged over the nine times, kNN,
 every tree model, every averaging ensemble and the stacked ensemble have a higher log-loss and a
 lower AUC than the per-time elastic net on both maps, with 95\% intervals that exclude zero; the
 elastic net wins in at least 97\% of the 2,000 resamples of matches against each of them. Only the
@@ -373,29 +346,7 @@ weighted ensemble matches it. The pooled elastic net is the only model that impr
 by $-0.010$ in log-loss (95\% interval $-0.019$ to $-0.001$, better in 99\% of the resamples), while
 on Mirage the difference is within the noise.
 
-\begin{table}[htbp]
-  \centering
-  \caption{Log-loss of each model minus that of the per-time elastic net on the same rounds,
-    averaged over the nine times, with 95\% intervals from 2,000 bootstrap resamples of matches.
-    Each round's prediction is averaged over the five CV repeats. Negative values favour the
-    model. All per-time models use the position features.}
-  \label{tab:boot}
-  \begin{tabular}{lrrrr}
-    \toprule
-    & \multicolumn{2}{c}{Dust2} & \multicolumn{2}{c}{Mirage} \\
-    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
-    Model               & Difference & 95\% interval        & Difference & 95\% interval        \\
-    \midrule
-    kNN                 & $+0.0474$  & $[+0.0356, +0.0581]$ & $+0.0457$  & $[+0.0335, +0.0582]$ \\
-    Random forest       & $+0.0318$  & $[+0.0249, +0.0387]$ & $+0.0264$  & $[+0.0189, +0.0352]$ \\
-    XGBoost             & $+0.0261$  & $[+0.0195, +0.0329]$ & $+0.0352$  & $[+0.0221, +0.0514]$ \\
-    LightGBM            & $+0.0227$  & $[+0.0166, +0.0292]$ & $+0.0263$  & $[+0.0148, +0.0400]$ \\
-    Stacked ensemble    & $+0.0056$  & $[+0.0001, +0.0115]$ & $+0.0109$  & $[+0.0057, +0.0163]$ \\
-    Weighted ensemble   & $+0.0005$  & $[-0.0008, +0.0017]$ & $-0.0002$  & $[-0.0011, +0.0007]$ \\
-    Pooled elastic net  & $-0.0104$  & $[-0.0187, -0.0014]$ & $-0.0009$  & $[-0.0092, +0.0072]$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+
 
 Fitting the pooled elastic net also on the baseline features alone shows where its gain comes from.
 Against the per-time elastic net on the baseline, pooling alone lowers the log-loss by 0.0051 on
@@ -416,7 +367,7 @@ features do not reject it: they change the log-loss by $+0.004$ and $-0.007$, wi
 neither exclude zero nor lie within the equivalence bound of $\pm 0.005$. They carry information on
 Mirage, where they beat a permuted copy of themselves by 0.023, but this only offsets the cost of
 estimating the extra coefficients. The bomb, the win streak and the location of kills make no
-detectable difference. Appendix~C gives the full results.
+detectable difference. Appendix~B gives the full results.
 
 \section{Discussion}
 \label{sec:discussion}
@@ -450,11 +401,270 @@ since a random split of snapshots inflates the AUC of kNN from 0.730 to 0.953 on
 \clearpage
 \appendix
 
-\section*{Appendix A. Variables in the Enriched Round State Dataset along with Their Source Datasets
-  and Data Types}
+\clearpage
+\section*{Appendix A. Detailed Methods}
 
+This appendix describes each stage of Figure~\ref{fig:pipeline} in full. The unit of analysis is a
+round observed at a prediction time $t$, in seconds after freeze time, and the outcome is $y = 1$ if
+the CTs win the round.
+
+\subsection*{A.1 Prediction Task and Validation}
+
+The state of a round at time $t$ is its latest 1-s snapshot at or before $t$, and only rounds still
+being played at $t$ enter, since an ended round reveals its winner. Pistol and overtime rounds are
+excluded. Predictions are made at nine checkpoints ($t = 0, 15, \dots, 105, 115$~s).
+
+Snapshots of a round share one outcome, and rounds of a match share teams and an economy carried
+from round to round. We measured the dependence between rounds by the intraclass correlation (ICC;
+\citealp{shrout1979icc}) of the outcome within matches and the lag-1 autocorrelation within halves,
+before and after removing the economy (residuals of a logistic regression on buy types and equipment
+value), with a within-half permutation test for the order of rounds. Consecutive rounds correlate
+(lag-1 $r = 0.27$, $p < 0.001$), but not once the economy is removed ($r = -0.002$ and $-0.07$ on
+Dust2 and Mirage), and the ICC is near zero (0.001 and 0.048): rounds depend on each other through
+the economy, which every model contains.
+
+All models (that is, those used for round outcome prediction: kNN, random forest, XGBoost, LightGBM, pooled elastic net and ensemble models) are evaluated out of match, by 5-fold cross-validation over whole matches repeated five times \citep{roberts2017cv}. One fold assignment per map is shared by all times, feature sets and learners, so comparisons are paired on identical test matches. Log-loss is the primary metric; ROC AUC and the Brier score \citep{brier1950} are reported alongside. Intervals come from a bootstrap of whole matches \citep{field2007bootstrap}. Differences between feature sets or learners also get 95\% noise bands from the 25 paired resamples, with the variance corrected for overlapping training sets \citep{nadeau2003inference}. Fitted preprocessing (scaling, PCA, cluster centres used as features, ensemble weights) is estimated in the training folds, and missing values get fixed values that use no other rounds. Comparisons of feature sets include a placebo, the added features with their rows permuted, which shows what extra columns cost when they carry no information.
+
+\subsection*{A.2 Structure of the Round State}
+
+On the team-level variables at 30~s (549 Dust2 and 534 Mirage rounds), PCA was fitted per map with
+components retained by parallel analysis \citep{horn1965}. Clustering tendency was measured by the
+Hopkins statistic \citep{hopkins1954} against a column-permuted null, as the variables are bounded
+counts. The number of clusters was chosen from internal indices \citep{rousseeuw1987}, the gap
+statistic \citep{tibshirani2001gap}, the BIC of Gaussian mixtures \citep{fraley2002mclust} and
+stability under a match bootstrap \citep{monti2003consensus}. Partitions from $k$-means, PAM
+\citep{kaufman1990}, hierarchical clustering and Gaussian mixtures were compared with each other and
+with buy types by the adjusted Rand index (ARI; \citealp{hubert1985ari}), with Gower-distance PAM
+\citep{gower1971}, DBSCAN and OPTICS \citep{ester1996dbscan,ankerst1999optics} as alternatives. A
+supervised benchmark tuned in caret \citep{kuhn2008caret} compared logistic regression, the elastic
+net \citep{zou2005elasticnet}, PLS-DA \citep{barker2003plsda}, PCA with logistic regression, cluster
+membership, random forest and gradient boosting. Each side's win streak before the round was added
+as context.
+
+\paragraph{Findings.} Four components explain 82--83\% of the variance, and the outcome follows the
+CT$-$T equipment balance ($|r| \approx 0.5$). Cluster structure is weak (Hopkins 0.80 against a null
+of 0.72--0.75; silhouettes 0.13--0.43) but stable (bootstrap ARI $\approx 0.9$): the four to five
+clusters are economic regimes split by early fights, with CT win rates from 0.09 to 0.88. The
+elastic net reaches an out-of-match AUC of 0.81; trees do not improve on it, and cluster membership
+loses 0.04--0.07. The win streak predicts the outcome only through equipment value.
+
+\subsection*{A.3 Spatial Features}
+
+Each alive player's position was assigned to a polygon of the map's navigation mesh \citep{awpy},
+snapping points just off the mesh to the nearest polygon at the right height so that stacked levels
+stay apart. Polygons were labelled with the game's callouts, and callouts were grouped into tactical
+regions. Per callout and side we computed deaths per player-minute of occupancy and found death
+hotspots with HDBSCAN \citep{campello2013hdbscan}. T setups (the share of alive Ts per region at
+30~s) were clustered by PAM on chi-square distance, and position slots by $k$-means
+\citep{hartigan1979kmeans} on each side's player positions.
+
+For prediction, each round at each time received the \emph{baseline} (team state and bomb) and
+families of position features: summaries (nearest player to each site, net map control), the target
+site (the planted site, or the site the Ts are closer to), retake feasibility (bomb time left
+against the fastest CT's walking time plus defuse time), the race to the target, the bomb carrier,
+isolation of players, firepower near the site, movement over the last 3~s, and site-weighted map
+control. Distances are walking paths over the mesh; slots are refitted inside each training fold.
+
+\paragraph{Findings.} Over 99.9\% of positions are placed on the mesh, with callouts matching the
+game's for 91--97\% of players. Ts die most on the final entries to the sites (3.3 deaths per
+player-minute). T setups form three groups on Mirage and six on Dust2, mostly with similar win
+rates, and slots describe positions rather than roles: five alive CTs hold five different slots in
+only 5--14\% of rounds.
+
+\subsection*{A.4 Value of Kills by Location}
+
+Kill events (3,516 on Dust2, 3,522 on Mirage) were placed on the mesh and labelled with region,
+order and trade status. A state model, an elastic-net logistic regression on the team state at every
+second in the manner of play-by-play win-probability models \citep{lock2014nfl}, cross-fitted over
+matches, gives the win probability before a kill and after it, with the victim removed. For the
+killer's side, the win probability added is $\mathrm{WPA} = P_{\text{after}} - P_{\text{before}}$,
+and the excess $y - P_{\text{after}}$ is what the outcome shows beyond the post-kill state. Both
+were summarised by kill order, opening-kill region and hotspot with match-bootstrap intervals.
+Out-of-match models then predicted the outcome from the post-kill state, adding the kill's
+attributes and then its location, against a placebo.
+
+\paragraph{Findings.} Kills are worth slightly less than their change of state implies (mean excess
+$-0.033$ and $-0.011$), plausibly because the killer is often traded. An opening kill adds 17--22
+percentage points. Location matters only in a few early situations (e.g.\ CT opening kills on
+Dust2's B site, $-30$ points) and adds no predictive value: the post-kill state alone reaches an AUC
+of 0.91--0.92, and location raises the log-loss without beating its placebo.
+
+\subsection*{A.5 Predictive Models}
+
+At each checkpoint the elastic net was fitted to nested feature sets, from the baseline (with and
+without win streaks) through each position family to all families together (the \emph{objective}
+set). On the baseline, objective and placebo sets we compared the elastic net, $k$-nearest
+neighbours, random forest \citep{breiman2001rf}, XGBoost \citep{chen2016xgboost} and LightGBM
+\citep{ke2017lightgbm}, the boosters with small trees, optional monotone constraints and SHAP values
+\citep{lundberg2020treeshap}. Ensembles averaged, weighted or stacked \citep{wolpert1992stacking}
+the out-of-fold predictions, with weights fitted on other folds. Finally, a pooled model was trained
+on every second of every round (47,000--52,000 rows per map). Its elastic net lets each coefficient
+drift over the round,
+\begin{equation}
+  \operatorname{logit} P(y = 1 \mid \mathbf{x}, t)
+  = \beta_0 + \sum_j (\beta_j + \gamma_j \tau)\, x_j + \delta_1 \tau + \delta_2 \tau^2,
+  \qquad \tau = t / 115,
+\end{equation}
+and fitting it to the baseline alone separates the gain from pooling from the gain from positions.
+
+\paragraph{Findings.} Among the per-time fits, the elastic net is the best learner in 16 of 18
+map--time cells; boosters are mostly 0.01--0.05 worse in log-loss, and no ensemble beats the elastic
+net on average. Position features beat their placebo for every learner, but for the elastic net they
+only offset their added variance on average; they help on Mirage from about 75~s (up to $-0.036$),
+when plants and retakes are common, and little on Dust2. Win streaks add nothing. The pooled elastic
+net beats the per-time one in 12 of 18 cells ($-0.0069$), mostly through pooling ($-0.0051$ with the
+baseline alone) rather than positions ($-0.0016$); counting the pooled models, an elastic net is the
+best model in 17 of 18 cells (Figure~\ref{fig:model-comparison}).
+
+\begin{table}[H]
+  \centering
+  \caption{Log-loss of each model minus that of the per-time elastic net on the same rounds,
+    averaged over the nine times, with 95\% intervals from 2,000 bootstrap resamples of matches.
+    Each round's prediction is averaged over the five CV repeats. Negative values favour the
+    model. All per-time models use the position features.}
+  \label{tab:boot}
+  \begin{tabular}{lrrrr}
+    \toprule
+    & \multicolumn{2}{c}{Dust2} & \multicolumn{2}{c}{Mirage} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    Model               & Difference & 95\% interval        & Difference & 95\% interval        \\
+    \midrule
+    kNN                 & $+0.0474$  & $[+0.0356, +0.0581]$ & $+0.0457$  & $[+0.0335, +0.0582]$ \\
+    Random forest       & $+0.0318$  & $[+0.0249, +0.0387]$ & $+0.0264$  & $[+0.0189, +0.0352]$ \\
+    XGBoost             & $+0.0261$  & $[+0.0195, +0.0329]$ & $+0.0352$  & $[+0.0221, +0.0514]$ \\
+    LightGBM            & $+0.0227$  & $[+0.0166, +0.0292]$ & $+0.0263$  & $[+0.0148, +0.0400]$ \\
+    Stacked ensemble    & $+0.0056$  & $[+0.0001, +0.0115]$ & $+0.0109$  & $[+0.0057, +0.0163]$ \\
+    Weighted ensemble   & $+0.0005$  & $[-0.0008, +0.0017]$ & $-0.0002$  & $[-0.0011, +0.0007]$ \\
+    Pooled elastic net  & $-0.0104$  & $[-0.0187, -0.0014]$ & $-0.0009$  & $[-0.0092, +0.0072]$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\clearpage
+\section*{Appendix B. Effect Sizes of the Feature Blocks}
+
+Table~\ref{tab:effects} and Figure~\ref{fig:effects} give, for each block of features, the
+out-of-match log-loss of the elastic net with the block minus without it, paired by resample on the
+same cross-validation folds as the model comparison and averaged over the checkpoints at which the
+block varies.
+
+The team state rejects the null hypothesis by a wide margin. Equipment and players alive together
+lower the log-loss by 0.227 on Dust2 and 0.207 on Mirage, raising the mean probability on the actual
+winner by 25\% and 23\%. Equipment and economy alone lower it by 0.056 and 0.038, most at the start
+of the round ($-0.123$ and $-0.101$ at 0~s) and no longer detectably after 75~s on Dust2 and 60~s
+on Mirage. Players alive add 0.018 on Mirage beyond equipment; on Dust2 their effect cannot be
+separated from it, likely because a team's equipment value falls with every player it loses. In
+probabilities, \$1,000 more CT equipment adds about 2 percentage points to the CT win probability
+early in the round and under 1 point at 105--115~s, while one more CT player alive adds 7--13
+points in mid-round and about 18--21 points at 115~s.
+
+Position features do not reject the null hypothesis. All of them together change the log-loss by
+$+0.004$ on Dust2 and $-0.007$ on Mirage, and neither interval excludes zero or lies within the
+equivalence bound of $\pm 0.005$, so the data can neither show an effect nor rule one out. The
+positions do carry information: on Mirage they beat a copy of themselves with permuted rows by 0.023
+($p = 0.006$). But that permuted copy alone costs the elastic net 0.014--0.017, the price of
+estimating many extra coefficients from 30 games per map, and the information in the positions only
+offsets it. Retake feasibility and site-weighted map control are equivalent to no effect on both maps (with Holm's correction across the position families; \citealp{holm1979}). The bomb and the win streak make no detectable difference averaged over the round (the streak is equivalent to none on Mirage), and the location of a kill raises the log-loss on Mirage by 0.012 without beating its own permuted copy.
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{2pt}
+  \caption{Effect of each feature block on the out-of-match log-loss of the elastic net: log-loss
+    with the block minus without it, averaged over the checkpoints at which the block varies, with
+    95\% intervals from the corrected resampled $t$-test (25 resamples). Negative values mean the
+    block improves prediction. Verdict: ``helps''/``hurts'' if $p < 0.05$; $\approx 0$ if the
+    interval lies within the equivalence bound $\pm 0.005$ (two one-sided tests;
+    \citealp{lakens2017equivalence}); -- if neither. Rows below the line compare against a permuted copy of the same features.}
+  \label{tab:effects}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    & \multicolumn{2}{c}{Dust2} & \multicolumn{2}{c}{Mirage} \tabularnewline
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    Block & $\Delta$ log-loss [95\% CI] & Verdict & $\Delta$ log-loss [95\% CI] & Verdict \tabularnewline
+    \midrule
+    Team state (equipment + alive) & $-$0.227 [$-$0.265, $-$0.189] & helps & $-$0.207 [$-$0.250, $-$0.164] & helps \tabularnewline
+    Equipment and economy & $-$0.056 [$-$0.076, $-$0.035] & helps & $-$0.038 [$-$0.058, $-$0.018] & helps \tabularnewline
+    Players alive and health & $-$0.006 [$-$0.016, 0.003] & -- & $-$0.018 [$-$0.032, $-$0.005] & helps \tabularnewline
+    Bomb & $-$0.001 [$-$0.008, 0.006] & -- & $-$0.006 [$-$0.014, 0.002] & -- \tabularnewline
+    Win streak & 0.002 [$-$0.004, 0.007] & -- & 0.001 [$-$0.002, 0.004] & $\approx 0$ \tabularnewline
+    All position features & 0.004 [$-$0.003, 0.012] & -- & $-$0.007 [$-$0.019, 0.006] & -- \tabularnewline
+    Raw positions (slots) & 0.004 [$-$0.002, 0.010] & -- & 0.000 [$-$0.009, 0.009] & -- \tabularnewline
+    Kill location & 0.005 [$-$0.006, 0.016] & -- & 0.012 [0.003, 0.022] & hurts \tabularnewline
+    \midrule
+    Positions vs permuted copy & $-$0.008 [$-$0.020, 0.005] & -- & $-$0.023 [$-$0.039, $-$0.007] & helps \tabularnewline
+    Kill location vs permuted copy & 0.003 [$-$0.007, 0.012] & -- & 0.010 [$-$0.001, 0.020] & -- \tabularnewline
+    Permuted positions & 0.014 [0.005, 0.022] & hurts & 0.017 [0.007, 0.028] & hurts \tabularnewline
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_effect_sizes.pdf}
+  \caption{Effect sizes of the feature blocks (elastic net, log-loss with the block minus without;
+    negative = the block helps). (a)~Mean over the checkpoints with 95\% intervals from the
+    corrected resampled $t$-test; color gives the verdict of Table~\ref{tab:effects}. Rows below
+    the dashed line compare against a permuted copy of the same features. (b)~The same difference
+    at each checkpoint for four blocks, with 95\% intervals (points shifted sideways so that the
+    intervals do not overlap). The grey band is the equivalence bound $\pm 0.005$; both value axes
+    are linear near zero and logarithmic beyond.}
+  \label{fig:effects}
+\end{figure}
+
+\clearpage
+\section*{Appendix C. Code}
+
+The code for data extraction, the enriched round state dataset, the exploratory analysis and the
+models is available at \url{https://github.com/00riddle00/cs2-rop}. The model cache of the modeling
+stage is not in the repository, as it is large and rewritten on every refit. The results are
+reproducible without it (fixed seeds and folds, package versions recorded in \texttt{renv.lock}), 
+but a full refit takes several hours; the cache is available as a release asset at
+\url{https://github.com/00riddle00/cs2-rop/releases/tag/part4-cache-p4-v2}.
+
+\clearpage
+\section*{Appendix D. Declaration on the Use of Artificial Intelligence}
+
+% TODO: add the tools the others used (ChatGPT?).
+Artificial intelligence tools (Claude) were used in this project in the following ways:
+
+\begin{itemize}
+  \item \textbf{Idea generation:} discussing candidate features, models and ways to compare them.
+    The research questions, the features, the models and the interpretation of the results were
+    chosen by the authors, either by consensus or by the member responsible for the respective part
+    of the project.
+  \item \textbf{Coding assistance:} code suggestions and debugging, in Python for data extraction
+    and in R for the analysis. All generated code was reviewed by the authors and reflects what they
+    intended to implement.
+  \item \textbf{Verification:} the analysis was rerun, and Claude was used to compare the
+    regenerated tables and figures with the committed ones and the numbers in this report with the
+    model outputs.
+  \item \textbf{Writing:} parts of the Results, of the comparison with earlier work and of the
+    limitations, the Conclusions and the findings in the abstract were first drafted with Claude
+    from the model outputs, then checked and revised by the authors. The rest of the report was
+    written by the authors. Claude was also used to format the bibliography.
+\end{itemize}
+
+% TODO: did the bootstrap and the t-test come from AI, not from Titas?
+% TODO: ask the others for their main AI suggestions that we kept.
+% TODO: replace [TODO] below with 1-2 AI suggestions we rejected + why.
+The main suggestions taken from AI tools were the match-level bootstrap for the confidence intervals
+of the model comparison and the corrected resampled $t$-test of \citet{nadeau2003inference} for the
+noise bands of the gains, both included because they account for rounds of the same match not being
+independent. Suggestions that were not included were [TODO].
+
+Only public data was shared with AI tools: recordings of professional matches, the tables derived
+from them, the code and the text of this report. No personal data beyond the public player names in
+those recordings was shared.
+
+The final content of the project and its report reflects the decisions of its authors and is not a
+byproduct of AI text generation.
+
+\clearpage
+\section*{Appendix E. Exploratory data analysis}
 
 \begin{longtable}[c]{lll}
+  \label{tab:round-state-enriched-variables} \\
   \caption{Variables, source datasets and data types\label{tab:variables}} \\
   \toprule
   Variable & Dataset & Variable data type \\
@@ -534,245 +744,6 @@ since a random split of snapshots inflates the AUC of kNN from 0.730 to 0.953 on
   \texttt{winner\_team}               & \texttt{rounds}                                 & character \\
 \end{longtable}
 
-\clearpage
-\section*{Appendix B. Detailed Methods}
-
-This appendix describes each stage of Figure~\ref{fig:pipeline} in full. The unit of analysis is a
-round observed at a prediction time $t$, in seconds after freeze time, and the outcome is $y = 1$ if
-the CTs win the round.
-
-\subsection*{B.1 Prediction Task and Validation}
-
-The state of a round at time $t$ is its latest 1-s snapshot at or before $t$, and only rounds still
-being played at $t$ enter, since an ended round reveals its winner. Pistol and overtime rounds are
-excluded. Predictions are made at nine checkpoints ($t = 0, 15, \dots, 105, 115$~s).
-
-Snapshots of a round share one outcome, and rounds of a match share teams and an economy carried
-from round to round. We measured the dependence between rounds by the intraclass correlation (ICC;
-\citealp{shrout1979icc}) of the outcome within matches and the lag-1 autocorrelation within halves,
-before and after removing the economy (residuals of a logistic regression on buy types and equipment
-value), with a within-half permutation test for the order of rounds. Consecutive rounds correlate
-(lag-1 $r = 0.27$, $p < 0.001$), but not once the economy is removed ($r = -0.002$ and $-0.07$ on
-Dust2 and Mirage), and the ICC is near zero (0.001 and 0.048): rounds depend on each other through
-the economy, which every model contains.
-
-All models (that is, those used for round outcome prediction: kNN, random forest, XGBoost, LightGBM, pooled elastic net and ensemble models) are evaluated out of match, by 5-fold cross-validation over whole matches repeated five times \citep{roberts2017cv}. One fold assignment per map is shared by all times, feature sets and learners, so comparisons are paired on identical test matches. Log-loss is the primary metric; ROC AUC and the Brier score \citep{brier1950} are reported alongside. Intervals come from a bootstrap of whole matches \citep{field2007bootstrap}. Differences between feature sets or learners also get 95\% noise bands from the 25 paired resamples, with the variance corrected for overlapping training sets \citep{nadeau2003inference}. Fitted preprocessing (scaling, PCA, cluster centres used as features, ensemble weights) is estimated in the training folds, and missing values get fixed values that use no other rounds. Comparisons of feature sets include a placebo, the added features with their rows permuted, which shows what extra columns cost when they carry no information.
-
-\subsection*{B.2 Structure of the Round State}
-
-On the team-level variables at 30~s (549 Dust2 and 534 Mirage rounds), PCA was fitted per map with
-components retained by parallel analysis \citep{horn1965}. Clustering tendency was measured by the
-Hopkins statistic \citep{hopkins1954} against a column-permuted null, as the variables are bounded
-counts. The number of clusters was chosen from internal indices \citep{rousseeuw1987}, the gap
-statistic \citep{tibshirani2001gap}, the BIC of Gaussian mixtures \citep{fraley2002mclust} and
-stability under a match bootstrap \citep{monti2003consensus}. Partitions from $k$-means, PAM
-\citep{kaufman1990}, hierarchical clustering and Gaussian mixtures were compared with each other and
-with buy types by the adjusted Rand index (ARI; \citealp{hubert1985ari}), with Gower-distance PAM
-\citep{gower1971}, DBSCAN and OPTICS \citep{ester1996dbscan,ankerst1999optics} as alternatives. A
-supervised benchmark tuned in caret \citep{kuhn2008caret} compared logistic regression, the elastic
-net \citep{zou2005elasticnet}, PLS-DA \citep{barker2003plsda}, PCA with logistic regression, cluster
-membership, random forest and gradient boosting. Each side's win streak before the round was added
-as context.
-
-\paragraph{Findings.} Four components explain 82--83\% of the variance, and the outcome follows the
-CT$-$T equipment balance ($|r| \approx 0.5$). Cluster structure is weak (Hopkins 0.80 against a null
-of 0.72--0.75; silhouettes 0.13--0.43) but stable (bootstrap ARI $\approx 0.9$): the four to five
-clusters are economic regimes split by early fights, with CT win rates from 0.09 to 0.88. The
-elastic net reaches an out-of-match AUC of 0.81; trees do not improve on it, and cluster membership
-loses 0.04--0.07. The win streak predicts the outcome only through equipment value.
-
-\subsection*{B.3 Spatial Features}
-
-Each alive player's position was assigned to a polygon of the map's navigation mesh \citep{awpy},
-snapping points just off the mesh to the nearest polygon at the right height so that stacked levels
-stay apart. Polygons were labelled with the game's callouts, and callouts were grouped into tactical
-regions. Per callout and side we computed deaths per player-minute of occupancy and found death
-hotspots with HDBSCAN \citep{campello2013hdbscan}. T setups (the share of alive Ts per region at
-30~s) were clustered by PAM on chi-square distance, and position slots by $k$-means
-\citep{hartigan1979kmeans} on each side's player positions.
-
-For prediction, each round at each time received the \emph{baseline} (team state and bomb) and
-families of position features: summaries (nearest player to each site, net map control), the target
-site (the planted site, or the site the Ts are closer to), retake feasibility (bomb time left
-against the fastest CT's walking time plus defuse time), the race to the target, the bomb carrier,
-isolation of players, firepower near the site, movement over the last 3~s, and site-weighted map
-control. Distances are walking paths over the mesh; slots are refitted inside each training fold.
-
-\paragraph{Findings.} Over 99.9\% of positions are placed on the mesh, with callouts matching the
-game's for 91--97\% of players. Ts die most on the final entries to the sites (3.3 deaths per
-player-minute). T setups form three groups on Mirage and six on Dust2, mostly with similar win
-rates, and slots describe positions rather than roles: five alive CTs hold five different slots in
-only 5--14\% of rounds.
-
-\subsection*{B.4 Value of Kills by Location}
-
-Kill events (3,516 on Dust2, 3,522 on Mirage) were placed on the mesh and labelled with region,
-order and trade status. A state model, an elastic-net logistic regression on the team state at every
-second in the manner of play-by-play win-probability models \citep{lock2014nfl}, cross-fitted over
-matches, gives the win probability before a kill and after it, with the victim removed. For the
-killer's side, the win probability added is $\mathrm{WPA} = P_{\text{after}} - P_{\text{before}}$,
-and the excess $y - P_{\text{after}}$ is what the outcome shows beyond the post-kill state. Both
-were summarised by kill order, opening-kill region and hotspot with match-bootstrap intervals.
-Out-of-match models then predicted the outcome from the post-kill state, adding the kill's
-attributes and then its location, against a placebo.
-
-\paragraph{Findings.} Kills are worth slightly less than their change of state implies (mean excess
-$-0.033$ and $-0.011$), plausibly because the killer is often traded. An opening kill adds 17--22
-percentage points. Location matters only in a few early situations (e.g.\ CT opening kills on
-Dust2's B site, $-30$ points) and adds no predictive value: the post-kill state alone reaches an AUC
-of 0.91--0.92, and location raises the log-loss without beating its placebo.
-
-\subsection*{B.5 Predictive Models}
-
-At each checkpoint the elastic net was fitted to nested feature sets, from the baseline (with and
-without win streaks) through each position family to all families together (the \emph{objective}
-set). On the baseline, objective and placebo sets we compared the elastic net, $k$-nearest
-neighbours, random forest \citep{breiman2001rf}, XGBoost \citep{chen2016xgboost} and LightGBM
-\citep{ke2017lightgbm}, the boosters with small trees, optional monotone constraints and SHAP values
-\citep{lundberg2020treeshap}. Ensembles averaged, weighted or stacked \citep{wolpert1992stacking}
-the out-of-fold predictions, with weights fitted on other folds. Finally, a pooled model was trained
-on every second of every round (47,000--52,000 rows per map). Its elastic net lets each coefficient
-drift over the round,
-\begin{equation}
-  \operatorname{logit} P(y = 1 \mid \mathbf{x}, t)
-  = \beta_0 + \sum_j (\beta_j + \gamma_j \tau)\, x_j + \delta_1 \tau + \delta_2 \tau^2,
-  \qquad \tau = t / 115,
-\end{equation}
-and fitting it to the baseline alone separates the gain from pooling from the gain from positions.
-
-\paragraph{Findings.} Among the per-time fits, the elastic net is the best learner in 16 of 18
-map--time cells; boosters are mostly 0.01--0.05 worse in log-loss, and no ensemble beats the elastic
-net on average. Position features beat their placebo for every learner, but for the elastic net they
-only offset their added variance on average; they help on Mirage from about 75~s (up to $-0.036$),
-when plants and retakes are common, and little on Dust2. Win streaks add nothing. The pooled elastic
-net beats the per-time one in 12 of 18 cells ($-0.0069$), mostly through pooling ($-0.0051$ with the
-baseline alone) rather than positions ($-0.0016$); counting the pooled models, an elastic net is the
-best model in 17 of 18 cells (Figure~\ref{fig:model-comparison}).
-
-\clearpage
-\section*{Appendix C. Effect Sizes of the Feature Blocks}
-
-Table~\ref{tab:effects} and Figure~\ref{fig:effects} give, for each block of features, the
-out-of-match log-loss of the elastic net with the block minus without it, paired by resample on the
-same cross-validation folds as the model comparison and averaged over the checkpoints at which the
-block varies.
-
-The team state rejects the null hypothesis by a wide margin. Equipment and players alive together
-lower the log-loss by 0.227 on Dust2 and 0.207 on Mirage, raising the mean probability on the actual
-winner by 25\% and 23\%. Equipment and economy alone lower it by 0.056 and 0.038, most at the start
-of the round ($-0.123$ and $-0.101$ at 0~s) and no longer detectably after 75~s on Dust2 and 60~s
-on Mirage. Players alive add 0.018 on Mirage beyond equipment; on Dust2 their effect cannot be
-separated from it, likely because a team's equipment value falls with every player it loses. In
-probabilities, \$1,000 more CT equipment adds about 2 percentage points to the CT win probability
-early in the round and under 1 point at 105--115~s, while one more CT player alive adds 7--13
-points in mid-round and about 18--21 points at 115~s.
-
-Position features do not reject the null hypothesis. All of them together change the log-loss by
-$+0.004$ on Dust2 and $-0.007$ on Mirage, and neither interval excludes zero or lies within the
-equivalence bound of $\pm 0.005$, so the data can neither show an effect nor rule one out. The
-positions do carry information: on Mirage they beat a copy of themselves with permuted rows by 0.023
-($p = 0.006$). But that permuted copy alone costs the elastic net 0.014--0.017, the price of
-estimating many extra coefficients from 30 games per map, and the information in the positions only
-offsets it. Retake feasibility and site-weighted map control are equivalent to no effect on both
-maps. The bomb and the win streak make no detectable difference averaged over the round (the streak
-is equivalent to none on Mirage), and the location of a kill raises the log-loss on Mirage by 0.012
-without beating its own permuted copy.
-
-\begin{table}[H]
-  \centering
-  \small
-  \setlength{\tabcolsep}{2pt}
-  \caption{Effect of each feature block on the out-of-match log-loss of the elastic net: log-loss
-    with the block minus without it, averaged over the checkpoints at which the block varies, with
-    95\% intervals from the corrected resampled $t$-test (25 resamples). Negative values mean the
-    block improves prediction. Verdict: ``helps''/``hurts'' if $p < 0.05$; $\approx 0$ if the
-    interval lies within the equivalence bound $\pm 0.005$ (two one-sided tests); -- if neither.
-    Rows below the line compare against a permuted copy of the same features.}
-  \label{tab:effects}
-  \begin{tabular}{@{}lllll@{}}
-    \toprule
-    & \multicolumn{2}{c}{Dust2} & \multicolumn{2}{c}{Mirage} \tabularnewline
-    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
-    Block & $\Delta$ log-loss [95\% CI] & Verdict & $\Delta$ log-loss [95\% CI] & Verdict \tabularnewline
-    \midrule
-    Team state (equipment + alive) & $-$0.227 [$-$0.265, $-$0.189] & helps & $-$0.207 [$-$0.250, $-$0.164] & helps \tabularnewline
-    Equipment and economy & $-$0.056 [$-$0.076, $-$0.035] & helps & $-$0.038 [$-$0.058, $-$0.018] & helps \tabularnewline
-    Players alive and health & $-$0.006 [$-$0.016, 0.003] & -- & $-$0.018 [$-$0.032, $-$0.005] & helps \tabularnewline
-    Bomb & $-$0.001 [$-$0.008, 0.006] & -- & $-$0.006 [$-$0.014, 0.002] & -- \tabularnewline
-    Win streak & 0.002 [$-$0.004, 0.007] & -- & 0.001 [$-$0.002, 0.004] & $\approx 0$ \tabularnewline
-    All position features & 0.004 [$-$0.003, 0.012] & -- & $-$0.007 [$-$0.019, 0.006] & -- \tabularnewline
-    Raw positions (slots) & 0.004 [$-$0.002, 0.010] & -- & 0.000 [$-$0.009, 0.009] & -- \tabularnewline
-    Kill location & 0.005 [$-$0.006, 0.016] & -- & 0.012 [0.003, 0.022] & hurts \tabularnewline
-    \midrule
-    Positions vs permuted copy & $-$0.008 [$-$0.020, 0.005] & -- & $-$0.023 [$-$0.039, $-$0.007] & helps \tabularnewline
-    Kill location vs permuted copy & 0.003 [$-$0.007, 0.012] & -- & 0.010 [$-$0.001, 0.020] & -- \tabularnewline
-    Permuted positions & 0.014 [0.005, 0.022] & hurts & 0.017 [0.007, 0.028] & hurts \tabularnewline
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{figures/fig_effect_sizes.pdf}
-  \caption{Effect sizes of the feature blocks (elastic net, log-loss with the block minus without;
-    negative = the block helps). (a)~Mean over the checkpoints with 95\% intervals from the
-    corrected resampled $t$-test; color gives the verdict of Table~\ref{tab:effects}. Rows below
-    the dashed line compare against a permuted copy of the same features. (b)~The same difference
-    at each checkpoint for four blocks, with 95\% intervals (points shifted sideways so that the
-    intervals do not overlap). The grey band is the equivalence bound $\pm 0.005$; both value axes
-    are linear near zero and logarithmic beyond.}
-  \label{fig:effects}
-\end{figure}
-
-\clearpage
-\section*{Appendix D. Code}
-
-The code for data extraction, the enriched round state dataset, the exploratory analysis and the
-models is available at \url{https://github.com/00riddle00/cs2-rop}. The model cache of the modeling
-stage is not in the repository, as it is large and rewritten on every refit. The results are
-reproducible without it (fixed seeds and folds, package versions recorded in \texttt{renv.lock}), 
-but a full refit takes several hours; the cache is available as a release asset at
-\url{https://github.com/00riddle00/cs2-rop/releases/tag/part4-cache-p4-v2}.
-
-\clearpage
-\section*{Appendix E. Declaration on the Use of Artificial Intelligence}
-
-% TODO: add the tools the others used (ChatGPT?).
-Artificial intelligence tools (Claude) were used in this project in the following ways:
-
-\begin{itemize}
-  \item \textbf{Idea generation:} discussing candidate features, models and ways to compare them.
-    The research questions, the features, the models and the interpretation of the results were
-    chosen by the authors, either by consensus or by the member responsible for the respective part
-    of the project.
-  \item \textbf{Coding assistance:} code suggestions and debugging, in Python for data extraction
-    and in R for the analysis. All generated code was reviewed by the authors and reflects what they
-    intended to implement.
-  \item \textbf{Verification:} the analysis was rerun, and Claude was used to compare the
-    regenerated tables and figures with the committed ones and the numbers in this report with the
-    model outputs.
-  \item \textbf{Writing:} parts of the Results, of the comparison with earlier work and of the
-    limitations, the Conclusions and the findings in the abstract were first drafted with Claude
-    from the model outputs, then checked and revised by the authors. The rest of the report was
-    written by the authors. Claude was also used to format the bibliography.
-\end{itemize}
-
-% TODO: did the bootstrap and the t-test come from AI, not from Titas?
-% TODO: ask the others for their main AI suggestions that we kept.
-% TODO: replace [TODO] below with 1-2 AI suggestions we rejected + why.
-The main suggestions taken from AI tools were the match-level bootstrap for the confidence intervals
-of the model comparison and the corrected resampled $t$-test of \citet{nadeau2003inference} for the
-noise bands of the gains, both included because they account for rounds of the same match not being
-independent. Suggestions that were not included were [TODO].
-
-Only public data was shared with AI tools: recordings of professional matches, the tables derived
-from them, the code and the text of this report. No personal data beyond the public player names in
-those recordings was shared.
-
-The final content of the project and its report reflects the decisions of its authors and is not a
-byproduct of AI text generation.
-
-\section*{Appendix F. Exploratory data analysis}
 \begin{table}[H]
   \centering
   \caption{Information about the round, round state and enriched round state datasets}
@@ -809,7 +780,7 @@ The 12 distinct teams represented across the analyzed games were 9z, Aurora, FUR
 Falcons, G2, Legacy, MOUZ, NAVI (also referred to as Natus Vincere), Spirit, and Vitality. More than
 ten teams appear because the HLTV ranking changed over the period.
 
-Appendix table~\ref{tab:missing} lists the missing values in the enriched round state dataset. The variables
+Table~\ref{tab:missing} lists the missing values in the enriched round state dataset. The variables
 \texttt{seconds\_since\_plant}, \texttt{plant\_site} and \texttt{plant\_tick} have many missing
 values because they are computed only if a bomb plant occurs during a round.
 \texttt{ct\_won\_previous\_round} can only be computed from the second round onwards, thus values
