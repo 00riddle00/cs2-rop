@@ -138,6 +138,14 @@ R/*.tex
 R/*.rmarkdown
 R/*_files/
 
+# Copies of data/ and reports/ under R/
+#   Rendering a notebook from inside R/ with repository-relative paths once
+#   wrote its outputs to R/data/ and R/reports/. All notebooks now resolve
+#   paths from the repository root (here::here()); the real outputs live in
+#   data/ and reports/.
+R/data/
+R/reports/
+
 # translation temp files
 po/*~
 
