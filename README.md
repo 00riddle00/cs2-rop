@@ -612,6 +612,15 @@ Each run rewrites the figure PDFs even when nothing changed, because R stores th
 creation time in them. Restore them with `git restore reports/` unless a figure
 actually changed.
 
+**Part 4 model cache:**
+[`R/cs2_part4_boosting_ensembles_winstreak.qmd`](./R/cs2_part4_boosting_ensembles_winstreak.qmd)
+fits the models compared in the paper, which takes several hours from scratch. Its
+cache, `data/analysis/part4_winstreak_cache/`, is ignored by Git. To render from the
+cached fits, download `part4_winstreak_cache.zip` from the release
+[`part4-cache-p4-v2`](https://github.com/00riddle00/cs2-rop/releases/tag/part4-cache-p4-v2)
+and unzip it into `data/analysis/`. Each cached fit is checked against the MD5 sums of
+its inputs and refitted if they changed.
+
 **Preserve identifier precision:** `steamid` is a `uint64` identifier, not a numeric
 measurement. Converting it to an R double loses precision for these large IDs.
 Use `name` for player labels, or convert `steamid` to text while it is still an
