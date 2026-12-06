@@ -67,11 +67,8 @@ project predicts the winner of a round from game-state variables extracted at on
 from 60 professional map games: player positions, side, health, equipment, and economy. The elastic
 net, $k$-nearest neighbors, random forest, gradient boosting and their ensembles are compared on
 whole matches held out from training. The economy explains most of what is predictable at the start
-of a round; once the fights begin, the players alive and their equipment take over, removing about
-61\% of the base-rate log-loss at 105~s. The elastic net on this team state is the best learner in
-16 of the 18 map and time combinations, and player positions add little beyond it. Holding out whole
-matches matters as much as the choice of model: a random split of snapshots inflates the AUC of
-$k$-nearest neighbors from 0.730 to 0.953 on the same data.
+of a round, and player positions add little beyond it. The elastic net on this team state is the best learner in
+16 of the 18 map and time combinations.
 \end{abstract}
 
 \begin{keywords}
@@ -82,7 +79,7 @@ $k$-nearest neighbors from 0.730 to 0.953 on the same data.
 \section{Introduction}
 
 Counter-Strike 2 (CS2) is a first-person shooter game with two teams of five players. Round win
-conditions for each side are different. For terrorists (T) it is either: \textbf{1)} Planting the bomb at one of the two bombsites and and preventing its' defusion for 40~seconds, \textbf{2)} Eliminating all counter-terrorists. For counter-terrorists (CT) it is: \textbf{1)} Defusing the planted bomb,
+conditions for each side are different. For terrorists (T) it is either: \textbf{1)} Planting the bomb at one of the two bombsites and preventing its defusion for 40~seconds, \textbf{2)} Eliminating all counter-terrorists. For counter-terrorists (CT) it is: \textbf{1)} Defusing the planted bomb,
 \textbf{2)} Eliminating all terrorists before the bomb is planted. \textbf{3)} Running out the round timer (115~s) with no bomb planted.
 
 Due to their win conditions, the T side is considered attacking, while the CT side is considered
@@ -179,7 +176,7 @@ predict the outcome of CS2 rounds.
 \subsection{Dataset}
 We chose to investigate professional games between top-10 teams from 2026-08-01 to 2026-10-11. Games were selected using HLTV's top-10 ranking filter at the time of data collection. Only LAN (Local Area Network) tournament matches were selected to avoid the influence of internet connection on our analysis. We included the 60 map games (30 on Dust2 and 30 on Mirage) from the 46 matches. The demo recordings were parsed with Awpy~\citep{awpy}. In total, 1,257 rounds (Table~\ref{tab:map-coverage} in Appendix~\ref{app:eda}, 628 for Dust2, 629 for Mirage) were extracted, along with round-level data on economy, kills, deaths, and game state. Sixty-one demo files represent these 60 map games because one game (Falcons versus Natus Vincere on Mirage) was recorded in two parts and is combined during processing.
 
-Round state data (\texttt{round\_states}) was created by aggregating round, bomb, equipment, economy and health data team-wide for each 1~s snapshot during a round. This was combined with non-snapshot round data (\texttt{rounds}) to produce an enriched round state dataset (\texttt{round\_states\_enriched}), which is the dataset used for exploratory data analysis. Information about these three datasets is presented in Table~\ref{tab:datasets} in Appendix~\ref{app:eda}. The variables contained within the enriched round state dataset are presented in Table~\ref{tab:round-state-enriched-variables} in Appendix~\ref{app:eda}.
+Round data for each 1~s snapshot during a round and non-snapshot round data were combined and used for exploratory data analysis. Information about these datasets is presented in Tables~\ref{tab:round-state-enriched-variables} and~\ref{tab:datasets} in Appendix~\ref{app:eda}.
 
 The results of parsing were validated by comparing with a second parser,
 demoinfocs-golang~\citep{demoinfocs}, with no differences in the extracted data observed between
@@ -220,7 +217,7 @@ risking having very little money for the next round in the event of losing the c
   \label{fig:alive-heatmap}
 \end{figure}
 
-CT win rates remain high if the CT side has an advantage in player number. The case of CTs losing some rounds with no T players alive is due to the CT side killing all T players, but not having enough time to defuse the planted bomb, resulting in a T victory. Pistol rounds and full buy--full buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force buy matchup, the T side is far more likely to win than the CT side. Table 4 additionally presents win rates by side when sides have a summed equipment value advantage. On average, a higher equipment difference results in a higher win rate for both sides, with T side having a slightly higher proportion of wins when they have an equipment advantage.
+CT win rates remain high if the CT side has an advantage in player number. The case of CTs losing some rounds with no T players alive is due to the CT side killing all T players, but not having enough time to defuse the planted bomb, resulting in a T victory. Pistol rounds and full buy--full buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force buy matchup, the T side is far more likely to win than the CT side. Table \ref{tab:equip-adv} additionally presents win rates by side when sides have a summed equipment value advantage. On average, a higher equipment difference results in a higher win rate for both sides, with T side having a slightly higher proportion of wins when they have an equipment advantage.
 
 \begin{table}[H]
   \centering
