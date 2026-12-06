@@ -247,7 +247,7 @@ To summarize, the main findings are that Dust 2 has a balanced win-share, while 
 
 We predict which side wins a round from the state of the round at time $t$, after freeze time, at nine checkpoints from 0 to 115~s. Four stages build on each other (Figure~\ref{fig:pipeline}): determining which variables carry the outcome, turning player positions into features, determining kill value relative to player position, and comparing learners on everything the earlier stages produced. All stages share one validation design. Models are scored out of match, by 5-fold cross-validation over whole matches repeated five times \citep{roberts2017cv}, with one fold assignment per map so that every comparison is paired on the same test matches. Log-loss is the main metric, everything fitted to data is estimated in the training folds only, and each added feature set is compared with a placebo copy of itself whose rows are shuffled.
 
-PCA and clustering were used to structure round state data at 30 s. The clustered groups and bomb status were used as the baseline variable for all later models.
+PCA and clustering were used to structure round state data at 30 s. The clustered groups and bomb status were used as the baseline variables for all later models.
 
 Next, we placed every player on the map's navigation mesh \citep{awpy}, named the places by the game's callouts, and encoded positions as features, such as walking distances to the bomb sites, map control and whether the CTs can still reach and defuse a planted bomb. As an extension of this stage, we valued each kill by the change in win probability it causes \citep{lock2014nfl}.
 
@@ -346,8 +346,6 @@ elastic net wins in at least 97\% of the 2,000 resamples of matches against each
 weighted ensemble matches it. The pooled elastic net is the only model that improves on it: on Dust2
 by $-0.010$ in log-loss (95\% interval $-0.019$ to $-0.001$, better in 99\% of the resamples), while
 on Mirage the difference is within the noise.
-
-
 
 Fitting the pooled elastic net also on the baseline features alone shows where its gain comes from.
 Against the per-time elastic net on the baseline, pooling alone lowers the log-loss by 0.0051 on
@@ -625,11 +623,11 @@ offsets it. Retake feasibility and site-weighted map control are equivalent to n
 \label{app:code}
 
 The code for data extraction, the enriched round state dataset, the exploratory analysis and the
-models is available at \url{https://github.com/00riddle00/cs2-rop}. The model cache of the modeling
-stage is not in the repository, as it is large and rewritten on every refit. The results are
-reproducible without it (fixed seeds and folds, package versions recorded in \texttt{renv.lock}),
-but a full refit takes several hours; the cache is available as a release asset at
-\url{https://github.com/00riddle00/cs2-rop/releases/tag/part4-cache-p4-v2}.
+models is available at \url{https://github.com/00riddle00/cs2-rop}. The model caches are not in the
+repository, as they are large and rewritten on every refit. The results are reproducible without
+them (fixed seeds and folds, package versions recorded in \texttt{renv.lock}), but a full refit
+takes several hours; the caches are available as release assets at
+\url{https://github.com/00riddle00/cs2-rop/releases}.
 
 \clearpage
 \section{Declaration on the Use of Artificial Intelligence}

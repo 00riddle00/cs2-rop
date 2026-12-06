@@ -59,7 +59,17 @@
 \maketitle
 
 \begin{abstract}%
-Predicting outcomes from in-game information is an established research direction in sports and esports, but for Counter-Strike 2 (CS2) little work uses the evolving state of a round, and player positions in particular. The CS2 Round Outcome Prediction (CS2-ROP) project predicts the winner of a round from its game state, sampled every second in 60 professional map games: player positions, side, health, equipment, and economy. The elastic net, $k$-nearest neighbors, random forest, gradient boosting and their ensembles are compared on whole matches held out from training. The economy explains most of what is predictable at the start of a round; once the fights begin, the players alive and their equipment take over. The elastic net on this team state is the best learner in 16 of the 18 map and time combinations, and player positions add little beyond it. Holding out whole matches matters as much as the choice of model: a random split of the snapshots inflates the AUC of $k$-nearest neighbors from 0.73 to 0.95.
+Predicting outcomes from in-game information is an established research direction in sports and
+esports, but for Counter-Strike 2 (CS2) little work uses the evolving state of a round, and player
+positions in particular. The CS2 Round Outcome Prediction (CS2-ROP) project predicts the winner of a
+round from its game state, sampled every second in 60 professional map games: player positions,
+side, health, equipment, and economy. The elastic net, $k$-nearest neighbors, random forest,
+gradient boosting and their ensembles are compared on whole matches held out from training. The
+economy explains most of what is predictable at the start of a round; once the fights begin, the
+players alive and their equipment take over. The elastic net on this team state is the best learner
+in 16 of the 18 map and time combinations, and player positions add little beyond it. Holding out
+whole matches matters as much as the choice of model: a random split of the snapshots inflates the
+AUC of $k$-nearest neighbors from 0.73 to 0.95.
 \end{abstract}
 
 \begin{keywords}
@@ -69,9 +79,27 @@ Predicting outcomes from in-game information is an established research directio
 
 \section{Introduction}
 
-Counter-Strike 2 (CS2) is a first-person shooter game with two teams of five players. Round win conditions for each side are different. For terrorists (T) it is either: \textbf{1)} Planting the bomb at one of the two bombsites and preventing its defusion for 40~seconds, \textbf{2)} Eliminating all counter-terrorists. For counter-terrorists (CT) it is: \textbf{1)} Defusing the planted bomb, \textbf{2)} Eliminating all terrorists before the bomb is planted. \textbf{3)} Running out the round timer (115~s) with no bomb planted.
+Counter-Strike 2 (CS2) is a first-person shooter game with two teams of five players. Round win
+conditions for each side are different. For terrorists (T) it is either: \textbf{1)} Planting the
+bomb at one of the two bombsites and preventing its defusion for 40~seconds, \textbf{2)} Eliminating
+all counter-terrorists. For counter-terrorists (CT) it is: \textbf{1)} Defusing the planted bomb,
+\textbf{2)} Eliminating all terrorists before the bomb is planted. \textbf{3)} Running out the round
+timer (115~s) with no bomb planted.
 
-Due to their win conditions, the T side is considered attacking, while the CT side is considered defending. The results of previous rounds influence future ones: surviving players can keep their equipment for the next round and the winners of a round get more currency which can be spent for equipment (weapons, armor and utility items) in the freeze period before round start. A single map is played until a single team wins a majority of the 24 rounds, with the teams switching sides midway and resetting the differences between teams back to the starting point. Ties are broken with a series of six rounds (switching and resetting midway) until one team wins four rounds in a series. Maps are played in a best-of 1, 3 or 5 format to find the overall winners of the match. We selected Dust2 and Mirage, the two most played of the seven maps in the official map pool. Aside from popularity, choosing Dust2 and Mirage allows us to see if maps with unequal win distributions (CT/T win ratio) have an effect on our models. On Dust2, the CT/T round win-rate distribution is 49.5\%/50.5\% respectively, almost evenly split, while Mirage is biased toward CT with a 53.8\%/46.2\% distribution~\citep{hltvstats_map}. In this project, we aim to predict the outcomes of a single CS2 round using positional data of players, team equipment and other statistics.
+Due to their win conditions, the T side is considered attacking, while the CT side is considered
+defending. The results of previous rounds influence future ones: surviving players can keep their
+equipment for the next round and the winners of a round get more currency which can be spent for
+equipment (weapons, armor and utility items) in the freeze period before round start. A single map
+is played until a single team wins a majority of the 24 rounds, with the teams switching sides
+midway and resetting the differences between teams back to the starting point. Ties are broken with
+a series of six rounds (switching and resetting midway) until one team wins four rounds in a series.
+Maps are played in a best-of 1, 3 or 5 format to find the overall winners of the match. We selected
+Dust2 and Mirage, the two most played of the seven maps in the official map pool. Aside from
+popularity, choosing Dust2 and Mirage allows us to see if maps with unequal win distributions (CT/T
+win ratio) have an effect on our models. On Dust2, the CT/T round win-rate distribution is
+49.5\%/50.5\% respectively, almost evenly split, while Mirage is biased toward CT with a
+53.8\%/46.2\% distribution~\citep{hltvstats_map}. In this project, we aim to predict the outcomes of
+a single CS2 round using positional data of players, team equipment and other statistics.
 
 \section{Literature Review}
 
@@ -219,7 +247,7 @@ To summarize, the main findings are that Dust 2 has a balanced win-share, while 
 
 We predict which side wins a round from the state of the round at time $t$, after freeze time, at nine checkpoints from 0 to 115~s. Four stages build on each other (Figure~\ref{fig:pipeline}): determining which variables carry the outcome, turning player positions into features, determining kill value relative to player position, and comparing learners on everything the earlier stages produced. All stages share one validation design. Models are scored out of match, by 5-fold cross-validation over whole matches repeated five times \citep{roberts2017cv}, with one fold assignment per map so that every comparison is paired on the same test matches. Log-loss is the main metric, everything fitted to data is estimated in the training folds only, and each added feature set is compared with a placebo copy of itself whose rows are shuffled.
 
-PCA and clustering were used to structure round state data at 30 s. The clustered groups and bomb status were used as the baseline variable for all later models.
+PCA and clustering were used to structure round state data at 30 s. The clustered groups and bomb status were used as the baseline variables for all later models.
 
 Next, we placed every player on the map's navigation mesh \citep{awpy}, named the places by the game's callouts, and encoded positions as features, such as walking distances to the bomb sites, map control and whether the CTs can still reach and defuse a planted bomb. As an extension of this stage, we valued each kill by the change in win probability it causes \citep{lock2014nfl}.
 
@@ -318,8 +346,6 @@ elastic net wins in at least 97\% of the 2,000 resamples of matches against each
 weighted ensemble matches it. The pooled elastic net is the only model that improves on it: on Dust2
 by $-0.010$ in log-loss (95\% interval $-0.019$ to $-0.001$, better in 99\% of the resamples), while
 on Mirage the difference is within the noise.
-
-
 
 Fitting the pooled elastic net also on the baseline features alone shows where its gain comes from.
 Against the per-time elastic net on the baseline, pooling alone lowers the log-loss by 0.0051 on
@@ -597,11 +623,11 @@ offsets it. Retake feasibility and site-weighted map control are equivalent to n
 \label{app:code}
 
 The code for data extraction, the enriched round state dataset, the exploratory analysis and the
-models is available at \url{https://github.com/00riddle00/cs2-rop}. The model cache of the modeling
-stage is not in the repository, as it is large and rewritten on every refit. The results are
-reproducible without it (fixed seeds and folds, package versions recorded in \texttt{renv.lock}),
-but a full refit takes several hours; the cache is available as a release asset at
-\url{https://github.com/00riddle00/cs2-rop/releases/tag/part4-cache-p4-v2}.
+models is available at \url{https://github.com/00riddle00/cs2-rop}. The model caches are not in the
+repository, as they are large and rewritten on every refit. The results are reproducible without
+them (fixed seeds and folds, package versions recorded in \texttt{renv.lock}), but a full refit
+takes several hours; the caches are available as release assets at
+\url{https://github.com/00riddle00/cs2-rop/releases}.
 
 \clearpage
 \section{Declaration on the Use of Artificial Intelligence}
