@@ -777,31 +777,31 @@ Artificial intelligence tools (Claude Opus 5.5 with high reasoning effort, Claud
 Sol 6.0) were used in this project in the following ways:
 
 \begin{itemize}
-  \item \textbf{Idea generation:} discussing candidate features, models and ways to compare them.
-    The research questions, the features, the models and the interpretation of the results were
-    chosen by the authors, either by consensus or by the member responsible for the respective part
-    of the project.
+  \item \textbf{Idea generation and planning:} finding related projects and candidate methods in the
+    literature, planning the study, checking the feasibility of methods, and discussing candidate
+    features, models and ways to compare them. The research questions, the features, the models and
+    the interpretation of the results were chosen by the authors, either by consensus or by the
+    member responsible for the respective part of the project.
   \item \textbf{Coding assistance:} code suggestions and debugging, in Python for data extraction
     and in R for the analysis. All generated code was reviewed by the authors and reflects what they
     intended to implement.
   \item \textbf{Verification:} the analysis was rerun, and Claude was used to compare the
-    regenerated tables and figures with the committed ones and the numbers in this report with the
-    model outputs.
+    regenerated tables and figures with the committed ones, the numbers in this report with the
+    model outputs, and statements about earlier work with the cited sources.
   \item \textbf{Writing:} parts of the Results, of the comparison with earlier work and of the
     limitations, the Conclusions and the findings in the abstract were first drafted with Claude
     from the model outputs, then checked and revised by the authors. The rest of the report was
     written by the authors. Claude was also used to format the bibliography.
 \end{itemize}
 
-% TODO: did the bootstrap and the t-test come from AI, not from Titas?
-The main suggestions taken from AI tools were the match-level bootstrap for the confidence intervals
-of the model comparison and the corrected resampled $t$-test of \citet{nadeau2003inference} for the
-noise bands of the gains, both included because they account for rounds of the same match not being
-independent. Suggestions that were not included were a description of how the literature was
+AI tools also helped implement the match-level bootstrap for the confidence intervals of the model
+comparison and the corrected resampled $t$-test of \citet{nadeau2003inference} for the noise bands
+of the gains. Many suggestions were not adopted: several models and methods, less common R packages,
+and alternative study designs and research directions; a description of how the literature was
 searched together with a summary table of the reviewed studies, judged unnecessary for a short
-paper, and a separate statement of the contributions, since the literature review already states the
-gap the work addresses. Code suggested by AI for the win-streak features was not used either; that
-code was written by hand in base R.
+paper; a separate statement of the contributions, since the literature review already states the gap
+the work addresses; and code for the win-streak features, which was written by hand in base R
+instead.
 
 Only public data was shared with AI tools: recordings of professional matches, the tables derived
 from them, the code and the text of this report. No personal data beyond the public player names in
