@@ -111,8 +111,8 @@ Counter-Strike: Global Offensive (CS:GO)) has various studies and publicly avail
 to predicting round outcome with in-game metrics.
 
 The use of positional data with ML methods for CS:GO analysis was seen in \cite{xia2025_cs}. It used
-XGBoost, Logistic regression and Decision trees for prediction, using data from CS:GO professional
-matches in Dust2 from 2022. XGBoost and Logistic regression could predict match wins with approx.\
+XGBoost, logistic regression and decision trees for prediction, using data from CS:GO professional
+matches in Dust2 from 2022. XGBoost and logistic regression could predict match wins with approx.\
 86\% accuracy, and player death in a given time window with approx.\ 66\% accuracy, with key
 predictors being economic factors, spatial positioning and team coordination.
 
@@ -120,13 +120,13 @@ Some studies are focused on individual player performance. In \cite{jing2025_cs}
 XGBoost and SHAP to find metrics in CS:GO and CS2 professional players that increase player rating.
 Some of the features used for these predictions could be useful, but a lot of them are highly
 correlated. In \cite{jing2026network_cs}, the authors continued their work by identifying a shift
-from an aggression focused play-style in CS:GO, to a play-style prioritizing both defense and
+from an aggression-focused play style in CS:GO, to a play style prioritizing both defense and
 offense in CS2. This could mean that some features useful for CS:GO predictions may not be suitable
 for CS2.
 
-\cite{eshrah2025cs2analyticsapp_cs} investigated a machine learning approach to real time round
-outcome prediction. The methods used were XGBoost, Long short-term memory neural networks and Random
-Forests. The models had accuracies of around 95\%. However, the origin of the data set used, which
+\cite{eshrah2025cs2analyticsapp_cs} investigated a machine learning approach to real-time round
+outcome prediction. The methods used were XGBoost, long short-term memory neural networks and random
+forests. The models had accuracies of around 95\%. However, the origin of the data set used, which
 features were used for prediction, and what overfitting analysis was performed, is unknown. Its
 usage of win streak data could be a useful feature for further analysis.
 
@@ -143,7 +143,7 @@ needing 12 components to capture 80\% of inertia in every regime.
 Another similar project~\citep{csmapwinpredict} analyzes demo files to predict round winner of CS2
 matches in real time (using snapshots of 1 second) using logistic regression. The project only
 focused on Mirage and has issues with processing time and memory usage for larger files. The
-reported per-match in-sample prediction accuracies ranged from 64.5\% to 84.1\%  A leaner but
+reported per-match in-sample prediction accuracies ranged from 64.5\% to 84.1\%. A leaner but
 effective round outcome predictor project is CSGOPredictor~\citep{csgopredictor}. This tool used
 Logistic Regression with a dataset of 700 demos and reported a prediction accuracy 74.6\%. The
 project also provides data analysis documentation, which other sources lack. Its datasets are used
@@ -158,12 +158,12 @@ its use of team playstyle composition as a predictor.
 Another CS2 deep learning prediction tool is CS2\_RoundPrediction~\citep{cs2roundprediction}, which
 estimates which side will win a round using mid-round game states. The multilayer perceptron (MLP)
 Tuned (Optuna, 50 trials) model showed the best results, MLP Standard (86 features) coming second
-and kNN ($k = 3$) coming in third. Other methods used were Logistic regression, Random Forest, LSTM
+and kNN ($k = 3$) coming in third. Other methods used were logistic regression, random forest, LSTM
 and XGBoost. The top predictive feature was \texttt{man\_advantage} (player count differential).
 Other examples of deep learning approaches to outcome prediction include
 cs2-evalbar~\citep{cs2evalbar}, using a transformer model at different time snapshots, reporting
 round outcome prediction accuracies between 60\% and 88\%, and cs-net~\citep{csnet}, also
-transformer based, which sought to evaluate the advantage a player has in a firefight using his
+transformer-based, which sought to evaluate the advantage a player has in a firefight using his
 current position as the predictor, though reported accuracies were modest, ranging from 55.99\% to
 58.25\%.
 
@@ -219,7 +219,7 @@ condition on both maps is elimination of the opposing team (CT Win and T Win).
 \end{figure}
 
 Figure~\ref{fig:alive-heatmap} shows a heatmap of CT win rate based on how many players are alive on
-each side, along with how the per-side buy-type affects CT win rate. A buy type indicates the
+each side, along with how the per-side buy type affects CT win rate. A buy type indicates the
 strategy used to purchase equipment at the start of a round. In short, the buy types are pistol
 (only pistols with no primary weapons), full buy (expensive primary weapons, many utilities), eco
 (cheaper primary weapons, limited utilities), force buy (players use most available money for a buy,
@@ -234,7 +234,7 @@ risking having very little money for the next round in the event of losing the c
   \label{fig:alive-heatmap}
 \end{figure}
 
-CT win rates remain high if the CT side has an advantage in player number. The case of CTs losing
+CT win rates remain high if the CT side has an advantage in player count. The case of CTs losing
 some rounds with no T players alive is due to the CT side killing all T players, but not having
 enough time to defuse the planted bomb, resulting in a T victory. Pistol rounds and full buy--full
 buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force buy
@@ -260,10 +260,10 @@ having a slightly higher proportion of wins when they have an equipment advantag
 
 Additional exploratory data analysis figures are provided in Appendix~\ref{app:eda}.
 
-To summarize, the main findings are that Dust 2 has a balanced win-share, while Mirage is skewed
+To summarize, the main findings are that Dust2 has a balanced win share, while Mirage is skewed
 slightly towards the CT side; most rounds are won by one side eliminating the other; having a player
-advantage increases the win-share considerably; having an equipment advantage increases the
-probability of winning, which is also reflected when the buy-types of both sides differ.
+advantage increases the win share considerably; having an equipment advantage increases the
+probability of winning, which is also reflected when the buy types of both sides differ.
 
 \section{Methods}
 \label{sec:methods}
@@ -941,7 +941,7 @@ values because they are computed only if a bomb plant occurs during a round.
 are missing for the first round. In Falcons versus Natus Vincere on Mirage, the recording was split
 into two parts, and some first-half round-end events were unavailable. All 21 rounds and their
 winners were reconstructed from the available game-state and score information. However, the end
-reasons for the first 12 rounds and buy-type values for 11 rounds could not be recovered. These
+reasons for the first 12 rounds and buy type values for 11 rounds could not be recovered. These
 missing round-level values also appear repeatedly in the snapshot-level dataset after enrichment.
 The game remains in the analyzed dataset.
 
