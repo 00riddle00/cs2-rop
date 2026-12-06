@@ -60,15 +60,16 @@
 
 \begin{abstract}%
 Predicting outcomes from in-game information is an established research direction in sports and
-esports, where game states offer measurable signals about competitive performance. However, research
-on Counter-Strike 2 round-outcome prediction using evolving in-game states, particularly player
-positioning, remains limited. Therefore, the Counter-Strike 2 Round Outcome Prediction (CS2-ROP)
-project predicts the winner of a round from game-state variables extracted at one-second intervals
-from 60 professional map games: player positions, side, health, equipment, and economy. The elastic
-net, $k$-nearest neighbors, random forest, gradient boosting and their ensembles are compared on
-whole matches held out from training. The economy explains most of what is predictable at the start
-of a round, and player positions add little beyond it. The elastic net on this team state is the best learner in
-16 of the 18 map and time combinations.
+esports, but for Counter-Strike 2 (CS2) little work uses the evolving state of a round, and player
+positions in particular. The CS2 Round Outcome Prediction (CS2-ROP) project predicts the winner of a
+round from its game state, sampled every second in 60 professional map games: player positions,
+side, health, equipment, and economy. The elastic net, $k$-nearest neighbors, random forest,
+gradient boosting and their ensembles are compared on whole matches held out from training. The
+economy explains most of what is predictable at the start of a round; once the fights begin, the
+players alive and their equipment take over. The elastic net on this team state is the best learner
+in 16 of the 18 map and time combinations, and player positions add little beyond it. Holding out
+whole matches matters as much as the choice of model: a random split of the snapshots inflates the
+AUC of $k$-nearest neighbors from 0.73 to 0.95.
 \end{abstract}
 
 \begin{keywords}
