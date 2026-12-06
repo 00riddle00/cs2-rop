@@ -183,11 +183,12 @@ We chose to investigate professional games between top-10 teams from 2026-08-01 
 were selected using HLTV's top-10 ranking filter at the time of data collection. Only LAN (Local
 Area Network) tournament matches were selected to avoid the influence of internet connection on our
 analysis. We included the 60 map games (30 on Dust2 and 30 on Mirage) from the 46 matches. The demo
-recordings were parsed with Awpy~\citep{awpy}. In total, 1,257 rounds (Table~\ref{tab:map-coverage}
-in Appendix~\ref{app:eda}, 628 for Dust2, 629 for Mirage) were extracted, along with round-level
-data on economy, kills, deaths, and game state. Sixty-one demo files represent these 60 map games
-because one game (Falcons versus Natus Vincere on Mirage) was recorded in two parts and is combined
-during processing.
+recordings were downloaded from the HLTV match pages in October 2026 (the list of matches is in the
+code repository, Appendix~\ref{app:code}) and parsed with Awpy~\citep{awpy}. In total, 1,257 rounds
+(Table~\ref{tab:map-coverage} in Appendix~\ref{app:eda}, 628 for Dust2, 629 for Mirage) were
+extracted, along with round-level data on economy, kills, deaths, and game state. Sixty-one demo
+files represent these 60 map games because one game (Falcons versus Natus Vincere on Mirage) was
+recorded in two parts and is combined during processing.
 
 Round data for each 1~s snapshot during a round and non-snapshot round data were combined and used
 for exploratory data analysis. Information about these datasets is presented in
