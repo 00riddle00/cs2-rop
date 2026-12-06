@@ -143,11 +143,13 @@ needing 12 components to capture 80\% of inertia in every regime.
 Another similar project~\citep{csmapwinpredict} analyzes demo files to predict round winner of CS2
 matches in real time (using snapshots of 1 second) using logistic regression. The project only
 focused on Mirage and has issues with processing time and memory usage for larger files. The
-reported per-match in-sample prediction accuracies ranged from 64.5\% to 84.1\%. A leaner but
-effective round outcome predictor project is CSGOPredictor~\citep{csgopredictor}. This tool used
-Logistic Regression with a dataset of 700 demos and reported a prediction accuracy 74.6\%. The
-project also provides data analysis documentation, which other sources lack. Its datasets are used
-for many similar projects and comparisons of results and methods can readily be made between them.
+reported per-match accuracies on 13 held-out matches ranged from 64.5\% to 84.1\%. A leaner but
+effective round outcome predictor project is CSGOPredictor~\citep{csgopredictor}. This tool uses
+logistic regression trained on 122,411 round snapshots of professional matches from 2019 and 2020
+(the SkyBox.gg AI hackathon dataset), and treats calibration rather than accuracy as its main
+measure of success. The project also provides data analysis documentation, which other sources lack.
+Its datasets are used for many similar projects and comparisons of results and methods can readily
+be made between them.
 
 While deep learning tools are outside the scope of our work they are used in some CS2 and CS:GO
 prediction models. \cite{bjorklund2018_cs} used neural networks to predict CS:GO match outcomes.
@@ -452,7 +454,7 @@ Appendix~\ref{app:effect-sizes} gives the full results.
 to 95\%~\citep{xia2025_cs,eshrah2025cs2analyticsapp_cs,csmapwinpredict,cs2evalbar}, are not directly
 comparable with our results: they pool snapshots from all stages of the round or predict whole
 matches, report accuracy rather than the quality of the probabilities, and in several cases are
-measured in-sample or with an unknown validation. How much the validation matters is exemplified by
+measured with an unknown or leaky validation. How much the validation matters is exemplified by
 CS2\_RoundPrediction~\citep{cs2roundprediction}, which reports an accuracy of 93.8\% and an AUC of
 0.978 for kNN. Its snapshots were split into training and test sets at random, so snapshots of the
 same round end up on both sides. With that split on our data, kNN reaches an AUC of 0.953, against
