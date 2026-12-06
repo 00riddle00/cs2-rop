@@ -80,23 +80,26 @@ AUC of $k$-nearest neighbors from 0.73 to 0.95.
 \section{Introduction}
 
 Counter-Strike 2 (CS2) is a first-person shooter game with two teams of five players. Round win
-conditions for each side are different. For terrorists (T) it is either: \textbf{1)} Planting the bomb at one of the two bombsites and preventing its defusion for 40~seconds, \textbf{2)} Eliminating all counter-terrorists. For counter-terrorists (CT) it is: \textbf{1)} Defusing the planted bomb,
-\textbf{2)} Eliminating all terrorists before the bomb is planted. \textbf{3)} Running out the round timer (115~s) with no bomb planted.
+conditions for each side are different. For terrorists (T) it is either: \textbf{1)} Planting the
+bomb at one of the two bombsites and preventing its defusion for 40~seconds, \textbf{2)} Eliminating
+all counter-terrorists. For counter-terrorists (CT) it is: \textbf{1)} Defusing the planted bomb,
+\textbf{2)} Eliminating all terrorists before the bomb is planted. \textbf{3)} Running out the round
+timer (115~s) with no bomb planted.
 
 Due to their win conditions, the T side is considered attacking, while the CT side is considered
 defending. The results of previous rounds influence future ones: surviving players can keep their
-equipment for the next round and the winners of a round get more currency which can be spent for equipment (weapons, armor and utility items) in the freeze period before round start. A single map is played until a single team wins a majority of the 24
-rounds, with the teams switching sides midway and resetting the differences between teams back to
-the starting point. Ties are broken with a series of six rounds (switching and resetting midway)
-until one team wins four rounds in a series. Maps are played in a best-of 1, 3 or 5 format to find
-the overall winners of the match.
-We selected Dust2 and Mirage, the two most played of the seven maps in the official map
-pool. Aside from popularity, choosing Dust2 and Mirage allows us to see if maps with unequal win
-distributions (CT/T win ratio) have an effect on our models. On Dust2, the CT/T round win-rate
-distribution is 49.5\%/50.5\% respectively, almost evenly split, while Mirage is biased toward CT
-with a 53.8\%/46.2\% distribution.
-In this project, we aim to predict the outcomes of a single CS2 round using positional data of
-players, team equipment and other statistics.
+equipment for the next round and the winners of a round get more currency which can be spent for
+equipment (weapons, armor and utility items) in the freeze period before round start. A single map
+is played until a single team wins a majority of the 24 rounds, with the teams switching sides
+midway and resetting the differences between teams back to the starting point. Ties are broken with
+a series of six rounds (switching and resetting midway) until one team wins four rounds in a series.
+Maps are played in a best-of 1, 3 or 5 format to find the overall winners of the match. We selected
+Dust2 and Mirage, the two most played of the seven maps in the official map pool. Aside from
+popularity, choosing Dust2 and Mirage allows us to see if maps with unequal win distributions (CT/T
+win ratio) have an effect on our models. On Dust2, the CT/T round win-rate distribution is
+49.5\%/50.5\% respectively, almost evenly split, while Mirage is biased toward CT with a
+53.8\%/46.2\% distribution~\citep{hltvstats_map}. In this project, we aim to predict the outcomes of
+a single CS2 round using positional data of players, team equipment and other statistics.
 
 \section{Literature Review}
 
@@ -218,7 +221,7 @@ risking having very little money for the next round in the event of losing the c
   \label{fig:alive-heatmap}
 \end{figure}
 
-CT win rates remain high if the CT side has an advantage in player number. The case of CTs losing some rounds with no T players alive is due to the CT side killing all T players, but not having enough time to defuse the planted bomb, resulting in a T victory. Pistol rounds and full buy--full buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force buy matchup, the T side is far more likely to win than the CT side. Table \ref{tab:equip-adv} additionally presents win rates by side when sides have a summed equipment value advantage. On average, a higher equipment difference results in a higher win rate for both sides, with T side having a slightly higher proportion of wins when they have an equipment advantage.
+CT win rates remain high if the CT side has an advantage in player number. The case of CTs losing some rounds with no T players alive is due to the CT side killing all T players, but not having enough time to defuse the planted bomb, resulting in a T victory. Pistol rounds and full buy--full buy matchup rounds result in a fairly even CT--T win rate. Interestingly, in a force buy--force buy matchup, the T side is far more likely to win than the CT side. Table~\ref{tab:equip-adv} additionally presents win rates by side when sides have a summed equipment value advantage. On average, a higher equipment difference results in a higher win rate for both sides, with T side having a slightly higher proportion of wins when they have an equipment advantage.
 
 \begin{table}[H]
   \centering
@@ -672,8 +675,7 @@ byproduct of AI text generation.
 \label{app:eda}
 
 \begin{longtable}[c]{lll}
-  \label{tab:round-state-enriched-variables} \\
-  \caption{Variables, source datasets and data types\label{tab:variables}} \\
+  \caption{Variables, source datasets and data types\label{tab:round-state-enriched-variables}} \\
   \toprule
   Variable & Dataset & Variable data type \\
   \midrule
