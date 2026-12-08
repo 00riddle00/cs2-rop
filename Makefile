@@ -11,7 +11,7 @@
 #   Python:      ruff and black (installed via uv)
 #   Shell:       shellcheck and shfmt
 #   Report:      latexmk and a LaTeX distribution (including pdflatex and BibTeX)
-#   Analysis:    R 4.6.1 (packages via renv)
+#   Analysis:    R 4.6.1 or 4.6.2 (packages via renv); EDA also needs Quarto and pdflatex
 # =============================================================================
 
 # --- Configuration ------------------------------------------------------------
@@ -38,7 +38,7 @@ endif
 
 # --- Phony targets --------------------------------------------------------------
 .PHONY: all help setup setup-r download-demos
-.PHONY: analysis eda
+.PHONY: analysis eda check-eda
 .PHONY: parse parse-all parse-dust2 parse-mirage
 .PHONY: pylint shlint lint
 .PHONY: overleaf-import report clean-report clean-report-aux
@@ -55,21 +55,24 @@ help:
 	@echo ""
 	@echo "  make all                      Run setup and extract missing baseline matches"
 	@echo "  make setup                    Install Python dependencies"
-	@echo "  make setup-r                  Install R packages from renv.lock"
+	@echo "  make setup-r                  Restore R packages and check Zstandard support"
 	@echo "  make download-demos           Download and verify all manifest demos"
 	@echo "  make parse                    Extract baseline demos, skipping existing matches"
-	@echo "  make parse-all                Extract missing normal matches, then the split match"
+	@echo "  make parse-all                Extract missing normal matches," \
+		"then the split match"
 	@echo "                                  Add FORCE=1 to re-extract existing matches"
 	@echo "  make parse-dust2              Parse the Dust2 demo"
 	@echo "  make parse-mirage             Parse the Mirage demo"
 	@echo "  make analysis                 Rebuild the analysis tables in data/analysis/"
-	@echo "  make eda                      Write the EDA figures to reports/figures/"
+	@echo "  make eda                      Write EDA figures and render Quarto PDFs"
+	@echo "  make check-eda                Verify Quarto and LaTeX availability"
 	@echo "  make pylint                   Lint & format Python code"
 	@echo "  make shlint                   Lint & format shell scripts"
 	@echo "  make lint                     Run pylint & shlint"
 	@echo "  make check-env                Verify Python environment and baseline datasets"
 	@echo "  make smoke-test               Verify demos and compare parser output"
-	@echo "  make overleaf-import ZIP=...  Replace reports/ with an Overleaf export, keeping the PDF"
+	@echo "  make overleaf-import ZIP=...  Replace reports/ with an Overleaf export," \
+		"keeping the PDF"
 	@echo "  make report                   Compile the LaTeX report"
 	@echo "  make clean-report-aux         Remove LaTeX temporary files, keeping the PDF"
 	@echo "  make clean-report             Remove all generated LaTeX files, including the PDF"
@@ -85,6 +88,10 @@ setup:
 setup-r:
 	@echo "==> Restoring R packages with renv"
 	$(RSCRIPT) -e "renv::restore(prompt = FALSE)"
+	@echo "==> Checking Arrow Zstandard support"
+	$(RSCRIPT) \
+		-e 'zstd <- arrow::codec_is_available("zstd")' \
+		-e 'if (!zstd) stop("Arrow lacks Zstandard support; see README.md")'
 
 download-demos:
 	uv run --no-sync python -B scripts/download_demos.py
@@ -132,7 +139,32 @@ parse-mirage:
 analysis:
 	uv run --no-sync python -B scripts/build_analysis_tables.py
 
-eda:
+# Quarto can manage TinyTeX outside PATH; consult its JSON diagnostics if needed.
+check-eda:
+	@command -v quarto >/dev/null 2>&1 || { \
+		echo "Error: Quarto is not on PATH. See README.md." >&2; \
+		exit 1; \
+	}
+	@if ! pdflatex --version >/dev/null 2>&1; then \
+		check_file=$$(mktemp) || exit 1; \
+		trap 'rm -f "$${check_file}"' 0; \
+		quarto check install --output "$${check_file}" && \
+		$(RSCRIPT) \
+			-e 'p <- jsonlite::fromJSON(commandArgs(TRUE)[1])$$latex$$path' \
+			-e 'stopifnot(is.character(p), length(p) == 1L, !is.na(p), nzchar(p))' \
+			-e 'engine <- "pdflatex"' \
+			-e 'if (.Platform$$OS.type == "windows") engine <- "pdflatex.exe"' \
+			-e 'exe <- file.path(p, engine)' \
+			-e 'status <- system2(exe, "--version", stdout = FALSE, stderr = FALSE)' \
+			-e 'stopifnot(status == 0L)' \
+			"$${check_file}" || { \
+				echo "Error: no working pdflatex; see README.md." >&2; \
+				exit 1; \
+			}; \
+	fi
+	@echo "Quarto and LaTeX: OK"
+
+eda: check-eda
 	$(RSCRIPT) R/winstreaks.R
 	$(RSCRIPT) R/eda_figures.R
 # --- Quarto reports (run from repo root; PDFs moved to reports/eda/) ---
