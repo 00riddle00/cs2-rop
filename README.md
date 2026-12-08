@@ -158,14 +158,31 @@ Install the corresponding development packages where required. Some libraries
 are already supplied by R or other system dependencies. Precompiled R packages
 usually avoid the need for a compilation toolchain.
 
+On Debian or Ubuntu, for example, install the build tools and development
+libraries (assuming a compatible R installation with development headers):
+
+```text
+sudo apt install build-essential gfortran cmake pkg-config \
+  libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev \
+  libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff-dev \
+  libjpeg-dev libwebp-dev libicu-dev libuv1-dev zlib1g-dev libx11-dev
+```
+
+This example is based on the identified requirements, not a clean-install test.
+Debian 12 ships CMake 3.25.1 by default; a newer version is needed for full
+Arrow source builds. BLAS and LAPACK development libraries (`libblas-dev` and
+`liblapack-dev`) may also be needed if not supplied by the R development environment.
+
 The R package `arrow` must support Zstandard (`zstd`) to read the project's
-Parquet files. See [Arrow installation and Zstandard support](#arrow-installation-and-zstandard-support).
+Parquet files. See
+[Arrow installation and Zstandard support](#arrow-installation-and-zstandard-support).
 
 ### Quarto and LaTeX
 
 `make eda` requires the [Quarto CLI](https://quarto.org/docs/get-started/) on
 `PATH` and a LaTeX installation with `pdflatex`. Quarto bundles Pandoc; no
-standalone Pandoc installation was needed for the tested workflow.
+standalone Pandoc installation was needed for the tested workflow. RStudio
+bundles Quarto, but its CLI must also be accessible on `PATH` when using Make.
 
 `make report` additionally requires `latexmk` and BibTeX. For TeX Live, the
 following collections cover the identified direct and transitive dependencies
@@ -301,9 +318,9 @@ Make targets, the recommended setup is:
    or [Chocolatey](https://chocolatey.org/) (`choco install make`).
 3. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), and
    [R for Windows](https://cran.r-project.org/bin/windows/base/) (see the tested
-   versions above). CRAN provides
-   prebuilt packages for Windows, so [Rtools](https://cran.r-project.org/bin/windows/Rtools/)
-   is only needed if a package has to be compiled from source.
+   versions above). CRAN provides prebuilt packages for Windows, so
+   [Rtools](https://cran.r-project.org/bin/windows/Rtools/) is only needed if a
+   package has to be compiled from source.
 4. **Run all `make` commands from Git Bash**, not from PowerShell or `cmd`. Windows has
    its own unrelated `find.exe`, which `make clean` would pick up there, and the
    parsing recipes are split over several lines in a way `cmd` does not understand.
@@ -573,11 +590,11 @@ prediction features as they are.
 ### R setup with renv
 
 The analysis targets **R 4.6.1** and also works with **R 4.6.2**. R packages are
-managed per project with
-[renv](https://rstudio.github.io/renv/): `renv.lock` records the exact package
-versions, and each clone installs them into its own project library in
-`renv/library/`, ignored by Git and separate from other R projects on the same
-machine. renv manages packages, not R itself, so install R separately:
+managed per project with [renv](https://rstudio.github.io/renv/): `renv.lock`
+records the exact package versions, and each clone installs them into its own
+project library in `renv/library/`, ignored by Git and separate from other R
+projects on the same machine. renv manages packages, not R itself, so install R
+separately:
 
 - **Linux:** from your distribution's packages or
   [CRAN](https://cran.r-project.org/bin/linux/)
@@ -822,9 +839,9 @@ restorations can reuse the compiled package from the renv cache.
 
 If bundled Boost fails to configure with CMake 4.5 (see
 [Arrow issue #55710](https://github.com/apache/arrow/issues/55710)), installing
-compatible system Boost development libraries and rerunning `make setup-r` can
-bypass the failure. Boost is a workaround for this build issue, not an
-unconditional prerequisite.
+compatible system Boost development libraries and rerunning `make setup-r` may
+bypass the failure. This resolved the bundled-Boost configuration failure in
+one tested Linux build. Boost is a workaround, not an unconditional prerequisite.
 
 `renv::status()` checks package consistency, not native build features. If
 `arrow` is installed but reports that the Zstandard codec is unavailable,
