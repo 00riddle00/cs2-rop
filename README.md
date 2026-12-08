@@ -48,6 +48,10 @@ below describe the current pipeline, including its one-second sampling interval.
 - [Overview](#overview)
 - [Workflow](#workflow)
 - [Resources and literature](#resources-and-literature)
+- [System prerequisites](#system-prerequisites)
+  - [Python and general tools](#python-and-general-tools)
+  - [R and native libraries](#r-and-native-libraries)
+  - [Quarto and LaTeX](#quarto-and-latex)
 - [Quick start](#quick-start)
   - [Without GNU Make](#without-gnu-make)
   - [Windows](#windows)
@@ -64,6 +68,7 @@ below describe the current pipeline, including its one-second sampling interval.
   - [Build the report](#build-the-report)
   - [Environment and extraction verification](#environment-and-extraction-verification)
 - [Troubleshooting](#troubleshooting)
+  - [Arrow installation and Zstandard support](#arrow-installation-and-zstandard-support)
   - [Regenerated Parquet files differ from Git references](#regenerated-parquet-files-differ-from-git-references)
 <!--toc:end-->
 
@@ -114,14 +119,80 @@ flowchart TD
 - [Project proposal](./docs/proposal.md): The original research background and data
   selection rationale (October 2026), superseded by the paper.
 
+## System prerequisites
+
+### Python and general tools
+
+- Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+- Python 3.13.16, pinned in `.python-version` and downloaded by uv if needed.
+- GNU Make and standard Unix utilities for the Makefile workflow (optional when
+  running commands directly).
+- `unzip` for importing Overleaf exports and extracting downloaded model caches.
+- ShellCheck and shfmt for optional shell linting and formatting.
+
+Python dependencies are installed through `uv.lock`. The tested Python wheels
+bundle their specialized native libraries, including Arrow, OpenBLAS and ZeroMQ.
+Go is not required by the current pipeline.
+
+### R and native libraries
+
+The project targets R 4.6.1 and has also been tested with R 4.6.2. R packages are
+restored from `renv.lock`.
+
+When installing R packages from source, a C/C++ toolchain with C++20 support,
+a Fortran compiler, GNU Make, CMake (3.26 or newer for full Arrow source builds)
+and standard build utilities may be required. The identified native library
+requirements are:
+
+| Purpose | Libraries |
+|---|---|
+| Networking and cryptography | libcurl, OpenSSL |
+| Fonts and text shaping | Fontconfig, FreeType, HarfBuzz, FriBidi |
+| Unicode | ICU |
+| Image processing | libjpeg, libpng, libtiff, libwebp (including libwebpmux) |
+| I/O and XML | libuv, libxml2 |
+| Numerical computation and compression | BLAS, LAPACK, zlib |
+| Graphics | X11 (where applicable) |
+
+Install the corresponding development packages where required. Some libraries
+are already supplied by R or other system dependencies. Precompiled R packages
+usually avoid the need for a compilation toolchain.
+
+The R package `arrow` must support Zstandard (`zstd`) to read the project's
+Parquet files. See [Arrow installation and Zstandard support](#arrow-installation-and-zstandard-support).
+
+### Quarto and LaTeX
+
+`make eda` requires the [Quarto CLI](https://quarto.org/docs/get-started/) on
+`PATH` and a LaTeX installation with `pdflatex`. Quarto bundles Pandoc; no
+standalone Pandoc installation was needed for the tested workflow.
+
+`make report` additionally requires `latexmk` and BibTeX. For TeX Live, the
+following collections cover the identified direct and transitive dependencies
+of the final report:
+
+- `collection-basic`
+- `collection-binextra`
+- `collection-fontsrecommended`
+- `collection-latex`
+- `collection-latexextra`
+- `collection-latexrecommended`
+- `collection-plaingeneric`
+
+MiKTeX is also an option. Quarto can install its own LaTeX distribution with
+`quarto install tinytex`. Neither Quarto nor LaTeX is required for Python-only
+extraction or inspection of the committed tables.
+
+The system dependencies have not been exhaustively validated on a minimal OS
+installation, and the TeX Live collection list is based on the final report,
+not the Quarto-generated PDFs.
+
 ## Quick start
 
-You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-[`.python-version`](./.python-version) pins **Python 3.13.16**; uv downloads it if
-needed. The primary workflow uses GNU Make with uv on `PATH`; on Windows, see
-[Windows](#windows) for the recommended setup. Without GNU Make, use the
-[direct workflow below](#without-gnu-make). For the analysis in R, install
-**R 4.6.1** and see [R setup with renv](#r-setup-with-renv).
+Install the relevant [system prerequisites](#system-prerequisites). The primary
+workflow uses GNU Make with uv on `PATH`; on Windows, see [Windows](#windows).
+Without GNU Make, use the [direct workflow below](#without-gnu-make). For R
+analysis, see [R setup with renv](#r-setup-with-renv).
 
 1. **Clone the repository.** Copy its HTTPS or SSH URL from GitHub, then run:
 
@@ -229,7 +300,8 @@ Make targets, the recommended setup is:
 2. Install GNU Make, for example with [Scoop](https://scoop.sh/) (`scoop install make`)
    or [Chocolatey](https://chocolatey.org/) (`choco install make`).
 3. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), and
-   [R 4.6.1 for Windows](https://cran.r-project.org/bin/windows/base/). CRAN provides
+   [R for Windows](https://cran.r-project.org/bin/windows/base/) (see the tested
+   versions above). CRAN provides
    prebuilt packages for Windows, so [Rtools](https://cran.r-project.org/bin/windows/Rtools/)
    is only needed if a package has to be compiled from source.
 4. **Run all `make` commands from Git Bash**, not from PowerShell or `cmd`. Windows has
@@ -279,6 +351,7 @@ cs2-rop/
 ├── .python-version              # Pinned interpreter
 ├── renv.lock                    # Locked R package versions
 ├── renv/                        # renv activation script; library/ ignored by Git
+├── .Renviron                    # Arrow build configuration
 ├── .Rprofile                    # Activates renv when R starts in the repository
 ├── cs2-rop.Rproj                # RStudio project; opens R in the repository root
 └── .renvignore                  # Folders renv does not scan for R dependencies
@@ -499,11 +572,12 @@ prediction features as they are.
 
 ### R setup with renv
 
-The analysis uses **R 4.6.1**. R packages are managed per project with
+The analysis targets **R 4.6.1** and also works with **R 4.6.2**. R packages are
+managed per project with
 [renv](https://rstudio.github.io/renv/): `renv.lock` records the exact package
 versions, and each clone installs them into its own project library in
 `renv/library/`, ignored by Git and separate from other R projects on the same
-machine. renv manages packages, not R itself, so install R 4.6.1 separately:
+machine. renv manages packages, not R itself, so install R separately:
 
 - **Linux:** from your distribution's packages or
   [CRAN](https://cran.r-project.org/bin/linux/)
@@ -526,32 +600,20 @@ packages match the lockfile:
 Rscript -e "renv::status()"
 ```
 
-On Linux, packages are compiled from source and some need system libraries first. On
-Debian or Ubuntu, for example:
+For source builds, see [R and native libraries](#r-and-native-libraries).
+The project-local `.Renviron` prefers a prebuilt Arrow C++ library and enables
+Zstandard support for source builds. After restoration, verify that the required
+codec is available:
 
-```text
-sudo apt install libcurl4-openssl-dev libssl-dev libxml2-dev libfontconfig1-dev \
-  libharfbuzz-dev libfribidi-dev libfreetype6-dev libpng-dev libtiff-dev libjpeg-dev
+```bash
+Rscript -e 'stopifnot(arrow::codec_is_available("zstd"))'
 ```
 
-On Windows and macOS, CRAN provides prebuilt packages. If `arrow` causes trouble:
+If installation or this check fails, see
+[Arrow installation and Zstandard support](#arrow-installation-and-zstandard-support).
 
-- **Linux:** set `NOT_CRAN=true` before installing it, so its C++ library is downloaded
-  prebuilt instead of compiled, for example
-  `Sys.setenv(NOT_CRAN = "true"); renv::restore()` in R.
-- **Builds failing on R 4.6:** packages reused from an older R installation (for
-  example from `~/.local/share/R/library`) can fail to compile or load on R 4.6. Run
-  `renv::update()` in the project to replace them with current versions.
-- **Still failing:** `renv::restore(exclude = "arrow")` installs everything else. The R
-  scripts then read the tables with nanoparquet or the CSV copies instead.
-
-`make eda` also renders two [Quarto](https://quarto.org/) documents to PDF. This needs
-the Quarto command-line tool, not an R package (it is included in RStudio; otherwise
-install it from [quarto.org](https://quarto.org/docs/get-started/), or `quarto-cli-bin`
-from the AUR on Arch Linux), and a LaTeX distribution with pdflatex. Without one,
-`quarto install tinytex` installs a small LaTeX distribution. Both documents set
-`pdf-engine: pdflatex` in their YAML header instead of Quarto's default LuaLaTeX,
-which needs fonts that not every TeX installation includes.
+`make eda` also renders two Quarto documents to PDF using `pdflatex`; see
+[Quarto and LaTeX](#quarto-and-latex) for the required tools.
 
 To add a package, install it from an R session started in the repository root
 (`install.packages("name")`), use it in a script, then record it and commit the
@@ -682,10 +744,9 @@ from `make eda` must be uploaded to Overleaf by hand.
 
 The paper lives in [`reports/`](./reports/), with
 [`data_mining_report.tex`](./reports/data_mining_report.tex), its bibliography
-`bibliography.bib`, and the `jmlr2e.sty` style file. Building it requires
-[latexmk](https://ctan.org/pkg/latexmk) and a LaTeX distribution with pdflatex and
-BibTeX, for example TeX Live or MiKTeX. On Windows, see [Windows](#windows) for the Perl
-that latexmk needs.
+`bibliography.bib`, and the `jmlr2e.sty` style file. See
+[Quarto and LaTeX](#quarto-and-latex) for the compilation prerequisites and
+[Windows](#windows) for the Perl that latexmk needs on Windows.
 
 To compile the committed copy:
 
@@ -750,6 +811,33 @@ also work in PowerShell.
 - **Dead-player identities are missing:** This is present in the snapshot output.
   Filter `health > 0` for living-player features and use `side` for dead-player side
   attribution; do not assume every row has a player name or Steam ID.
+
+### Arrow installation and Zstandard support
+
+The project-local `.Renviron` sets `LIBARROW_BINARY=true` to prefer a compatible
+prebuilt C++ library and `ARROW_WITH_ZSTD=ON` for source builds. If a binary is
+unavailable, building Arrow from source can take 30–60 minutes or longer, with
+little visible progress (one tested build took about 42 minutes). Subsequent
+restorations can reuse the compiled package from the renv cache.
+
+If bundled Boost fails to configure with CMake 4.5 (see
+[Arrow issue #55710](https://github.com/apache/arrow/issues/55710)), installing
+compatible system Boost development libraries and rerunning `make setup-r` can
+bypass the failure. Boost is a workaround for this build issue, not an
+unconditional prerequisite.
+
+`renv::status()` checks package consistency, not native build features. If
+`arrow` is installed but reports that the Zstandard codec is unavailable,
+rebuild the locked Arrow package from the repository root:
+
+```bash
+Rscript -e 'renv::restore(packages = "arrow", rebuild = "arrow", prompt = FALSE)'
+Rscript -e 'stopifnot(arrow::codec_is_available("zstd"))'
+```
+
+This bypasses the cached Arrow build without updating the lockfile. See the
+[Arrow installation guide](https://arrow.apache.org/docs/25.0/r/articles/install.html)
+for further platform-specific troubleshooting.
 
 ### Regenerated Parquet files differ from Git references
 
