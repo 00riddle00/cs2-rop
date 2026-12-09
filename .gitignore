@@ -212,6 +212,11 @@ _minted*
 # Makefile empty target files, containing a timestamp
 *.stamp
 
+# Overleaf zip exports
+#   make overleaf-import reads the zip from anywhere; keep exports out of the
+#   repository root.
+/*.zip
+
 # -----------------------------------------------
 # Datasets
 # -----------------------------------------------
