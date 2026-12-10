@@ -1,0 +1,291 @@
+% vim:fenc=utf-8:nu:ai:si:et:ts=2:sts=2:sw=2:tw=100
+%
+% Beamer theme for VU presentations: all the styling, none of the content.
+% Load it in the preamble with
+%
+%   \usetheme[look=minimal, palette=purple]{vu}
+%
+% Options:
+%   look=minimal|cambridge     minimal: white content slides, title and
+%                              section slides in the primary colour, a logo
+%                              in the corner; cambridge: CambridgeUS with
+%                              the dolphin colour theme, recoloured
+%   palette=purple|burgundy    purple, or VU burgundy (visual identity
+%                              guide, 2023)
+%   sectionslides=true|false   a slide with the section name at each section
+%   font=raleway|default       Raleway (VU's typeface for digital use), or
+%                              beamer's default font
+%
+% Logos (all optional; a missing file just means no logo). Override the
+% paths with \renewcommand after \usetheme:
+%   \logotitle  full logo, on the cambridge title slide
+%   \logowhite  full logo in white, on the minimal title and section slides
+%   \logotext   text part of the logo, in the corner of minimal content slides
+%
+% Commands it provides:
+%   \titleframe            the title slide
+%   \fullfigure[frac]{f}   a figure as large as fits, never overflowing
+%   \photobox{...}         a photo with a thin frame and a drop shadow
+%
+% Compiler: pdfLaTeX (the Overleaf default).
+
+\ProvidesPackage{beamerthemevu}[2026/12/11 VU Beamer theme]
+
+\mode<presentation>
+
+% --- Options -----------------------------------------------------------------
+
+\DeclareOptionBeamer{look}{\def\vu@look{#1}}
+\DeclareOptionBeamer{palette}{\def\vu@palette{#1}}
+\DeclareOptionBeamer{sectionslides}[true]{\def\vu@sectionslides{#1}}
+\DeclareOptionBeamer{font}{\def\vu@font{#1}}
+\ExecuteOptionsBeamer{look=minimal, palette=purple, sectionslides=true, font=raleway}
+\ProcessOptionsBeamer
+
+\RequirePackage{etoolbox}
+
+% Stop with a clear message on a misspelt option value.
+\newcommand{\vu@check}[3]{%
+  \def\vu@found{0}%
+  \renewcommand*{\do}[1]{\ifdefstring{#2}{##1}{\def\vu@found{1}}{}}%
+  \docsvlist{#3}%
+  \ifdefstring{\vu@found}{1}{}{%
+    \PackageError{beamerthemevu}{Unknown value `#2' for option `#1'}%
+      {Allowed values: #3.}%
+  }%
+}
+\vu@check{look}{\vu@look}{minimal,cambridge}
+\vu@check{palette}{\vu@palette}{purple,burgundy}
+\vu@check{sectionslides}{\vu@sectionslides}{true,false}
+\vu@check{font}{\vu@font}{raleway,default}
+
+\newcommand{\vu@ifminimal}[2]{\ifdefstring{\vu@look}{minimal}{#1}{#2}}
+
+% --- Fonts and packages ------------------------------------------------------
+
+\RequirePackage[T1]{fontenc}
+% Lining figures keep numbers in tables aligned and the same height as
+% capitals.
+\ifdefstring{\vu@font}{raleway}{\RequirePackage[lining]{raleway}}{}
+
+\RequirePackage{booktabs}             % tables: \toprule, \midrule, \bottomrule
+\RequirePackage{appendixnumberbeamer} % backup slides after \appendix don't count
+\RequirePackage[skins]{tcolorbox}     % \photobox
+
+% --- Colours -----------------------------------------------------------------
+
+% primary: headings, bullets, title and section slides; secondary:
+% second-level bullets; light: block backgrounds. In the purple palette,
+% secondary and light are 70% and 40% tints of primary.
+\ifdefstring{\vu@palette}{purple}{%
+  \definecolor{primary}{HTML}{7E0C6E}
+  \definecolor{secondary}{HTML}{A5559A}
+  \definecolor{light}{HTML}{CC9EC5}
+}{%
+  \definecolor{primary}{HTML}{78003F}   % VU burgundy
+  \definecolor{secondary}{HTML}{E64164} % VU rose (accent)
+  \definecolor{light}{HTML}{DCDCDC}     % VU light grey
+}
+\definecolor{textgrey}{HTML}{414141}    % VU dark grey, for body text
+
+% --- Look: minimal -----------------------------------------------------------
+
+\vu@ifminimal{%
+  \setbeamercolor{normal text}{fg=textgrey, bg=white}
+  \setbeamercolor{structure}{fg=primary}
+  \setbeamercolor{itemize subitem}{fg=secondary}
+  \setbeamercolor{enumerate subitem}{fg=secondary}
+  \setbeamercolor{alerted text}{fg=primary}
+  \setbeamercolor{frametitle}{fg=primary}
+  \setbeamercolor{framesubtitle}{fg=textgrey}
+  \setbeamercolor{block title}{fg=white, bg=primary}
+  \setbeamercolor{block body}{fg=textgrey, bg=light!45}
+  \setbeamercolor{footline}{fg=textgrey!70}
+  \setbeamercolor{caption name}{fg=primary}
+
+  \setbeamerfont{title}{size=\LARGE, series=\bfseries}
+  \setbeamerfont{subtitle}{size=\large}
+  \setbeamerfont{author}{size=\normalsize}
+  \setbeamerfont{institute}{size=\small}
+  \setbeamerfont{date}{size=\small}
+  \setbeamerfont{frametitle}{size=\Large, series=\bfseries}
+  \setbeamerfont{framesubtitle}{size=\normalsize}
+  \setbeamerfont{section title}{size=\huge, series=\bfseries}
+  \setbeamerfont{block title}{series=\bfseries}
+  \setbeamerfont{footline}{size=\tiny}
+
+  \setbeamertemplate{itemize items}[square]
+  \setbeamertemplate{enumerate items}[default]
+  \setbeamertemplate{blocks}[rounded][shadow=false]
+
+  % Text logo in the top right corner of the content slides. Zero height, so
+  % it takes no space from the slide.
+  \setbeamertemplate{headline}{%
+    \vbox to 0pt{%
+      \vskip 4mm%
+      \hbox to \paperwidth{\hfill\vulogo{7mm}{\logotext}\hspace*{7mm}}%
+      \vss%
+    }%
+  }
+
+  % Frame title on the left, kept clear of the logo on the right.
+  \setbeamertemplate{frametitle}{%
+    \vskip 3mm%
+    \begin{minipage}[t]{\dimexpr\textwidth-25mm\relax}
+      \usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par
+      \ifx\insertframesubtitle\@empty\else
+        \vskip 1mm%
+        \usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}\insertframesubtitle\par
+      \fi
+    \end{minipage}%
+    \vskip 2mm%
+  }
+
+  % Footer: short author and short title on the left, page number on the
+  % right.
+  \setbeamertemplate{footline}{%
+    \usebeamerfont{footline}\usebeamercolor[fg]{footline}%
+    \hbox to \paperwidth{%
+      \hspace*{5mm}\insertshortauthor\ \textbullet\ \insertshorttitle\hfill
+      \insertframenumber\,/\,\inserttotalframenumber\hspace*{5mm}%
+    }%
+    \vskip 3mm%
+  }
+
+  % Title page: white text on the primary colour.
+  \setbeamertemplate{title page}{%
+    \color{white}%
+    \vulogo{14mm}{\logowhite}\par
+    \vfill
+    {\usebeamerfont{title}\inserttitle\par}
+    \ifx\insertsubtitle\@empty\else
+      \vskip 2mm%
+      {\usebeamerfont{subtitle}\insertsubtitle\par}
+    \fi
+    \vskip 6mm%
+    {\usebeamerfont{author}\insertauthor\par}
+    \vskip 3mm%
+    {\usebeamerfont{institute}\insertinstitute\par}
+    \vskip 2mm%
+    {\usebeamerfont{date}\insertdate\par}
+    \vfill
+  }
+
+  \newcommand{\titleframe}{%
+    {\setbeamercolor{background canvas}{bg=primary}%
+      \begin{frame}[plain, noframenumbering]
+        \titlepage
+      \end{frame}}%
+  }
+
+  % Section slides: the section name in white on the primary colour, not
+  % counted in the page total.
+  \ifdefstring{\vu@sectionslides}{true}{%
+    \AtBeginSection[]{%
+      {\setbeamercolor{background canvas}{bg=primary}%
+        \begin{frame}[plain, noframenumbering]
+          \vfill
+          {\color{white}\usebeamerfont{section title}\insertsectionhead\par}
+          \vfill
+          \hfill\vulogo{9mm}{\logowhite}
+        \end{frame}}%
+    }%
+  }{}
+}{}
+
+% --- Look: cambridge ---------------------------------------------------------
+
+\vu@ifminimal{}{%
+  \usetheme{CambridgeUS}
+  \usecolortheme{dolphin}
+
+  % Footer and header bars: the primary colour and two tints of it.
+  \colorlet{vu@mid}{primary!70!white}
+  \colorlet{vu@pale}{primary!40!white}
+
+  \setbeamercolor*{palette primary}{fg=black, bg=vu@pale}
+  \setbeamercolor*{palette secondary}{fg=white, bg=vu@mid}
+  \setbeamercolor*{palette tertiary}{fg=white, bg=primary}
+  \setbeamercolor*{titlelike}{fg=primary}
+  \setbeamercolor*{title}{fg=white, bg=primary}
+  \setbeamercolor*{item}{fg=primary}
+  \setbeamercolor*{caption name}{fg=primary}
+  \setbeamercolor{alerted text}{fg=primary}
+  \setbeamercolor{block title}{fg=white, bg=primary}
+  \setbeamercolor{block body}{bg=vu@pale!25}
+
+  \setbeamerfont{title}{size=\Large}
+  \setbeamerfont{subtitle}{size=\normalsize}
+  \setbeamerfont{author}{size=\normalsize}
+  \setbeamerfont{institute}{size=\small}
+  \setbeamerfont{date}{size=\small}
+
+  % Logo height: 2cm is about the most that fits in 16:9; lower it if the
+  % title wraps onto two lines (the title page then overflows).
+  \titlegraphic{\vulogo{2cm}{\logotitle}}
+
+  % c: keep the title page vertically centred even with the t class option.
+  \newcommand{\titleframe}{%
+    \begin{frame}[c]
+      \titlepage
+    \end{frame}%
+  }
+
+  % Section slides: the section name in a rounded box.
+  \ifdefstring{\vu@sectionslides}{true}{%
+    \AtBeginSection[]{%
+      \begin{frame}
+        \vfill
+        \centering
+        \begin{beamercolorbox}[sep=8pt, center, shadow=true, rounded=true]{title}
+          \usebeamerfont{title}\insertsectionhead\par
+        \end{beamercolorbox}
+        \vfill
+      \end{frame}%
+    }%
+  }{}
+}
+
+% --- Both looks --------------------------------------------------------------
+
+\setbeamerfont{alerted text}{series=\bfseries}
+\setbeamerfont{caption}{size=\footnotesize}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}{\raggedright\insertcaption\par}
+\setbeamertemplate{bibliography item}{}          % no icons in the references
+\setbeamertemplate{frametitle continuation}{}    % no "I, II" on split frames
+
+% Breathing space between list items.
+\addtobeamertemplate{itemize/enumerate body begin}{}{\setlength{\itemsep}{0.5em}}
+
+% --- Logos -------------------------------------------------------------------
+
+\newcommand{\logotitle}{img/vu_logo.png}
+\newcommand{\logowhite}{img/vu_logo_white.png}
+\newcommand{\logotext}{img/vu_logo_text.png}
+
+% Insert a logo only if its file exists, so the deck compiles without it.
+\newcommand{\vulogo}[2]{\IfFileExists{#2}{\includegraphics[height=#1]{#2}}{}}
+
+% --- Helpers -----------------------------------------------------------------
+
+% Figure as large as fits under the frame title, never overflowing.
+% Optional argument: fraction of the text height (default 0.72).
+\newcommand{\fullfigure}[2][0.72]{%
+  \begin{center}
+    \includegraphics[width=\textwidth, height=#1\textheight, keepaspectratio]{#2}
+  \end{center}%
+}
+
+% Photo with a thin frame and a drop shadow. Set the image height, not the
+% width, so photos side by side line up.
+\newtcbox{\photobox}{beamer, enhanced, nobeforeafter, arc=0pt, boxsep=0pt,
+  left=0pt, right=0pt, top=0pt, bottom=0pt}
+
+% Allow \\ in \author{} (PDF metadata can't hold line breaks).
+\pdfstringdefDisableCommands{\def\\{, }}
+
+\mode<all>
+
+\endinput
