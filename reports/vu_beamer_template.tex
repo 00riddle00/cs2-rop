@@ -1,0 +1,297 @@
+% vim:fenc=utf-8:nu:ai:si:et:ts=2:sts=2:sw=2:tw=100
+%
+% Reusable Beamer template with a minimal look: accents in one colour on
+% white content slides, title and section slides in that colour, 16:9.
+%
+% Compiler: pdfLaTeX (the Overleaf default), with biber for the bibliography.
+%
+% Files it expects (all optional; the deck compiles without them):
+%   img/vu_logo_white.png      full VU logo in white, for the title and section
+%                              slides
+%   img/vu_logo_text.png       text part of the logo, top right of the white
+%                              slides
+%   bibliography.bib           bibliography
+%
+% Use the palette's hex codes (see Colours) in plots too, so figures match
+% the slides.
+
+% Aspect ratio: 16:9 fills modern screens and projectors; 4:3 is beamer's
+% default and suits older 4:3 projectors. Keep one line uncommented.
+% t: content starts at the top of each slide, not vertically centred.
+%\documentclass[aspectratio=43,11pt,t]{beamer}
+\documentclass[aspectratio=169,11pt,t]{beamer}
+
+% --- Language and fonts ------------------------------------------------------
+
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+% For a deck in Lithuanian, uncomment the next line (English stays available).
+% \babelprovide[import, main]{lithuanian}
+
+% Raleway: VU's recommended typeface for digital use. Lining figures keep
+% numbers in tables aligned and the same height as capitals.
+\usepackage[lining]{raleway}
+
+% --- Packages ----------------------------------------------------------------
+
+\usepackage{csquotes}             % quotes, wanted by biblatex with babel
+\usepackage{booktabs}             % tables: \toprule, \midrule, \bottomrule
+\usepackage{appendixnumberbeamer} % backup slides after \appendix don't count
+\usepackage[skins]{tcolorbox}     % \photobox below
+
+\usepackage[backend=biber, style=authoryear, maxcitenames=2, uniquename=false]{biblatex}
+\IfFileExists{bibliography.bib}{\addbibresource{bibliography.bib}}{}
+
+% --- Colours -----------------------------------------------------------------
+
+% Palette: keep one block uncommented. primary: headings, bullets, title and
+% section slides; secondary: second-level bullets; light: block backgrounds.
+
+% VU visual identity guide (2023): burgundy, rose, light grey.
+% \definecolor{primary}{HTML}{78003F}
+% \definecolor{secondary}{HTML}{E64164}
+% \definecolor{light}{HTML}{DCDCDC}
+
+% Purple.
+\definecolor{primary}{HTML}{7E0C6E}
+\definecolor{secondary}{HTML}{A5559A}
+\definecolor{light}{HTML}{CC9EC5}
+
+\definecolor{textgrey}{HTML}{414141} % VU dark grey, for body text
+
+\setbeamercolor{normal text}{fg=textgrey, bg=white}
+\setbeamercolor{structure}{fg=primary}
+\setbeamercolor{itemize subitem}{fg=secondary}
+\setbeamercolor{enumerate subitem}{fg=secondary}
+\setbeamercolor{alerted text}{fg=primary}
+\setbeamercolor{frametitle}{fg=primary}
+\setbeamercolor{framesubtitle}{fg=textgrey}
+\setbeamercolor{block title}{fg=white, bg=primary}
+\setbeamercolor{block body}{fg=textgrey, bg=light!45}
+\setbeamercolor{footline}{fg=textgrey!70}
+\setbeamercolor{caption name}{fg=primary}
+
+% --- Fonts -------------------------------------------------------------------
+
+\setbeamerfont{title}{size=\LARGE, series=\bfseries}
+\setbeamerfont{subtitle}{size=\large}
+\setbeamerfont{author}{size=\normalsize}
+\setbeamerfont{institute}{size=\small}
+\setbeamerfont{date}{size=\small}
+\setbeamerfont{frametitle}{size=\Large, series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\normalsize}
+\setbeamerfont{section title}{size=\huge, series=\bfseries}
+\setbeamerfont{block title}{series=\bfseries}
+\setbeamerfont{alerted text}{series=\bfseries}
+\setbeamerfont{footline}{size=\tiny}
+\setbeamerfont{caption}{size=\footnotesize}
+
+% --- Logos -------------------------------------------------------------------
+
+% With the purple palette, use a dark grey or black text logo in the corner
+% (the guide has monochrome versions): VU burgundy clashes with purple.
+\newcommand{\logowhite}{img/vu_logo_white.png}
+\newcommand{\logotext}{img/vu_logo_text.png}
+
+% Insert a logo only if its file exists, so teammates can compile without it.
+\newcommand{\vulogo}[2]{\IfFileExists{#2}{\includegraphics[height=#1]{#2}}{}}
+
+% --- Layout ------------------------------------------------------------------
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[square]
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{caption}{\raggedright\insertcaption\par}
+\setbeamertemplate{bibliography item}{}          % no icons in the references
+\setbeamertemplate{frametitle continuation}{}    % no "I, II" on split frames
+
+% Breathing space between list items.
+\addtobeamertemplate{itemize/enumerate body begin}{}{\setlength{\itemsep}{0.5em}}
+
+% Text logo in the top right corner of the white slides. Zero height, so it
+% takes no space from the slide.
+\setbeamertemplate{headline}{%
+  \vbox to 0pt{%
+    \vskip 4mm%
+    \hbox to \paperwidth{\hfill\vulogo{7mm}{\logotext}\hspace*{7mm}}%
+    \vss%
+  }%
+}
+
+% Frame title on the left, kept clear of the logo on the right.
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \vskip 3mm%
+  \begin{minipage}[t]{\dimexpr\textwidth-25mm\relax}
+    \usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle\par
+    \ifx\insertframesubtitle\@empty\else
+      \vskip 1mm%
+      \usebeamerfont{framesubtitle}\usebeamercolor[fg]{framesubtitle}\insertframesubtitle\par
+    \fi
+  \end{minipage}%
+  \vskip 2mm%
+}
+\makeatother
+
+% Footer: short author and short title on the left, page number on the right.
+\setbeamertemplate{footline}{%
+  \usebeamerfont{footline}\usebeamercolor[fg]{footline}%
+  \hbox to \paperwidth{%
+    \hspace*{5mm}\insertshortauthor\ \textbullet\ \insertshorttitle\hfill
+    \insertframenumber\,/\,\inserttotalframenumber\hspace*{5mm}%
+  }%
+  \vskip 3mm%
+}
+
+% Title page: white text on the primary colour, set with \titleframe below.
+\setbeamertemplate{title page}{%
+  \color{white}%
+  \vulogo{14mm}{\logowhite}\par
+  \vfill
+  {\usebeamerfont{title}\inserttitle\par}
+  \ifx\insertsubtitle\empty\else
+    \vskip 2mm%
+    {\usebeamerfont{subtitle}\insertsubtitle\par}
+  \fi
+  \vskip 6mm%
+  {\usebeamerfont{author}\insertauthor\par}
+  \vskip 3mm%
+  {\usebeamerfont{institute}\insertinstitute\par}
+  \vskip 2mm%
+  {\usebeamerfont{date}\insertdate\par}
+  \vfill
+}
+
+\newcommand{\titleframe}{%
+  {\setbeamercolor{background canvas}{bg=primary}%
+    \begin{frame}[plain, noframenumbering]
+      \titlepage
+    \end{frame}}%
+}
+
+% Section slides: section name in white on the primary colour. Delete this
+% block to turn them off (worth it for short decks with many sections).
+\AtBeginSection[]{%
+  {\setbeamercolor{background canvas}{bg=primary}%
+    \begin{frame}[plain, noframenumbering]
+      \vfill
+      {\color{white}\usebeamerfont{section title}\insertsectionhead\par}
+      \vfill
+      \hfill\vulogo{9mm}{\logowhite}
+    \end{frame}}%
+}
+
+% --- Helpers -----------------------------------------------------------------
+
+% Figure as large as fits under the frame title, never overflowing.
+% Optional argument: fraction of the text height (default 0.72).
+\newcommand{\fullfigure}[2][0.72]{%
+  \begin{center}
+    \includegraphics[width=\textwidth, height=#1\textheight, keepaspectratio]{#2}
+  \end{center}%
+}
+
+% Photo with a thin frame and a drop shadow. Set the image height, not the
+% width, so photos side by side line up.
+\newtcbox{\photobox}{beamer, enhanced, nobeforeafter, arc=0pt, boxsep=0pt,
+  left=0pt, right=0pt, top=0pt, bottom=0pt}
+
+% Allow \\ in \author{} (PDF metadata can't hold line breaks).
+\pdfstringdefDisableCommands{\def\\{, }}
+
+% --- Title page --------------------------------------------------------------
+
+\title[Short Title]{Full Title of the Project}
+\subtitle{Course Name}
+% Short author goes in the footer: the group number for group projects.
+\author[Group~1]{Name Surname, Name Surname, Name Surname\\Name Surname, Name Surname}
+\institute{Vilnius University \\ Faculty of Mathematics and Informatics}
+\date{14 December 2026}
+
+% =============================================================================
+\begin{document}
+% =============================================================================
+
+\titleframe
+
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+% --- Introduction ------------------------------------------------------------
+\section{Introduction}
+
+\begin{frame}{Research question}
+  \begin{itemize}
+    \item One idea per bullet, short enough to read at a glance.
+    \item Use \alert{alert} for the few words that matter.
+    \item Nested lists:
+      \begin{itemize}
+        \item kept to one level;
+        \item no manual spacing needed.
+      \end{itemize}
+  \end{itemize}
+
+  \begin{block}{Hypothesis}
+    $H_0 \colon \mu_A = \mu_B$ against $H_1 \colon \mu_A \neq \mu_B$.
+  \end{block}
+\end{frame}
+
+% --- Results -----------------------------------------------------------------
+\section{Results}
+
+\begin{frame}{A figure}
+  \fullfigure{example-image}
+\end{frame}
+
+\begin{frame}{A table and a figure side by side}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tabular}{lrr}
+        \toprule
+        Model   & CV $R^2$ & RMSE  \\
+        \midrule
+        Model A & 0.21     & 1.20  \\
+        Model B & 0.34     & 1.05  \\
+        Model C & 0.38     & 0.98  \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \fullfigure[0.6]{example-image-a}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- Conclusions -------------------------------------------------------------
+\section{Conclusions}
+
+% The last slide stays on screen during the questions, so end on the
+% conclusions rather than on a "Thank you" slide.
+\begin{frame}{Conclusions}
+  \begin{itemize}
+    \item The main finding, stated in one line.
+    \item What it means, and its main limitation.
+    \item What we would do next.
+  \end{itemize}
+  \vfill
+  \centering\alert{Questions?}
+\end{frame}
+
+% --- Backup slides (not counted in the page total) ---------------------------
+\appendix
+
+% Some courses require this in the main part; move it before the conclusions.
+\begin{frame}{Use of AI tools}
+  \begin{itemize}
+    \item Tool and version, what it was used for, and how its output was checked.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \printbibliography[heading=none]
+\end{frame}
+
+\end{document}
