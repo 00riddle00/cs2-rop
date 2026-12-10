@@ -1,0 +1,126 @@
+% vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% ----------------------------------------------------------------------------
+% Edit these for each review.
+% ----------------------------------------------------------------------------
+\newcommand{\course}{Course Name (VU MIF, autumn 2026)}
+\newcommand{\lecturer}{Lecturer Name}
+\newcommand{\paperTitle}{Title of the Reviewed Paper}
+\newcommand{\paperAuthors}{Name Surname, Name Surname, Name Surname}
+\newcommand{\paperGroup}{X}
+\newcommand{\reviewerGroup}{Y}
+\newcommand{\reviewers}{Name Surname, Name Surname, Name Surname}
+\newcommand{\affiliation}{Data Science study programme, Faculty of Mathematics and Informatics,
+  Vilnius University}
+% A fixed date, so that it does not change every time the review compiles.
+\newcommand{\reviewDate}{Day Month Year}
+
+% Numbered comments: \major{...} and \minor{...} count separately (M1, m1).
+\newcounter{majorc}
+\newcounter{minorc}
+\newcommand{\major}[1]{\stepcounter{majorc}\item[\textbf{M\themajorc.}] #1}
+\newcommand{\minor}[1]{\stepcounter{minorc}\item[\textbf{m\theminorc.}] #1}
+% A location in the reviewed paper, e.g. \where{p.~3, Sec.~2.1}.
+\newcommand{\where}[1]{\textcolor{gray}{(#1)}}
+
+\setlist[itemize]{leftmargin=3em, itemsep=0.4em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Review of ``\paperTitle''}\\[0.4em]
+  Authors: \paperAuthors\ (group~\paperGroup)\\[0.4em]
+  Reviewed by group~\reviewerGroup: \reviewers\\
+  {\small \affiliation}\\[0.4em]
+  \course, lecturer \lecturer\\
+  \reviewDate
+\end{center}
+
+% Structure follows J. Markeviciute, "Kaip vertinti/recenzuoti akademinius
+% darbus" (VU MIF seminar slides): an inverted pyramid, with the most
+% important information (summary, impression, recommendation) first, then
+% the numbered major and minor issues, then any other points.
+%
+% What to check in each part of the paper (slide 27): title and abstract,
+% introduction (is the problem clear?), literature review (sufficient and
+% current?), methodology (appropriate, fully described?), results (logical,
+% clearly presented?), discussion (are the insights justified?), conclusions
+% (not repetitive, not overstated?). Also check that the cited sources are
+% accurate (slide 38).
+%
+% Style: write "the authors' discussion of X", not "your discussion of X";
+% point to pages, sections, figures and tables; suggest, don't dictate.
+% Support every criticism with evidence. Don't redo the authors' work, and
+% don't overwhelm them with comments: keep to what matters. Proofread the
+% review before submitting it.
+
+\section{Summary and Overall Impression}
+
+% What the paper does and claims, in our own words, in three to five
+% sentences: the problem, the data, the methods and the main findings.
+\ldots
+
+% Check the assignment's list of required parts against the paper: which
+% are met, which are missing or incomplete, and where each one is.
+\textbf{Requirements.} \ldots
+
+% What the paper does well (slide 30 asks to say what you liked).
+\textbf{Strengths.} \ldots
+
+% The main problems, in brief; the details go in the Major Issues section.
+\textbf{Weaknesses.} \ldots
+
+% Optional: the grade we would recommend to the lecturer and why. It is
+% advice, not a grade. Scale from the slides: excellent, good, average,
+% satisfactory, poor. Delete this paragraph if it is not wanted.
+\textbf{Recommendation.} \ldots
+
+\section{Major Issues}
+
+% Issues the authors need to address for the work to be defended: the
+% method, the validation, the data or the interpretation of the results.
+% Most serious first. Don't ask for work that would be the "next step" of
+% the research.
+\begin{itemize}
+  \major{\where{Sec.~2.1} \ldots}
+  \major{\where{Table~1} \ldots}
+\end{itemize}
+
+\section{Minor Issues}
+
+% Issues that do not change the conclusions: missing references, technical
+% explanations, data presentation and language. Don't focus on spelling and
+% grammar; if the language needs a lot of work, say so in one comment.
+\begin{itemize}
+  \minor{\where{p.~2, Fig.~1} \ldots}
+  \minor{\ldots}
+\end{itemize}
+
+\section{Questions for the Authors}
+
+% Questions to ask at the defence (the Data Mining course requires at least
+% three).
+\begin{enumerate}
+  \item \ldots
+  \item \ldots
+  \item \ldots
+\end{enumerate}
+
+% Optional (slides 23-24): comments for the lecturer only, not shared with
+% the authors, e.g. ethics concerns or conflicts of interest. Not a place to
+% criticise the work.
+% \section*{Comments for the Lecturer}
+
+\end{document}

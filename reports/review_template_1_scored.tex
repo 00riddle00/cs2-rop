@@ -1,0 +1,102 @@
+% vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% ----------------------------------------------------------------------------
+% Edit these for each review.
+% ----------------------------------------------------------------------------
+\newcommand{\course}{Course Name (VU MIF, autumn 2026)}
+\newcommand{\lecturer}{Lecturer Name}
+\newcommand{\paperTitle}{Title of the Reviewed Paper}
+\newcommand{\paperGroup}{X}
+\newcommand{\reviewerGroup}{Y}
+\newcommand{\reviewers}{Name Surname, Name Surname, Name Surname}
+\newcommand{\affiliation}{Data Science study programme, Faculty of Mathematics and Informatics,
+  Vilnius University}
+\newcommand{\reviewDate}{\today}
+
+% Numbered comments: \major{...} and \minor{...} count separately (M1, m1).
+\newcounter{majorc}
+\newcounter{minorc}
+\newcommand{\major}[1]{\stepcounter{majorc}\item[\textbf{M\themajorc.}] #1}
+\newcommand{\minor}[1]{\stepcounter{minorc}\item[\textbf{m\theminorc.}] #1}
+% A location in the reviewed paper, e.g. \where{p.~3, Sec.~2.1}.
+\newcommand{\where}[1]{\textcolor{gray}{(#1)}}
+
+\setlist[itemize]{leftmargin=3em, itemsep=0.4em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Review of ``\paperTitle''}\\[0.4em]
+  Paper by group \paperGroup, reviewed by group \reviewerGroup\\[0.4em]
+  \reviewers\\
+  {\small \affiliation}\\[0.4em]
+  \course, lecturer \lecturer\\
+  \reviewDate
+\end{center}
+
+\section{Summary}
+
+What the paper does and claims, in our own words, in three to five sentences: the problem, the data,
+the methods and the main findings.
+
+\section{Overall Assessment}
+
+The main strengths and weaknesses in a few sentences, and the overall verdict.
+
+\begin{table}[h]
+  \centering
+  \begin{tabularx}{\textwidth}{@{}lcX@{}}
+    \toprule
+    Criterion            & Score   & Comment \\
+    \midrule
+    Problem and novelty  & --/10   & \\
+    Literature review    & --/10   & \\
+    Data                 & --/10   & \\
+    Methods              & --/10   & \\
+    Results              & --/10   & \\
+    Clarity and form     & --/10   & \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Major Comments}
+
+Issues that affect the conclusions: the method, the validation, the data or the interpretation.
+
+\begin{itemize}
+  \major{First major comment. \where{p.~1, Sec.~1}}
+  \major{Second major comment.}
+\end{itemize}
+
+\section{Minor Comments}
+
+Clarity, figures, tables, references and typos.
+
+\begin{itemize}
+  \minor{First minor comment. \where{p.~2, Fig.~1}}
+  \minor{Second minor comment.}
+\end{itemize}
+
+\section{Questions for the Authors}
+
+\begin{enumerate}
+  \item First question.
+  \item Second question.
+  \item Third question.
+\end{enumerate}
+
+\end{document}
