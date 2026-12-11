@@ -775,10 +775,10 @@ from `make eda` must be uploaded to Overleaf by hand.
 - [`Peer_Review_of_G16_by_G1.tex`](./reports/Peer_Review_of_G16_by_G1.tex): the peer
   review of group 16.
 
-`vu_beamer_template.tex` and the `review_template_*.tex` files are starting points for
-new documents and are not built. See [Quarto and LaTeX](#quarto-and-latex) for the
-compilation prerequisites and [Windows](#windows) for the Perl that latexmk needs on
-Windows.
+`vu_beamer_template.tex` and `review_template.tex` are starting points for new documents
+and are not built; `Peer_Review_of_G16_by_G1.tex` shows the review template filled in.
+See [Quarto and LaTeX](#quarto-and-latex) for the compilation prerequisites and
+[Windows](#windows) for the Perl that latexmk needs on Windows.
 
 To compile the committed copies:
 
