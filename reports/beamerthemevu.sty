@@ -69,7 +69,7 @@
 \ifdefstring{\vu@font}{raleway}{\RequirePackage[lining]{raleway}}{}
 
 \RequirePackage{booktabs}             % tables: \toprule, \midrule, \bottomrule
-\RequirePackage{appendixnumberbeamer} % backup slides after \appendix don't count
+\RequirePackage{appendixnumberbeamer} % slides after \appendix don't count
 \RequirePackage[skins]{tcolorbox}     % \photobox
 
 % --- Colours -----------------------------------------------------------------
@@ -220,9 +220,9 @@
   \setbeamerfont{institute}{size=\small}
   \setbeamerfont{date}{size=\small}
 
-  % Logo height: 2cm is about the most that fits in 16:9; lower it if the
+  % Logo height: 1.8cm is about the most that fits in 16:9; lower it if the
   % title wraps onto two lines (the title page then overflows).
-  \titlegraphic{\vulogo{2cm}{\logotitle}}
+  \titlegraphic{\vulogo{1.8cm}{\logotitle}}
 
   % c: keep the title page vertically centred even with the t class option.
   \newcommand{\titleframe}{%
