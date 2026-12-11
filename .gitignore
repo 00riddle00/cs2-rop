@@ -217,6 +217,9 @@ _minted*
 #   repository root.
 /*.zip
 
+# Report to be reviewed by us
+reports/G16_*.pdf
+
 # -----------------------------------------------
 # Datasets
 # -----------------------------------------------

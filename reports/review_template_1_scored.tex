@@ -20,10 +20,16 @@
 \newcommand{\paperTitle}{Title of the Reviewed Paper}
 \newcommand{\paperGroup}{X}
 \newcommand{\reviewerGroup}{Y}
-\newcommand{\reviewers}{Name Surname, Name Surname, Name Surname}
 \newcommand{\affiliation}{Data Science study programme, Faculty of Mathematics and Informatics,
   Vilnius University}
 \newcommand{\reviewDate}{\today}
+\newcommand{\reviewers}{Name Surname, Name Surname, Name Surname}
+% The paper's authors, left empty for privacy: the header then shows only
+% their group number. Fill in the names where they are needed.
+\newcommand{\paperAuthors}{}
+% "Names (group X)", or just "group X" if the names are empty.
+\newcommand{\namesgroup}[2]{\if\relax\detokenize\expandafter{#1}\relax group~#2\else
+  #1\ (group~#2)\fi}
 
 % Numbered comments: \major{...} and \minor{...} count separately (M1, m1).
 \newcounter{majorc}
@@ -41,8 +47,8 @@
 
 \begin{center}
   {\Large\bfseries Review of ``\paperTitle''}\\[0.4em]
-  Paper by group \paperGroup, reviewed by group \reviewerGroup\\[0.4em]
-  \reviewers\\
+  Authors: \namesgroup{\paperAuthors}{\paperGroup}\\[0.4em]
+  Reviewed by group~\reviewerGroup: \reviewers\\
   {\small \affiliation}\\[0.4em]
   \course, lecturer \lecturer\\
   \reviewDate

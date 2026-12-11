@@ -16,10 +16,15 @@
 % Edit these for each review.
 % ----------------------------------------------------------------------------
 \newcommand{\paperTitle}{Title of the Reviewed Project}
-\newcommand{\paperAuthors}{Name Surname, Name Surname, Name Surname}
 \newcommand{\paperGroup}{X}
-\newcommand{\reviewers}{Name Surname, Name Surname, Name Surname}
 \newcommand{\reviewerGroup}{Y}
+\newcommand{\reviewers}{Name Surname, Name Surname, Name Surname}
+% The paper's authors, left empty for privacy: the header then shows only
+% their group number. Fill in the names where they are needed.
+\newcommand{\paperAuthors}{}
+% "Names (group X)", or just "group X" if the names are empty.
+\newcommand{\namesgroup}[2]{\if\relax\detokenize\expandafter{#1}\relax group~#2\else
+  #1\ (group~#2)\fi}
 
 % A location in the reviewed paper, e.g. \where{Fig.~1}, \where{Sec.~2, p.~3}.
 \newcommand{\where}[1]{\textcolor{gray}{(#1)}}
@@ -32,7 +37,7 @@
 
 \begin{center}
   {\Large\bfseries Review of the project ``\paperTitle''}\\[0.4em]
-  Authors: \paperAuthors\ (group~\paperGroup)
+  Authors: \namesgroup{\paperAuthors}{\paperGroup}
 \end{center}
 
 \section*{Summary}
@@ -74,6 +79,6 @@ Overall, \ldots
 \end{enumerate}
 
 \vspace{1em}
-Reviewed by: \reviewers\ (group~\reviewerGroup).
+Reviewed by group~\reviewerGroup: \reviewers.
 
 \end{document}

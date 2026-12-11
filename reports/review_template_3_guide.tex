@@ -16,10 +16,15 @@
 \newcommand{\course}{Course Name (VU MIF, autumn 2026)}
 \newcommand{\lecturer}{Lecturer Name}
 \newcommand{\paperTitle}{Title of the Reviewed Paper}
-\newcommand{\paperAuthors}{Name Surname, Name Surname, Name Surname}
 \newcommand{\paperGroup}{X}
 \newcommand{\reviewerGroup}{Y}
 \newcommand{\reviewers}{Name Surname, Name Surname, Name Surname}
+% The paper's authors, left empty for privacy: the header then shows only
+% their group number. Fill in the names where they are needed.
+\newcommand{\paperAuthors}{}
+% "Names (group X)", or just "group X" if the names are empty.
+\newcommand{\namesgroup}[2]{\if\relax\detokenize\expandafter{#1}\relax group~#2\else
+  #1\ (group~#2)\fi}
 \newcommand{\affiliation}{Data Science study programme, Faculty of Mathematics and Informatics,
   Vilnius University}
 % A fixed date, so that it does not change every time the review compiles.
@@ -41,7 +46,7 @@
 
 \begin{center}
   {\Large\bfseries Review of ``\paperTitle''}\\[0.4em]
-  Authors: \paperAuthors\ (group~\paperGroup)\\[0.4em]
+  Authors: \namesgroup{\paperAuthors}{\paperGroup}\\[0.4em]
   Reviewed by group~\reviewerGroup: \reviewers\\
   {\small \affiliation}\\[0.4em]
   \course, lecturer \lecturer\\
