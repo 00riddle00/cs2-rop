@@ -772,7 +772,8 @@ from `make eda` must be uploaded to Overleaf by hand.
   bibliography `bibliography.bib` and the `jmlr2e.sty` style file.
 - [`data_mining_presentation.tex`](./reports/data_mining_presentation.tex): the
   presentation, using the Beamer theme `beamerthemevu.sty` and the VU logos in `img/`.
-- [`peer_review_g16.tex`](./reports/peer_review_g16.tex): the peer review of group 16.
+- [`Peer_Review_of_G16_by_G1.tex`](./reports/Peer_Review_of_G16_by_G1.tex): the peer
+  review of group 16.
 
 `vu_beamer_template.tex` and the `review_template_*.tex` files are starting points for
 new documents and are not built. See [Quarto and LaTeX](#quarto-and-latex) for the

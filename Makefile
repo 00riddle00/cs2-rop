@@ -31,8 +31,8 @@ REPORT_TEX := $(REPORT_DIR)/data_mining_report.tex
 REPORT_PDF := $(REPORT_DIR)/data_mining_report.pdf
 SLIDES_TEX := $(REPORT_DIR)/data_mining_presentation.tex
 SLIDES_PDF := $(REPORT_DIR)/data_mining_presentation.pdf
-REVIEW_TEX := $(REPORT_DIR)/peer_review_g16.tex
-REVIEW_PDF := $(REPORT_DIR)/peer_review_g16.pdf
+REVIEW_TEX := $(REPORT_DIR)/Peer_Review_of_G16_by_G1.tex
+REVIEW_PDF := $(REPORT_DIR)/Peer_Review_of_G16_by_G1.pdf
 LATEX_TEX := $(REPORT_TEX) $(SLIDES_TEX) $(REVIEW_TEX)
 LATEX_PDF := $(REPORT_PDF) $(SLIDES_PDF) $(REVIEW_PDF)
 LATEXMK_FLAGS := -pdf -cd -interaction=nonstopmode -halt-on-error
