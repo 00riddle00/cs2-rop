@@ -122,8 +122,8 @@
   % it takes no space from the slide.
   \setbeamertemplate{headline}{%
     \vbox to 0pt{%
-      \vskip 4mm%
-      \hbox to \paperwidth{\hfill\vulogo{7mm}{\logotext}\hspace*{7mm}}%
+      \vskip 5mm%
+      \hbox to \paperwidth{\hfill\vulogo{4.5mm}{\logotext}\hspace*{7mm}}%
       \vss%
     }%
   }
@@ -155,7 +155,7 @@
   % Title page: white text on the primary colour.
   \setbeamertemplate{title page}{%
     \color{white}%
-    \vulogo{14mm}{\logowhite}\par
+    \vulogo{15mm}{\logowhite}\par
     \vfill
     {\usebeamerfont{title}\inserttitle\par}
     \ifx\insertsubtitle\@empty\else
@@ -187,7 +187,7 @@
           \vfill
           {\color{white}\usebeamerfont{section title}\insertsectionhead\par}
           \vfill
-          \hfill\vulogo{9mm}{\logowhite}
+          \hfill\vulogo{6mm}{\logowhite}
         \end{frame}}%
     }%
   }{}
@@ -220,9 +220,10 @@
   \setbeamerfont{institute}{size=\small}
   \setbeamerfont{date}{size=\small}
 
-  % Logo height: 1.8cm is about the most that fits in 16:9; lower it if the
-  % title wraps onto two lines (the title page then overflows).
-  \titlegraphic{\vulogo{1.8cm}{\logotitle}}
+  % Logo height: 1.6cm leaves a small gap above the footline in 16:9, and
+  % 1.8cm is the most that fits. Lower it if the title wraps onto two lines
+  % (the title page then overflows).
+  \titlegraphic{\vulogo{1.6cm}{\logotitle}}
 
   % c: keep the title page vertically centred even with the t class option.
   \newcommand{\titleframe}{%
@@ -266,6 +267,8 @@
 \newcommand{\logotext}{img/vu_logo_text.png}
 
 % Insert a logo only if its file exists, so the deck compiles without it.
+% The logo files are trimmed to the logo itself, so the height given here is
+% the height of the visible logo.
 \newcommand{\vulogo}[2]{\IfFileExists{#2}{\includegraphics[height=#1]{#2}}{}}
 
 % --- Helpers -----------------------------------------------------------------
