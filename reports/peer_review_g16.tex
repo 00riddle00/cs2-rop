@@ -1,0 +1,175 @@
+% vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% ----------------------------------------------------------------------------
+% Edit these for each review.
+% ----------------------------------------------------------------------------
+\newcommand{\course}{Data Mining (VU MIF, autumn 2026)}
+\newcommand{\lecturer}{Jurgita Markevičiūtė}
+\newcommand{\paperTitle}{Predictive Modelling of Tuberculosis-Attributed Mortality Using
+  Lithuanian Registry Data}
+\newcommand{\paperGroup}{16}
+\newcommand{\reviewerGroup}{1}
+\newcommand{\reviewers}{Augustas Markevičius, Petras Radžiūnas, Titas Burinskas,
+  Tomas Giedraitis}
+% The paper's authors, left empty for privacy: the header then shows only
+% their group number. Fill in the names where they are needed.
+\newcommand{\paperAuthors}{}
+% "Names (group X)", or just "group X" if the names are empty.
+\newcommand{\namesgroup}[2]{\if\relax\detokenize\expandafter{#1}\relax group~#2\else
+  #1\ (group~#2)\fi}
+\newcommand{\affiliation}{Data Science study programme, Faculty of Mathematics and Informatics,
+  Vilnius University}
+% A fixed date, so that it does not change every time the review compiles.
+\newcommand{\reviewDate}{11 December 2026}
+
+% Numbered comments: \major{...} and \minor{...} count separately (M1, m1).
+\newcounter{majorc}
+\newcounter{minorc}
+\newcommand{\major}[1]{\stepcounter{majorc}\item[\textbf{M\themajorc.}] #1}
+\newcommand{\minor}[1]{\stepcounter{minorc}\item[\textbf{m\theminorc.}] #1}
+% A location in the reviewed paper, e.g. \where{p.~3, Sec.~2.1}.
+\newcommand{\where}[1]{\textcolor{gray}{(#1)}}
+
+\setlist[itemize]{leftmargin=3em, itemsep=0.4em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Review of ``\paperTitle''}\\[0.4em]
+  Authors: \namesgroup{\paperAuthors}{\paperGroup}\\[0.4em]
+  Reviewed by group~\reviewerGroup: \reviewers\\
+  {\small \affiliation}\\[0.4em]
+  \course, lecturer \lecturer\\
+  \reviewDate
+\end{center}
+
+% Draft merged from the notes of all four reviewers. Structure follows
+% J. Markeviciute's review seminar slides: summary and impression first, then
+% the numbered major and minor issues, then the questions.
+
+\section{Summary and Overall Impression}
+
+The paper predicts tuberculosis-attributed death from five routinely recorded registry variables:
+sex, daily cigarette consumption, smoking duration, alcohol use and ICD-10 diagnosis group. The data
+come from the Lithuanian Tuberculosis State Information System; after cleaning, 37,958 patients
+remain, of whom about 14\% have a recorded TB-attributed death. Logistic regression (LR) is compared
+with LR with interactions, elastic-net LR, random forest and XGBoost, tuned by repeated
+cross-validation with down-sampling and Youden thresholds. All five models reach a similar, modest
+test AUC of 0.714--0.718. The authors conclude that the limit lies in the available predictors
+rather than in the algorithm, and that alcohol use and diagnosis group are the most informative
+variables.
+
+\textbf{Requirements.} The requirements are met: the main text is under 10 pages, the literature
+review covers more than eight papers and ends with a clear gap statement, and the paper includes
+keywords, a data link, links to the code and a declaration of AI use. The only gap is that the
+declaration does not say which AI suggestions were excluded and why, as the course asks.
+
+\textbf{Strengths.} The design is simple and well motivated: the goals are clearly defined, the
+introduction explains why the problem matters, and the initial data analysis uses suitable methods.
+The evaluation is careful: the test set is used once, all models share the same folds, test AUCs
+come with DeLong intervals, and pairwise tests are Holm-corrected. The numbers are internally
+consistent, from the sample flow (52,875 to 37,958 records) to the confusion matrix behind Table 1.
+The writing is concise, the conclusions are clear, and the limitations are stated openly, in
+particular that ``no recorded TB-attributed death'' is not survival.
+
+\textbf{Weaknesses.} The choice of models is well explained, but the data processing choices are
+less so. The way smoking is encoded creates the collinearity that the paper then has to work around,
+and it undermines the conclusion about smoking. The strongest available predictor, birth year, is
+left out. Down-sampling discards most of the training data without a clear benefit. Several cleaning
+steps remove or keep records by rules that are not applied consistently, which affects who the
+results describe.
+
+% Optional: the grade we would recommend (excellent, good, average,
+% satisfactory or poor) and why.
+% \textbf{Recommendation.} \ldots
+
+\section{Major Issues}
+
+\begin{itemize}
+  \major{\where{Sec.~5.1, Table S2} The authors already note that the smoking-intensity odds ratios
+    (all below 1, 0.36--0.50) are an artefact of collinearity. The cause is the encoding:
+    non-smokers form the lowest level of both smoking intensity and smoking duration, so the same
+    information enters the model twice, which also explains the very large GVIFs (146.7 and 143.8).
+    A single combined smoking variable, or intensity coded among smokers only, would remove the
+    problem. As it stands, the conclusion that smoking intensity ``contributed little to the
+    predictions'' (Sec.~6) does not follow, because its effect is split with smoking duration.}
+  \major{\where{Sec.~6, limitations} Birth year is excluded because age at diagnosis cannot be
+    computed, yet the authors report TB mortality falling from about 20\% for patients born before
+    1930 to under 1\% for those born after 1990. Birth year is available for every patient and is a
+    legitimate predictor in its own right; it would also partly capture changes over the registry
+    period, which the paper does not model. Including it would show how much of the modest AUC is
+    due to the missing age information, and whether smoking duration mainly acts as a proxy for
+    age.}
+  \major{\where{Sec.~4} The majority class is down-sampled within each training fold, which discards
+    over 80\% of the training negatives (about 70\% of all training data) and makes the predicted
+    probabilities unusable as risks, while the Youden threshold already handles the class imbalance.
+    A comparison with training on all data plus threshold tuning would show whether down-sampling
+    helps at all.}
+  \major{\where{Sec.~3.2} Some exclusions could be better justified. About 10\% of the records
+    (52,875 to 47,755) are removed for validation errors, including invalid birth dates, although
+    birth dates are not used in the models; only ID errors matter, for finding duplicates. 1,574
+    records with a TB death date but a ``no TB death'' flag are recoded as deaths, while 265
+    patients with a TB death date but no outcome flag are excluded instead of recoded by the same
+    rule.}
+\end{itemize}
+
+\section{Minor Issues}
+
+\begin{itemize}
+  \minor{\where{Sec.~6} The claim that the ceiling lies in the predictors, not the algorithm, could
+    be checked directly: with only 362 covariate profiles, the observed death rate per profile in
+    the training data gives roughly the best discrimination these predictors allow.}
+  \minor{\where{Sec.~3.2, Sec.~6} All patients with repeated records (1,966 records) are removed,
+    which drops relapse and retreatment cases, and repeat infection may itself be a risk factor.
+    Reporting the death rate among the removed patients, or keeping one record per patient, would
+    show whether this affects the results.}
+  \minor{\where{Sec.~4} The merge of A17 (n = 55) with A19 is justified by group size, but not why
+    A19 was chosen. Both are severe disseminated forms with the highest mortality (Fig.~S2a), which
+    would be worth stating.}
+  \minor{\where{Sec.~6} The discussion of diagnosis groups and alcohol could go further. The paper
+    cannot tell whether the lower mortality of A16 reflects severity or recording, and the alcohol
+    effect may partly reflect late diagnosis, for example TB found only at a severe stage or after
+    death.}
+  \minor{\where{Sec.~3.3} All exploratory figures are in the supplement, and the main text refers to
+    them only briefly; one or two in the main text would support the points made there. The section
+    also has a broken reference (``fig.~S2(however'') and calls the behavioural variables ``highly
+    associated'' with mortality without a test.}
+  \minor{\where{References} ``MS, 2020'' is a broken author name (MS is a degree, not a surname).
+    The no-free-lunch argument cites Wolpert and Macready's ``Coevolutionary free lunches'' (2005);
+    for learning algorithms, the usual source is Wolpert's ``The lack of a priori distinctions
+    between learning algorithms'' (1996). Khan et al.\ (2020) is a fractional transmission model,
+    cited for basic facts about TB.}
+  \minor{\where{Code} The modelling repository has no README saying which script reproduces the
+    results. \texttt{models\_final.R} appears to be the main script, while
+    \texttt{Script\_1\_Clasif.R} is a course lab example on the \texttt{mlbench} SynthDiabetes data,
+    not part of this analysis.}
+\end{itemize}
+
+\section{Questions for the Authors}
+
+% The defence needs at least three; choose from these.
+\begin{enumerate}
+  \item Why was birth year not used as a predictor, given the strong mortality gradient you found?
+  \item How would the smoking odds ratios change with one combined smoking variable?
+  \item Why were records with an invalid birth date removed, when birth dates were not used in the
+    models?
+  \item Was the death rate among the removed repeat patients similar to that of the rest of the
+    data?
+  \item Could the alcohol effect partly reflect late diagnosis rather than a higher risk of dying
+    from TB itself?
+  \item Apart from age, which missing variable would you add first to improve prediction, and why?
+\end{enumerate}
+
+\end{document}
