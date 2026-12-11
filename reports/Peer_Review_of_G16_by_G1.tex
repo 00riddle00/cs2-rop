@@ -55,7 +55,7 @@
   \reviewDate
 \end{center}
 
-% Draft merged from the notes of all four reviewers. Structure follows
+% Merged from the notes of all four reviewers. Structure follows
 % J. Markeviciute's review seminar slides: summary and impression first, then
 % the numbered major and minor issues, then the questions.
 
@@ -102,8 +102,8 @@ results describe.
     (all below 1, 0.36--0.50) are an artefact of collinearity. The cause is the encoding:
     non-smokers form the lowest level of both smoking intensity and smoking duration, so the same
     information enters the model twice, which also explains the very large GVIFs (146.7 and 143.8).
-    A single combined smoking variable, or intensity coded among smokers only, would remove the
-    problem. As it stands, the conclusion that smoking intensity ``contributed little to the
+    A single combined smoking variable (see m8), or intensity coded among smokers only, would remove
+    the problem. As it stands, the conclusion that smoking intensity ``contributed little to the
     predictions'' (Sec.~6) does not follow, because its effect is split with smoking duration.}
   \major{\where{Sec.~6, limitations} Birth year is excluded because age at diagnosis cannot be
     computed, yet the authors report TB mortality falling from about 20\% for patients born before
@@ -155,18 +155,27 @@ results describe.
     results. \texttt{models\_final.R} appears to be the main script, while
     \texttt{Script\_1\_Clasif.R} is a course lab example on the \texttt{mlbench} SynthDiabetes data,
     not part of this analysis.}
+  \minor{\where{Sec.~3.2, Sec.~4, Table S1} Smoking intensity and smoking duration enter the model
+    as two separate factors. Epidemiological studies usually combine them into pack-years
+    (cigarettes per day $\div$ 20 $\times$ years smoked), the standard measure of cumulative tobacco
+    exposure. A pack-years variable would be the natural form of the combined variable suggested in
+    M1, would make the smoking effect comparable with the TB literature, and would allow a direct
+    check for a dose--response relationship with mortality. Because both variables are recorded in
+    bands, pack-years could only be approximated from band midpoints, with assumed values for the
+    open-ended top bands (``over 20'') and a separate level for non-smokers. Ex-smokers have a
+    duration but no recorded intensity, so they would also need a separate level. Alternatively, an
+    ordinal exposure score built from the intensity $\times$ duration cross-classification among
+    current smokers would avoid assuming midpoints. Before combining the two variables, the authors
+    should also resolve the inconsistent coding of non-smokers: 19,662 by intensity versus 19,101 by
+    duration (Fig.~S1b--c).}
 \end{itemize}
 
 \section{Questions for the Authors}
 
-% The defence needs at least three; choose from these.
 \begin{enumerate}
   \item Why was birth year not used as a predictor, given the strong mortality gradient you found?
-  \item How would the smoking odds ratios change with one combined smoking variable?
   \item Why were records with an invalid birth date removed, when birth dates were not used in the
     models?
-  \item Was the death rate among the removed repeat patients similar to that of the rest of the
-    data?
   \item Could the alcohol effect partly reflect late diagnosis rather than a higher risk of dying
     from TB itself?
   \item Apart from age, which missing variable would you add first to improve prediction, and why?
