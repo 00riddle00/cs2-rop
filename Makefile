@@ -10,7 +10,7 @@
 # Optional development tools:
 #   Python:      ruff and black (installed via uv)
 #   Shell:       shellcheck and shfmt
-#   Report:      latexmk and a LaTeX distribution (including pdflatex and BibTeX)
+#   LaTeX:       latexmk and a LaTeX distribution (including pdflatex, BibTeX and Biber)
 #   Analysis:    R 4.6.1 or 4.6.2 (packages via renv); EDA also needs Quarto and pdflatex
 # =============================================================================
 
@@ -29,6 +29,14 @@ LATEXMK := latexmk
 REPORT_DIR := reports
 REPORT_TEX := $(REPORT_DIR)/data_mining_report.tex
 REPORT_PDF := $(REPORT_DIR)/data_mining_report.pdf
+SLIDES_TEX := $(REPORT_DIR)/data_mining_presentation.tex
+SLIDES_PDF := $(REPORT_DIR)/data_mining_presentation.pdf
+REVIEW_TEX := $(REPORT_DIR)/peer_review_g16.tex
+REVIEW_PDF := $(REPORT_DIR)/peer_review_g16.pdf
+LATEX_TEX := $(REPORT_TEX) $(SLIDES_TEX) $(REVIEW_TEX)
+LATEX_PDF := $(REPORT_PDF) $(SLIDES_PDF) $(REVIEW_PDF)
+LATEXMK_FLAGS := -pdf -cd -interaction=nonstopmode -halt-on-error
+LATEXMK_CLEAN := -bibtex -e '$$clean_ext .= " nav snm vrb"'
 
 # Load environment variables from .env file if it exists
 ifneq (,$(wildcard .env))
@@ -41,7 +49,7 @@ endif
 .PHONY: analysis eda check-eda
 .PHONY: parse parse-all parse-dust2 parse-mirage
 .PHONY: pylint shlint lint
-.PHONY: overleaf-import report clean-report clean-report-aux
+.PHONY: overleaf-import report slides review latex clean-report clean-report-aux
 .PHONY: clean check-env smoke-test
 
 # --- Default ------------------------------------------------------------------
@@ -72,10 +80,13 @@ help:
 	@echo "  make check-env                Verify Python environment and baseline datasets"
 	@echo "  make smoke-test               Verify demos and compare parser output"
 	@echo "  make overleaf-import ZIP=...  Replace reports/ with an Overleaf export," \
-		"keeping the PDF"
+		"keeping the PDFs"
 	@echo "  make report                   Compile the LaTeX report"
-	@echo "  make clean-report-aux         Remove LaTeX temporary files, keeping the PDF"
-	@echo "  make clean-report             Remove all generated LaTeX files, including the PDF"
+	@echo "  make slides                   Compile the Beamer presentation"
+	@echo "  make review                   Compile the peer review of group 16"
+	@echo "  make latex                    Compile the report, the presentation and the review"
+	@echo "  make clean-report-aux         Remove LaTeX temporary files, keeping the PDFs"
+	@echo "  make clean-report             Remove all generated LaTeX files, including the PDFs"
 	@echo "  make clean                    Remove generated caches and LaTeX temporary files"
 	@echo "  make help                     Show this message"
 	@echo ""
@@ -204,30 +215,41 @@ lint: pylint shlint
 # --- Overleaf import ----------------------------------------------------------
 # The report is written in Overleaf. Its Git sync needs a paid plan, so the
 # sources are pulled in from a zip export (Menu > Download > Source). Files
-# deleted in Overleaf are deleted here too; the compiled PDF is kept.
+# deleted in Overleaf are deleted here too; the compiled PDFs are kept.
 overleaf-import:
 	@test -n "$(ZIP)" || { echo "Usage: make overleaf-import ZIP=path/to/export.zip"; exit 1; }
 	@test -f "$(ZIP)" || { echo "No such file: $(ZIP)"; exit 1; }
 	@echo "==> Importing $(ZIP) into $(REPORT_DIR)/"
 	mkdir -p $(REPORT_DIR)
-	find $(REPORT_DIR) -mindepth 1 ! -name '$(notdir $(REPORT_PDF))' -delete
+	find $(REPORT_DIR) -mindepth 1 $(foreach f,$(LATEX_PDF),! -name '$(notdir $(f))') -delete
 	unzip -q -o "$(ZIP)" -d $(REPORT_DIR)
 	@echo "==> Imported. Review the changes with: git status $(REPORT_DIR)"
 
-# --- Final report ------------------------------------------------------------
+# --- LaTeX documents ---------------------------------------------------------
 report:
-	$(LATEXMK) -pdf -cd -interaction=nonstopmode -halt-on-error $(REPORT_TEX)
+	$(LATEXMK) $(LATEXMK_FLAGS) $(REPORT_TEX)
 	@echo "==> Report compiled: $(REPORT_PDF)"
 
+slides:
+	$(LATEXMK) $(LATEXMK_FLAGS) $(SLIDES_TEX)
+	@echo "==> Presentation compiled: $(SLIDES_PDF)"
+
+review:
+	$(LATEXMK) $(LATEXMK_FLAGS) $(REVIEW_TEX)
+	@echo "==> Peer review compiled: $(REVIEW_PDF)"
+
+latex: report slides review
+
+# -bibtex also removes .bbl files; Beamer adds .nav, .snm and .vrb files.
 clean-report-aux:
-	$(LATEXMK) -c -cd $(REPORT_TEX)
+	$(LATEXMK) -c -cd $(LATEXMK_CLEAN) $(wildcard $(LATEX_TEX))
 
 clean-report:
-	$(LATEXMK) -C -cd $(REPORT_TEX)
+	$(LATEXMK) -C -cd $(LATEXMK_CLEAN) $(wildcard $(LATEX_TEX))
 
 # --- Clean -------------------------------------------------------------------
 # Remove disposable caches and LaTeX temporary files without deleting environments, datasets, or
-# the report PDF.
+# the LaTeX PDFs.
 clean: clean-report-aux
 	@echo "==> Cleaning generated caches"
 	@find . \( -name .git -o -name .venv \) -prune -o \

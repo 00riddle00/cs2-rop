@@ -65,7 +65,7 @@ below describe the current pipeline, including its one-second sampling interval.
   - [R setup with renv](#r-setup-with-renv)
   - [Analysis in R](#analysis-in-r)
 - [Development commands](#development-commands)
-  - [Build the report](#build-the-report)
+  - [Build the LaTeX documents](#build-the-latex-documents)
   - [Environment and extraction verification](#environment-and-extraction-verification)
 - [Troubleshooting](#troubleshooting)
   - [Arrow installation and Zstandard support](#arrow-installation-and-zstandard-support)
@@ -184,9 +184,10 @@ Parquet files. See
 standalone Pandoc installation was needed for the tested workflow. RStudio
 bundles Quarto, but its CLI must also be accessible on `PATH` when using Make.
 
-`make report` additionally requires `latexmk` and BibTeX. For TeX Live, the
-following collections cover the identified direct and transitive dependencies
-of the final report:
+The LaTeX targets (`make report`, `make slides`, `make review` and `make latex`)
+additionally require `latexmk`, BibTeX for the report and Biber for the presentation.
+For TeX Live, the following collections cover the identified direct and transitive
+dependencies of the final report:
 
 - `collection-basic`
 - `collection-binextra`
@@ -195,6 +196,9 @@ of the final report:
 - `collection-latexextra`
 - `collection-latexrecommended`
 - `collection-plaingeneric`
+
+The presentation also needs `collection-bibtexextra` (Biber) and `collection-fontsextra`
+(the Raleway font).
 
 MiKTeX is also an option. Quarto can install its own LaTeX distribution with
 `quarto install tinytex`. Neither Quarto nor LaTeX is required for Python-only
@@ -328,8 +332,8 @@ Make targets, the recommended setup is:
 The direct commands under [Without GNU Make](#without-gnu-make) also work in
 PowerShell, without Git Bash or Make.
 
-To build the report, TeX Live for Windows already includes the Perl that latexmk
-needs. With MiKTeX, also install Perl, for example
+To build the LaTeX documents, TeX Live for Windows already includes the Perl that
+latexmk needs. With MiKTeX, also install Perl, for example
 [Strawberry Perl](https://strawberryperl.com/).
 
 [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) also works, since it is
@@ -356,7 +360,7 @@ cs2-rop/
 │                                # verify, export
 ├── R/                           # R analysis scripts and the Quarto EDA report
 ├── notebooks/                   # Match inspection notebook
-├── reports/                     # LaTeX report, bibliography and style file
+├── reports/                     # LaTeX report, presentation and peer review
 │   ├── figures/                 # Figures from the R scripts, used by the report
 │   │   └── cs2_combined_analysis/  # Figures from the combined EDA report
 │   └── eda/                     # Rendered Quarto EDA report (PDF)
@@ -742,41 +746,54 @@ Use `make help` for the full target list:
 - `make pylint`: Run Ruff and Black, including automatic fixes and formatting.
 - `make shlint`: Run ShellCheck and shfmt; these tools are installed separately.
 - `make lint`: Run Python and shell linting/formatting.
-- `make report`: Compile the LaTeX report; see [Build the report](#build-the-report).
-- `make clean-report-aux`: Remove LaTeX temporary files, keeping the report PDF.
-- `make clean-report`: Remove all generated LaTeX files, including the report PDF.
+- `make report` / `make slides` / `make review`: Compile the LaTeX report, the
+  presentation, or the peer review; see
+  [Build the LaTeX documents](#build-the-latex-documents).
+- `make latex`: Compile all three LaTeX documents.
+- `make clean-report-aux`: Remove LaTeX temporary files, keeping the PDFs.
+- `make clean-report`: Remove all generated LaTeX files, including the PDFs.
 - `make clean`: Remove disposable caches and LaTeX temporary files, preserving
-  environments, datasets, and the report PDF.
+  environments, datasets, and the LaTeX PDFs.
 
 `FORCE=1` regenerates existing matches on parsing targets. Linting targets also
 modify files; review `git diff` afterward. Without Make, Python formatting can use
 `uv run ruff check . --fix` and `uv run black .`.
 
-### Build the report
+### Build the LaTeX documents
 
 The report is written on
 [Overleaf](https://www.overleaf.com/project/6ad8d577211f5926ff3e2d46) (invitation only).
 At each submission, its source and PDF are copied to `reports/` and committed. Figures
 from `make eda` must be uploaded to Overleaf by hand.
 
-The paper lives in [`reports/`](./reports/), with
-[`data_mining_report.tex`](./reports/data_mining_report.tex), its bibliography
-`bibliography.bib`, and the `jmlr2e.sty` style file. See
-[Quarto and LaTeX](#quarto-and-latex) for the compilation prerequisites and
-[Windows](#windows) for the Perl that latexmk needs on Windows.
+[`reports/`](./reports/) holds three LaTeX documents:
 
-To compile the committed copy:
+- [`data_mining_report.tex`](./reports/data_mining_report.tex): the paper, with its
+  bibliography `bibliography.bib` and the `jmlr2e.sty` style file.
+- [`data_mining_presentation.tex`](./reports/data_mining_presentation.tex): the
+  presentation, using the Beamer theme `beamerthemevu.sty` and the VU logos in `img/`.
+- [`peer_review_g16.tex`](./reports/peer_review_g16.tex): the peer review of group 16.
+
+`vu_beamer_template.tex` and the `review_template_*.tex` files are starting points for
+new documents and are not built. See [Quarto and LaTeX](#quarto-and-latex) for the
+compilation prerequisites and [Windows](#windows) for the Perl that latexmk needs on
+Windows.
+
+To compile the committed copies:
 
 ```text
-make report
+make report    # the paper
+make slides    # the presentation
+make review    # the peer review
+make latex     # all three
 ```
 
-`make report` always runs latexmk, which tracks the report's sources and recompiles
-only when something changed. It stops on the first LaTeX error. The PDF is written
-to `reports/data_mining_report.pdf`.
+Each target always runs latexmk, which tracks the document's sources and recompiles only
+when something changed. It stops on the first LaTeX error. Each PDF is written next to
+its source in `reports/`.
 
-`make clean` removes LaTeX temporary files but keeps the PDF. `make clean-report`
-also removes the PDF. Without Make, run latexmk directly:
+`make clean` removes LaTeX temporary files but keeps the PDFs. `make clean-report` also
+removes the PDFs. Without Make, run latexmk directly on a document:
 
 ```text
 latexmk -pdf -cd -interaction=nonstopmode -halt-on-error reports/data_mining_report.tex
