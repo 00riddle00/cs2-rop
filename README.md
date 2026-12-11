@@ -790,7 +790,8 @@ make latex     # all three
 
 Each target always runs latexmk, which tracks the document's sources and recompiles only
 when something changed. It stops on the first LaTeX error. Each PDF is written next to
-its source in `reports/`.
+its source in `reports/`. A document whose source is still empty is skipped with a note,
+so `make latex` builds the others.
 
 `make clean` removes LaTeX temporary files but keeps the PDFs. `make clean-report` also
 removes the PDFs. Without Make, run latexmk directly on a document:

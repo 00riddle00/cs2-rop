@@ -226,17 +226,25 @@ overleaf-import:
 	@echo "==> Imported. Review the changes with: git status $(REPORT_DIR)"
 
 # --- LaTeX documents ---------------------------------------------------------
+# Compile a LaTeX document: $(1) is the source, $(2) the document's name and $(3) the PDF. A
+# document whose source is still empty is skipped with a note, so make latex builds the others.
+define latexmk-build
+	@if [ -s $(1) ]; then \
+		echo "$(LATEXMK) $(LATEXMK_FLAGS) $(1)"; \
+		$(LATEXMK) $(LATEXMK_FLAGS) $(1) && echo "==> $(2) compiled: $(3)"; \
+	else \
+		echo "==> $(2) skipped: $(1) is empty"; \
+	fi
+endef
+
 report:
-	$(LATEXMK) $(LATEXMK_FLAGS) $(REPORT_TEX)
-	@echo "==> Report compiled: $(REPORT_PDF)"
+	$(call latexmk-build,$(REPORT_TEX),Report,$(REPORT_PDF))
 
 slides:
-	$(LATEXMK) $(LATEXMK_FLAGS) $(SLIDES_TEX)
-	@echo "==> Presentation compiled: $(SLIDES_PDF)"
+	$(call latexmk-build,$(SLIDES_TEX),Presentation,$(SLIDES_PDF))
 
 review:
-	$(LATEXMK) $(LATEXMK_FLAGS) $(REVIEW_TEX)
-	@echo "==> Peer review compiled: $(REVIEW_PDF)"
+	$(call latexmk-build,$(REVIEW_TEX),Peer review,$(REVIEW_PDF))
 
 latex: report slides review
 
