@@ -1,0 +1,221 @@
+% vim:fenc=utf-8:nu:ai:si:et:ts=2:sts=2:sw=2:tw=100
+%
+% Defence presentation of the CS2-ROP paper (data_mining_report.tex), built
+% on vu_beamer_template.tex. 7 minutes: about one minute per main slide.
+%
+% Presentation template using the vu Beamer theme (beamerthemevu.sty, in the
+% same folder): all the styling lives in the theme; this file holds only
+% what belongs to one deck.
+%
+% Compiler: pdfLaTeX (the Overleaf default), with biber for the bibliography.
+%
+% Files it expects (all optional; the deck compiles without them):
+%   img/vu_logo.png            full VU logo (cambridge title slide)
+%   img/vu_logo_white.png      full VU logo in white (minimal title and
+%                              section slides)
+%   img/vu_logo_text.png       text part of the logo (minimal content slides)
+%   bibliography.bib           bibliography
+%
+% Use the palette's hex codes (see the theme's Colours) in plots too, so
+% figures match the slides.
+
+% Aspect ratio: 16:9 fills modern screens and projectors; 4:3 is beamer's
+% default and suits older 4:3 projectors. Keep one line uncommented.
+% t: content starts at the top of each slide, not vertically centred.
+%\documentclass[aspectratio=43,11pt,t]{beamer}
+\documentclass[aspectratio=169,11pt,t]{beamer}
+
+% Theme options (see beamerthemevu.sty):
+%   look=minimal|cambridge, palette=purple|burgundy,
+%   sectionslides=true|false, font=raleway|default
+% No section slides: with 7 minutes, they only take time.
+\usetheme[look=minimal, palette=purple, sectionslides=false, font=raleway]{vu}
+
+% --- Language and bibliography -----------------------------------------------
+
+\usepackage[english]{babel}
+% For a deck in Lithuanian, uncomment the next line (English stays available).
+% \babelprovide[import, main]{lithuanian}
+
+\usepackage{csquotes} % quotes, wanted by biblatex with babel
+\usepackage[backend=biber, style=authoryear, maxcitenames=2, uniquename=false]{biblatex}
+\IfFileExists{bibliography.bib}{\addbibresource{bibliography.bib}}{}
+
+% --- Title page --------------------------------------------------------------
+
+% Short forms go in the footer: keep them short, or the footer overflows.
+% Short author: the group number for group projects.
+\title[CS2 Round Outcome Prediction]{Counter-Strike 2 Round Outcome Prediction}
+\subtitle{Data Mining}
+\author[Group~1]{Augustas Markevičius \and Petras Radžiūnas \and Titas Burinskas \and
+  Tomas Giedraitis}
+\institute[VU MIF]{Vilnius University \\ Faculty of Mathematics and Informatics}
+\date[14.12.2026]{14 December 2026}
+
+% =============================================================================
+\begin{document}
+% =============================================================================
+
+\titleframe
+
+% --- Introduction ------------------------------------------------------------
+\section{Introduction}
+
+\begin{frame}{The problem}
+  \begin{itemize}
+    \item CS2: two teams of five; a map is won by the first team to 13 of 24 regulation rounds.
+    \item Terrorists win a round by exploding the bomb or eliminating the counter-terrorists, who
+      win by defusing it, eliminating the terrorists before a plant, or running out the timer.
+    \item \alert{Goal:} predict the winner of a round from its state, at any second.
+    \item Gap: little earlier work uses the evolving round state, and player positions in
+      particular \parencite{xia2025_cs,cs2roundprediction}.
+  \end{itemize}
+\end{frame}
+
+% --- Data --------------------------------------------------------------------
+\section{Data}
+
+\begin{frame}{Data}
+  \begin{itemize}
+    \item 60 professional map games (30 Dust2, 30 Mirage) from 46 LAN matches of top-10 teams,
+      August--October 2026.
+    \item Demos parsed with Awpy: 1,257 rounds, one snapshot of the round state per second.
+    \item State: player positions, side, health, armor, equipment and money.
+    \item Validated against a second parser (demoinfocs-golang) and HLTV's official scores.
+  \end{itemize}
+  % TODO: one EDA figure if there is time, e.g. figures/fig_alive_heatmap.pdf.
+\end{frame}
+
+% --- Methods -----------------------------------------------------------------
+\section{Methods}
+
+\begin{frame}{Methods}
+  % TODO: the pipeline figure is hard to read this small; enlarge or redraw.
+  \fullfigure[0.4]{figures/methods_pipeline.pdf}
+  \begin{itemize}
+    \item Nine checkpoints, 0--115\,s after freeze time; log-loss as the main metric.
+    \item \alert{Whole matches held out}: 5-fold cross-validation over matches, repeated 5 times.
+    \item Elastic net, $k$NN, random forest, XGBoost, LightGBM and ensembles; each feature set is
+      also compared with a shuffled (placebo) copy of itself.
+  \end{itemize}
+\end{frame}
+
+% --- Results -----------------------------------------------------------------
+\section{Results}
+
+\begin{frame}{Economy first, then the fights}
+  \centering
+  Share of the base-rate log-loss removed (\%)\par\medskip
+  \begin{tabular}{rrrrr}
+    \toprule
+    & \multicolumn{2}{c}{Dust2} & \multicolumn{2}{c}{Mirage} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    Time (s) & Economy & State & Economy & State \\
+    \midrule
+    0        & 16.7    & 17.6  & 14.6    & 14.7  \\
+    60       & 14.1    & 35.2  & 10.8    & 33.6  \\
+    105      & 5.9     & 61.7  & 3.3     & 60.5  \\
+    \bottomrule
+  \end{tabular}
+  \par\medskip
+  \raggedright
+  \begin{itemize}
+    \item At 0\,s the economy alone removes nearly as much as the full team state (AUC 0.74--0.75).
+    \item By 105\,s the team state removes about 61\%, AUC 0.96 on both maps.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Model comparison}
+  \fullfigure[0.52]{figures/fig_model_heatmap.pdf}
+  {\centering\scriptsize Tiles: geometric mean probability on the actual winner,
+    $e^{-\text{log-loss}}$.\par}
+  \begin{itemize}
+    \item An elastic-net logistic regression is the best model in \alert{17 of 18} map and time
+      combinations (16 of 18 without the pooled model).
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Player positions add little}
+  \begin{itemize}
+    \item Added to the team state, positions change the log-loss by $-0.028$ to $+0.015$, always
+      inside the noise band.
+    \item They are not noise: a shuffled copy of them is clearly worse in 7 of 18 cells.
+    \item Pooling all seconds into one elastic net helps more than the positions do.
+    \item The bomb and the win streak make no detectable difference either.
+  \end{itemize}
+  % TODO: or show figures/fig_pooling_gain.pdf here instead of the bullets.
+\end{frame}
+
+\begin{frame}{Validation matters as much as the model}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tabular}{lrr}
+        \toprule
+        AUC        & Random split & By match \\
+        \midrule
+        $k$NN      & 0.953        & 0.730            \\
+        Logistic   & 0.835        & 0.849            \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item A random split puts snapshots of the same round in both training and test sets.
+        \item \textcite{cs2roundprediction} report 93.8\% accuracy with such a split.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- Conclusions -------------------------------------------------------------
+\section{Conclusions}
+
+% The last slide stays on screen during the questions, so end on the
+% conclusions rather than on a "Thank you" slide.
+\begin{frame}{Conclusions}
+  \begin{itemize}
+    \item The team state carries the prediction: economy at the start, players alive and
+      equipment once the fights begin.
+    \item A regularized logistic model is the best learner in nearly all map and time
+      combinations.
+    \item Positions and the bomb add little once the state is known.
+    \item Hold out whole matches: a random split inflates $k$NN's AUC from 0.73 to 0.95.
+  \end{itemize}
+  \vfill
+  \centering\alert{Questions?}
+\end{frame}
+
+% --- Backup slides (not counted in the page total) ---------------------------
+\appendix
+
+\begin{frame}{Limitations}
+  \begin{itemize}
+    \item 30 map games per map: effects smaller than the noise bands cannot be told apart from
+      estimation noise.
+    \item Later checkpoints hold only rounds still in progress: models are compared within a time.
+    \item No nested cross-validation for tuning; folds hold out matches but not teams.
+    \item Two maps, top teams of one period; pistol and overtime rounds not modelled.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Effect sizes of the feature blocks}
+  \fullfigure[0.72]{figures/fig_effect_sizes.pdf}
+\end{frame}
+
+% Some courses require this in the main part; move it before the conclusions.
+\begin{frame}{Use of AI tools}
+  \begin{itemize}
+    \item The slides and speaker notes were drafted with Claude (Anthropic) and reviewed with
+      ChatGPT (OpenAI): structure, choice of results, LaTeX and wording.
+    \item Every number was checked against the paper; the authors are responsible for the content.
+    \item For the research itself, see the declaration in Appendix~D of the paper.
+    % TODO: confirm the tools and the checking before the defence.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{References}
+  \printbibliography[heading=none]
+\end{frame}
+
+\end{document}
