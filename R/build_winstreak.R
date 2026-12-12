@@ -12,6 +12,8 @@
 #                                                                 + the new ones
 #
 # Run from anywhere in the repository:   Rscript R/build_winstreak.R
+# Held-out test games (data/analysis_test/rounds_test.parquet -> rounds_winstreak_test.*):
+#                                        Rscript R/build_winstreak.R --suffix=_test
 # The _winstreak notebooks run it automatically when its outputs are missing.
 #
 # Columns
@@ -45,7 +47,21 @@ ws_root <- if (exists("project_dir") && dir.exists(file.path(project_dir, "data/
 } else {
   stop("Run build_winstreak.R from inside the repository (data/analysis/ not found).", call. = FALSE)
 }
-ws_path <- function(f) file.path(ws_root, "data/analysis", f)
+# Optional suffix for a separate data set, e.g. the held-out test games ("_test"): reads
+# data/analysis<suffix>/rounds<suffix>.parquet and writes data/analysis<suffix>/rounds_winstreak<suffix>.*
+# (and the other outputs with the same suffix), leaving the training files untouched.
+# Set it with   Rscript R/build_winstreak.R --suffix=_test   (or the environment variable
+# CS2_SUFFIX=_test, or a variable ws_suffix in the calling environment).
+ws_suffix <- local({
+  arg <- grep("^--suffix=", commandArgs(trailingOnly = TRUE), value = TRUE)
+  if (length(arg)) sub("^--suffix=", "", arg[1]) else
+    if (exists("ws_suffix", inherits = TRUE)) get("ws_suffix", inherits = TRUE) else
+      Sys.getenv("CS2_SUFFIX", "")
+})
+ws_dir <- file.path(ws_root, paste0("data/analysis", ws_suffix))
+if (!dir.exists(ws_dir)) stop(ws_dir, " not found (suffix '", ws_suffix, "').", call. = FALSE)
+# ws_path("rounds", ".parquet") -> data/analysis<suffix>/rounds<suffix>.parquet
+ws_path <- function(stem, ext) file.path(ws_dir, paste0(stem, ws_suffix, ext))
 
 # Streak variables for a rounds table (one row per round; needs match_id, round_num, ct_team,
 # t_team, winner_team). Returns match_id, round_num and the streak columns.
@@ -93,7 +109,7 @@ write_csv_fast <- function(df, file) {
     utils::write.csv(df, file, row.names = FALSE)
 }
 
-rounds <- read_parquet(ws_path("rounds.parquet"), mmap = FALSE) |> as_tibble()
+rounds <- read_parquet(ws_path("rounds", ".parquet"), mmap = FALSE) |> as_tibble()
 streaks <- add_winstreaks(rounds)
 predictor_cols <- c("ct_streak", "t_streak", "streak_diff", "ct_streak_half", "t_streak_half")
 
@@ -102,26 +118,26 @@ rounds_ws <- rounds |>
   select(-any_of(predictor_cols)) |>
   left_join(streaks |> select(match_id, round_num, all_of(predictor_cols)), by = c("match_id", "round_num"))
 stopifnot(nrow(rounds_ws) == nrow(rounds), !anyNA(rounds_ws$ct_streak))
-write_parquet(rounds_ws, ws_path("rounds_winstreak.parquet"))
-write_csv_fast(rounds_ws, ws_path("rounds_winstreak.csv"))
+write_parquet(rounds_ws, ws_path("rounds_winstreak", ".parquet"))
+write_csv_fast(rounds_ws, ws_path("rounds_winstreak", ".csv"))
 
 # round states (enriched) + streaks: every snapshot of a round gets that round's values
-rse_file <- ws_path("round_states_enriched.parquet")
+rse_file <- ws_path("round_states_enriched", ".parquet")
 if (file.exists(rse_file)) {
   rse <- read_parquet(rse_file, mmap = FALSE) |> as_tibble()
   rse_ws <- rse |>
     select(-any_of(predictor_cols)) |>
     left_join(streaks |> select(match_id, round_num, all_of(predictor_cols)), by = c("match_id", "round_num"))
   stopifnot(nrow(rse_ws) == nrow(rse))
-  write_parquet(rse_ws, ws_path("round_states_enriched_winstreak.parquet"))
-  write_csv_fast(rse_ws, ws_path("round_states_enriched_winstreak.csv"))
+  write_parquet(rse_ws, ws_path("round_states_enriched_winstreak", ".parquet"))
+  write_csv_fast(rse_ws, ws_path("round_states_enriched_winstreak", ".csv"))
 }
 
 # The old winstreaks.csv layout, with the new columns added.
 write_csv_fast(
   rounds |> select(match_id, round_num, ct_team, t_team) |>
     left_join(streaks, by = c("match_id", "round_num")),
-  ws_path("winstreaks_winstreak.csv"))
+  ws_path("winstreaks_winstreak", ".csv"))
 
 message("Win streaks written for ", nrow(rounds), " rounds in ", n_distinct(rounds$match_id),
-        " matches (data/analysis/*_winstreak.*)")
+        " matches (", basename(ws_dir), "/*_winstreak", ws_suffix, ".*)")

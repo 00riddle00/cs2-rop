@@ -1,0 +1,1018 @@
+match_id,round_num,ct_team,t_team,ct_streak,t_streak,streak_diff,ct_streak_half,t_streak_half,t_start_streak,ct_start_streak
+aurora-vs-betboom-m1-mirage_test,1,Aurora,BetBoom,0,0,0,0,0,1,0
+aurora-vs-betboom-m1-mirage_test,2,Aurora,BetBoom,0,1,-1,0,1,0,1
+aurora-vs-betboom-m1-mirage_test,3,Aurora,BetBoom,1,0,1,1,0,0,2
+aurora-vs-betboom-m1-mirage_test,4,Aurora,BetBoom,2,0,2,2,0,1,0
+aurora-vs-betboom-m1-mirage_test,5,Aurora,BetBoom,0,1,-1,0,1,0,1
+aurora-vs-betboom-m1-mirage_test,6,Aurora,BetBoom,1,0,1,1,0,1,0
+aurora-vs-betboom-m1-mirage_test,7,Aurora,BetBoom,0,1,-1,0,1,0,1
+aurora-vs-betboom-m1-mirage_test,8,Aurora,BetBoom,1,0,1,1,0,1,0
+aurora-vs-betboom-m1-mirage_test,9,Aurora,BetBoom,0,1,-1,0,1,2,0
+aurora-vs-betboom-m1-mirage_test,10,Aurora,BetBoom,0,2,-2,0,2,3,0
+aurora-vs-betboom-m1-mirage_test,11,Aurora,BetBoom,0,3,-3,0,3,4,0
+aurora-vs-betboom-m1-mirage_test,12,Aurora,BetBoom,0,4,-4,0,4,5,0
+aurora-vs-betboom-m1-mirage_test,13,BetBoom,Aurora,5,0,5,0,0,6,0
+aurora-vs-betboom-m1-mirage_test,14,BetBoom,Aurora,6,0,6,1,0,7,0
+aurora-vs-betboom-m1-mirage_test,15,BetBoom,Aurora,7,0,7,2,0,8,0
+aurora-vs-betboom-m1-mirage_test,16,BetBoom,Aurora,8,0,8,3,0,9,0
+aurora-vs-betboom-m1-mirage_test,17,BetBoom,Aurora,9,0,9,4,0,0,1
+aurora-vs-betboom-m1-mirage_test,18,BetBoom,Aurora,0,1,-1,0,1,1,0
+aurora-vs-falcons-m2-dust2_test,1,Aurora,Falcons,0,0,0,0,0,1,0
+aurora-vs-falcons-m2-dust2_test,2,Aurora,Falcons,0,1,-1,0,1,2,0
+aurora-vs-falcons-m2-dust2_test,3,Aurora,Falcons,0,2,-2,0,2,0,1
+aurora-vs-falcons-m2-dust2_test,4,Aurora,Falcons,1,0,1,1,0,0,2
+aurora-vs-falcons-m2-dust2_test,5,Aurora,Falcons,2,0,2,2,0,0,3
+aurora-vs-falcons-m2-dust2_test,6,Aurora,Falcons,3,0,3,3,0,1,0
+aurora-vs-falcons-m2-dust2_test,7,Aurora,Falcons,0,1,-1,0,1,0,1
+aurora-vs-falcons-m2-dust2_test,8,Aurora,Falcons,1,0,1,1,0,0,2
+aurora-vs-falcons-m2-dust2_test,9,Aurora,Falcons,2,0,2,2,0,0,3
+aurora-vs-falcons-m2-dust2_test,10,Aurora,Falcons,3,0,3,3,0,0,4
+aurora-vs-falcons-m2-dust2_test,11,Aurora,Falcons,4,0,4,4,0,0,5
+aurora-vs-falcons-m2-dust2_test,12,Aurora,Falcons,5,0,5,5,0,1,0
+aurora-vs-falcons-m2-dust2_test,13,Falcons,Aurora,1,0,1,0,0,2,0
+aurora-vs-falcons-m2-dust2_test,14,Falcons,Aurora,2,0,2,1,0,3,0
+aurora-vs-falcons-m2-dust2_test,15,Falcons,Aurora,3,0,3,2,0,0,1
+aurora-vs-falcons-m2-dust2_test,16,Falcons,Aurora,0,1,-1,0,1,0,2
+aurora-vs-falcons-m2-dust2_test,17,Falcons,Aurora,0,2,-2,0,2,0,3
+aurora-vs-falcons-m2-dust2_test,18,Falcons,Aurora,0,3,-3,0,3,1,0
+aurora-vs-falcons-m2-dust2_test,19,Falcons,Aurora,1,0,1,1,0,2,0
+aurora-vs-falcons-m2-dust2_test,20,Falcons,Aurora,2,0,2,2,0,3,0
+aurora-vs-falcons-m2-dust2_test,21,Falcons,Aurora,3,0,3,3,0,0,1
+aurora-vs-falcons-m2-dust2_test,22,Falcons,Aurora,0,1,-1,0,1,1,0
+aurora-vs-falcons-m2-dust2_test,23,Falcons,Aurora,1,0,1,1,0,2,0
+aurora-vs-falcons-m2-dust2_test,24,Falcons,Aurora,2,0,2,2,0,3,0
+aurora-vs-falcons-m2-dust2_test,25,Falcons,Aurora,3,0,3,3,0,4,0
+aurora-vs-falcons-m2-dust2_test,26,Falcons,Aurora,4,0,4,4,0,0,1
+aurora-vs-falcons-m2-dust2_test,27,Falcons,Aurora,0,1,-1,0,1,1,0
+aurora-vs-falcons-m2-dust2_test,28,Aurora,Falcons,0,1,-1,0,0,0,1
+aurora-vs-falcons-m2-dust2_test,29,Aurora,Falcons,1,0,1,1,0,1,0
+aurora-vs-falcons-m2-dust2_test,30,Aurora,Falcons,0,1,-1,0,1,0,1
+aurora-vs-falcons-m2-dust2_test,31,Aurora,Falcons,1,0,1,1,0,0,2
+aurora-vs-falcons-m2-dust2_test,32,Aurora,Falcons,2,0,2,2,0,0,3
+aurora-vs-falcons-m2-dust2_test,33,Aurora,Falcons,3,0,3,3,0,1,0
+aurora-vs-falcons-m2-dust2_test,34,Falcons,Aurora,1,0,1,0,0,0,1
+aurora-vs-falcons-m2-dust2_test,35,Falcons,Aurora,0,1,-1,0,1,1,0
+aurora-vs-falcons-m2-dust2_test,36,Falcons,Aurora,1,0,1,1,0,0,1
+aurora-vs-g2-m3-dust2_test,1,Aurora,G2,0,0,0,0,0,1,0
+aurora-vs-g2-m3-dust2_test,2,Aurora,G2,0,1,-1,0,1,2,0
+aurora-vs-g2-m3-dust2_test,3,Aurora,G2,0,2,-2,0,2,0,1
+aurora-vs-g2-m3-dust2_test,4,Aurora,G2,1,0,1,1,0,1,0
+aurora-vs-g2-m3-dust2_test,5,Aurora,G2,0,1,-1,0,1,0,1
+aurora-vs-g2-m3-dust2_test,6,Aurora,G2,1,0,1,1,0,1,0
+aurora-vs-g2-m3-dust2_test,7,Aurora,G2,0,1,-1,0,1,2,0
+aurora-vs-g2-m3-dust2_test,8,Aurora,G2,0,2,-2,0,2,0,1
+aurora-vs-g2-m3-dust2_test,9,Aurora,G2,1,0,1,1,0,1,0
+aurora-vs-g2-m3-dust2_test,10,Aurora,G2,0,1,-1,0,1,0,1
+aurora-vs-g2-m3-dust2_test,11,Aurora,G2,1,0,1,1,0,0,2
+aurora-vs-g2-m3-dust2_test,12,Aurora,G2,2,0,2,2,0,0,3
+aurora-vs-g2-m3-dust2_test,13,G2,Aurora,0,3,-3,0,0,1,0
+aurora-vs-g2-m3-dust2_test,14,G2,Aurora,1,0,1,1,0,2,0
+aurora-vs-g2-m3-dust2_test,15,G2,Aurora,2,0,2,2,0,0,1
+aurora-vs-g2-m3-dust2_test,16,G2,Aurora,0,1,-1,0,1,0,2
+aurora-vs-g2-m3-dust2_test,17,G2,Aurora,0,2,-2,0,2,0,3
+aurora-vs-g2-m3-dust2_test,18,G2,Aurora,0,3,-3,0,3,0,4
+aurora-vs-g2-m3-dust2_test,19,G2,Aurora,0,4,-4,0,4,0,5
+aurora-vs-g2-m3-dust2_test,20,G2,Aurora,0,5,-5,0,5,1,0
+aurora-vs-g2-m3-dust2_test,21,G2,Aurora,1,0,1,1,0,2,0
+aurora-vs-g2-m3-dust2_test,22,G2,Aurora,2,0,2,2,0,3,0
+aurora-vs-g2-m3-dust2_test,23,G2,Aurora,3,0,3,3,0,0,1
+aurora-vs-g2-m3-dust2_test,24,G2,Aurora,0,1,-1,0,1,1,0
+aurora-vs-g2-m3-dust2_test,25,G2,Aurora,1,0,1,1,0,0,1
+aurora-vs-g2-m3-dust2_test,26,G2,Aurora,0,1,-1,0,1,1,0
+aurora-vs-g2-m3-dust2_test,27,G2,Aurora,1,0,1,1,0,0,1
+aurora-vs-g2-m3-dust2_test,28,Aurora,G2,1,0,1,0,0,0,2
+aurora-vs-g2-m3-dust2_test,29,Aurora,G2,2,0,2,1,0,0,3
+aurora-vs-mouz-m1-mirage_test,1,Aurora,MOUZ,0,0,0,0,0,0,1
+aurora-vs-mouz-m1-mirage_test,2,Aurora,MOUZ,1,0,1,1,0,0,2
+aurora-vs-mouz-m1-mirage_test,3,Aurora,MOUZ,2,0,2,2,0,0,3
+aurora-vs-mouz-m1-mirage_test,4,Aurora,MOUZ,3,0,3,3,0,1,0
+aurora-vs-mouz-m1-mirage_test,5,Aurora,MOUZ,0,1,-1,0,1,2,0
+aurora-vs-mouz-m1-mirage_test,6,Aurora,MOUZ,0,2,-2,0,2,3,0
+aurora-vs-mouz-m1-mirage_test,7,Aurora,MOUZ,0,3,-3,0,3,4,0
+aurora-vs-mouz-m1-mirage_test,8,Aurora,MOUZ,0,4,-4,0,4,5,0
+aurora-vs-mouz-m1-mirage_test,9,Aurora,MOUZ,0,5,-5,0,5,0,1
+aurora-vs-mouz-m1-mirage_test,10,Aurora,MOUZ,1,0,1,1,0,1,0
+aurora-vs-mouz-m1-mirage_test,11,Aurora,MOUZ,0,1,-1,0,1,2,0
+aurora-vs-mouz-m1-mirage_test,12,Aurora,MOUZ,0,2,-2,0,2,0,1
+aurora-vs-mouz-m1-mirage_test,13,MOUZ,Aurora,0,1,-1,0,0,1,0
+aurora-vs-mouz-m1-mirage_test,14,MOUZ,Aurora,1,0,1,1,0,2,0
+aurora-vs-mouz-m1-mirage_test,15,MOUZ,Aurora,2,0,2,2,0,3,0
+aurora-vs-mouz-m1-mirage_test,16,MOUZ,Aurora,3,0,3,3,0,4,0
+aurora-vs-mouz-m1-mirage_test,17,MOUZ,Aurora,4,0,4,4,0,5,0
+aurora-vs-mouz-m1-mirage_test,18,MOUZ,Aurora,5,0,5,5,0,0,1
+aurora-vs-mouz-m1-mirage_test,19,MOUZ,Aurora,0,1,-1,0,1,1,0
+aurora-vs-the-mongolz-m3-dust2_test,1,Aurora,The MongolZ,0,0,0,0,0,1,0
+aurora-vs-the-mongolz-m3-dust2_test,2,Aurora,The MongolZ,0,1,-1,0,1,2,0
+aurora-vs-the-mongolz-m3-dust2_test,3,Aurora,The MongolZ,0,2,-2,0,2,3,0
+aurora-vs-the-mongolz-m3-dust2_test,4,Aurora,The MongolZ,0,3,-3,0,3,4,0
+aurora-vs-the-mongolz-m3-dust2_test,5,Aurora,The MongolZ,0,4,-4,0,4,5,0
+aurora-vs-the-mongolz-m3-dust2_test,6,Aurora,The MongolZ,0,5,-5,0,5,0,1
+aurora-vs-the-mongolz-m3-dust2_test,7,Aurora,The MongolZ,1,0,1,1,0,0,2
+aurora-vs-the-mongolz-m3-dust2_test,8,Aurora,The MongolZ,2,0,2,2,0,1,0
+aurora-vs-the-mongolz-m3-dust2_test,9,Aurora,The MongolZ,0,1,-1,0,1,0,1
+aurora-vs-the-mongolz-m3-dust2_test,10,Aurora,The MongolZ,1,0,1,1,0,1,0
+aurora-vs-the-mongolz-m3-dust2_test,11,Aurora,The MongolZ,0,1,-1,0,1,0,1
+aurora-vs-the-mongolz-m3-dust2_test,12,Aurora,The MongolZ,1,0,1,1,0,0,2
+aurora-vs-the-mongolz-m3-dust2_test,13,The MongolZ,Aurora,0,2,-2,0,0,1,0
+aurora-vs-the-mongolz-m3-dust2_test,14,The MongolZ,Aurora,1,0,1,1,0,2,0
+aurora-vs-the-mongolz-m3-dust2_test,15,The MongolZ,Aurora,2,0,2,2,0,0,1
+aurora-vs-the-mongolz-m3-dust2_test,16,The MongolZ,Aurora,0,1,-1,0,1,1,0
+aurora-vs-the-mongolz-m3-dust2_test,17,The MongolZ,Aurora,1,0,1,1,0,2,0
+aurora-vs-the-mongolz-m3-dust2_test,18,The MongolZ,Aurora,2,0,2,2,0,0,1
+aurora-vs-the-mongolz-m3-dust2_test,19,The MongolZ,Aurora,0,1,-1,0,1,1,0
+aurora-vs-the-mongolz-m3-dust2_test,20,The MongolZ,Aurora,1,0,1,1,0,0,1
+aurora-vs-the-mongolz-m3-dust2_test,21,The MongolZ,Aurora,0,1,-1,0,1,0,2
+aurora-vs-the-mongolz-m3-dust2_test,22,The MongolZ,Aurora,0,2,-2,0,2,1,0
+betboom-vs-furia-m1-dust2_test,1,BetBoom,FURIA,0,0,0,0,0,1,0
+betboom-vs-furia-m1-dust2_test,2,BetBoom,FURIA,0,1,-1,0,1,2,0
+betboom-vs-furia-m1-dust2_test,3,BetBoom,FURIA,0,2,-2,0,2,3,0
+betboom-vs-furia-m1-dust2_test,4,BetBoom,FURIA,0,3,-3,0,3,0,1
+betboom-vs-furia-m1-dust2_test,5,BetBoom,FURIA,1,0,1,1,0,1,0
+betboom-vs-furia-m1-dust2_test,6,BetBoom,FURIA,0,1,-1,0,1,2,0
+betboom-vs-furia-m1-dust2_test,7,BetBoom,FURIA,0,2,-2,0,2,0,1
+betboom-vs-furia-m1-dust2_test,8,BetBoom,FURIA,1,0,1,1,0,1,0
+betboom-vs-furia-m1-dust2_test,9,BetBoom,FURIA,0,1,-1,0,1,2,0
+betboom-vs-furia-m1-dust2_test,10,BetBoom,FURIA,0,2,-2,0,2,3,0
+betboom-vs-furia-m1-dust2_test,11,BetBoom,FURIA,0,3,-3,0,3,4,0
+betboom-vs-furia-m1-dust2_test,12,BetBoom,FURIA,0,4,-4,0,4,5,0
+betboom-vs-furia-m1-dust2_test,13,FURIA,BetBoom,5,0,5,0,0,6,0
+betboom-vs-furia-m1-dust2_test,14,FURIA,BetBoom,6,0,6,1,0,0,1
+betboom-vs-furia-m1-dust2_test,15,FURIA,BetBoom,0,1,-1,0,1,0,2
+betboom-vs-furia-m1-dust2_test,16,FURIA,BetBoom,0,2,-2,0,2,0,3
+betboom-vs-furia-m1-dust2_test,17,FURIA,BetBoom,0,3,-3,0,3,0,4
+betboom-vs-furia-m1-dust2_test,18,FURIA,BetBoom,0,4,-4,0,4,0,5
+betboom-vs-furia-m1-dust2_test,19,FURIA,BetBoom,0,5,-5,0,5,1,0
+betboom-vs-furia-m1-dust2_test,20,FURIA,BetBoom,1,0,1,1,0,0,1
+betboom-vs-furia-m1-dust2_test,21,FURIA,BetBoom,0,1,-1,0,1,0,2
+betboom-vs-furia-m1-dust2_test,22,FURIA,BetBoom,0,2,-2,0,2,0,3
+betboom-vs-furia-m1-dust2_test,23,FURIA,BetBoom,0,3,-3,0,3,0,4
+betboom-vs-furia-m1-dust2_test,24,FURIA,BetBoom,0,4,-4,0,4,0,5
+betboom-vs-furia-m1-dust2_test,25,FURIA,BetBoom,0,5,-5,0,5,1,0
+betboom-vs-furia-m1-dust2_test,26,FURIA,BetBoom,1,0,1,1,0,2,0
+betboom-vs-furia-m1-dust2_test,27,FURIA,BetBoom,2,0,2,2,0,3,0
+betboom-vs-furia-m1-dust2_test,28,BetBoom,FURIA,0,3,-3,0,0,4,0
+betboom-vs-legacy-m2-dust2_test,1,BetBoom,Legacy,0,0,0,0,0,0,1
+betboom-vs-legacy-m2-dust2_test,2,BetBoom,Legacy,1,0,1,1,0,0,2
+betboom-vs-legacy-m2-dust2_test,3,BetBoom,Legacy,2,0,2,2,0,0,3
+betboom-vs-legacy-m2-dust2_test,4,BetBoom,Legacy,3,0,3,3,0,0,4
+betboom-vs-legacy-m2-dust2_test,5,BetBoom,Legacy,4,0,4,4,0,1,0
+betboom-vs-legacy-m2-dust2_test,6,BetBoom,Legacy,0,1,-1,0,1,0,1
+betboom-vs-legacy-m2-dust2_test,7,BetBoom,Legacy,1,0,1,1,0,1,0
+betboom-vs-legacy-m2-dust2_test,8,BetBoom,Legacy,0,1,-1,0,1,0,1
+betboom-vs-legacy-m2-dust2_test,9,BetBoom,Legacy,1,0,1,1,0,1,0
+betboom-vs-legacy-m2-dust2_test,10,BetBoom,Legacy,0,1,-1,0,1,2,0
+betboom-vs-legacy-m2-dust2_test,11,BetBoom,Legacy,0,2,-2,0,2,3,0
+betboom-vs-legacy-m2-dust2_test,12,BetBoom,Legacy,0,3,-3,0,3,0,1
+betboom-vs-legacy-m2-dust2_test,13,Legacy,BetBoom,0,1,-1,0,0,1,0
+betboom-vs-legacy-m2-dust2_test,14,Legacy,BetBoom,1,0,1,1,0,2,0
+betboom-vs-legacy-m2-dust2_test,15,Legacy,BetBoom,2,0,2,2,0,3,0
+betboom-vs-legacy-m2-dust2_test,16,Legacy,BetBoom,3,0,3,3,0,4,0
+betboom-vs-legacy-m2-dust2_test,17,Legacy,BetBoom,4,0,4,4,0,5,0
+betboom-vs-legacy-m2-dust2_test,18,Legacy,BetBoom,5,0,5,5,0,6,0
+betboom-vs-legacy-m2-dust2_test,19,Legacy,BetBoom,6,0,6,6,0,7,0
+betboom-vs-legacy-m2-dust2_test,20,Legacy,BetBoom,7,0,7,7,0,0,1
+betboom-vs-legacy-m2-dust2_test,21,Legacy,BetBoom,0,1,-1,0,1,0,2
+betboom-vs-legacy-m2-dust2_test,22,Legacy,BetBoom,0,2,-2,0,2,0,3
+betboom-vs-legacy-m2-dust2_test,23,Legacy,BetBoom,0,3,-3,0,3,0,4
+betboom-vs-legacy-m2-dust2_test,24,Legacy,BetBoom,0,4,-4,0,4,1,0
+betboom-vs-legacy-m3-mirage_test,1,BetBoom,Legacy,0,0,0,0,0,1,0
+betboom-vs-legacy-m3-mirage_test,2,BetBoom,Legacy,0,1,-1,0,1,2,0
+betboom-vs-legacy-m3-mirage_test,3,BetBoom,Legacy,0,2,-2,0,2,3,0
+betboom-vs-legacy-m3-mirage_test,4,BetBoom,Legacy,0,3,-3,0,3,0,1
+betboom-vs-legacy-m3-mirage_test,5,BetBoom,Legacy,1,0,1,1,0,0,2
+betboom-vs-legacy-m3-mirage_test,6,BetBoom,Legacy,2,0,2,2,0,0,3
+betboom-vs-legacy-m3-mirage_test,7,BetBoom,Legacy,3,0,3,3,0,0,4
+betboom-vs-legacy-m3-mirage_test,8,BetBoom,Legacy,4,0,4,4,0,1,0
+betboom-vs-legacy-m3-mirage_test,9,BetBoom,Legacy,0,1,-1,0,1,2,0
+betboom-vs-legacy-m3-mirage_test,10,BetBoom,Legacy,0,2,-2,0,2,0,1
+betboom-vs-legacy-m3-mirage_test,11,BetBoom,Legacy,1,0,1,1,0,0,2
+betboom-vs-legacy-m3-mirage_test,12,BetBoom,Legacy,2,0,2,2,0,0,3
+betboom-vs-legacy-m3-mirage_test,13,Legacy,BetBoom,0,3,-3,0,0,1,0
+betboom-vs-legacy-m3-mirage_test,14,Legacy,BetBoom,1,0,1,1,0,0,1
+betboom-vs-legacy-m3-mirage_test,15,Legacy,BetBoom,0,1,-1,0,1,0,2
+betboom-vs-legacy-m3-mirage_test,16,Legacy,BetBoom,0,2,-2,0,2,0,3
+betboom-vs-legacy-m3-mirage_test,17,Legacy,BetBoom,0,3,-3,0,3,1,0
+betboom-vs-legacy-m3-mirage_test,18,Legacy,BetBoom,1,0,1,1,0,2,0
+betboom-vs-legacy-m3-mirage_test,19,Legacy,BetBoom,2,0,2,2,0,3,0
+betboom-vs-legacy-m3-mirage_test,20,Legacy,BetBoom,3,0,3,3,0,4,0
+betboom-vs-legacy-m3-mirage_test,21,Legacy,BetBoom,4,0,4,4,0,5,0
+betboom-vs-legacy-m3-mirage_test,22,Legacy,BetBoom,5,0,5,5,0,0,1
+betboom-vs-legacy-m3-mirage_test,23,Legacy,BetBoom,0,1,-1,0,1,0,2
+betboom-vs-legacy-m3-mirage_test,24,Legacy,BetBoom,0,2,-2,0,2,0,3
+betboom-vs-natus-vincere-m1-dust2_test,1,BetBoom,NAVI,0,0,0,0,0,0,1
+betboom-vs-natus-vincere-m1-dust2_test,2,BetBoom,NAVI,1,0,1,1,0,1,0
+betboom-vs-natus-vincere-m1-dust2_test,3,BetBoom,NAVI,0,1,-1,0,1,2,0
+betboom-vs-natus-vincere-m1-dust2_test,4,BetBoom,NAVI,0,2,-2,0,2,3,0
+betboom-vs-natus-vincere-m1-dust2_test,5,BetBoom,NAVI,0,3,-3,0,3,0,1
+betboom-vs-natus-vincere-m1-dust2_test,6,BetBoom,NAVI,1,0,1,1,0,1,0
+betboom-vs-natus-vincere-m1-dust2_test,7,BetBoom,NAVI,0,1,-1,0,1,2,0
+betboom-vs-natus-vincere-m1-dust2_test,8,BetBoom,NAVI,0,2,-2,0,2,0,1
+betboom-vs-natus-vincere-m1-dust2_test,9,BetBoom,NAVI,1,0,1,1,0,1,0
+betboom-vs-natus-vincere-m1-dust2_test,10,BetBoom,NAVI,0,1,-1,0,1,0,1
+betboom-vs-natus-vincere-m1-dust2_test,11,BetBoom,NAVI,1,0,1,1,0,0,2
+betboom-vs-natus-vincere-m1-dust2_test,12,BetBoom,NAVI,2,0,2,2,0,1,0
+betboom-vs-natus-vincere-m1-dust2_test,13,NAVI,BetBoom,1,0,1,0,0,0,1
+betboom-vs-natus-vincere-m1-dust2_test,14,NAVI,BetBoom,0,1,-1,0,1,0,2
+betboom-vs-natus-vincere-m1-dust2_test,15,NAVI,BetBoom,0,2,-2,0,2,0,3
+betboom-vs-natus-vincere-m1-dust2_test,16,NAVI,BetBoom,0,3,-3,0,3,1,0
+betboom-vs-natus-vincere-m1-dust2_test,17,NAVI,BetBoom,1,0,1,1,0,0,1
+betboom-vs-natus-vincere-m1-dust2_test,18,NAVI,BetBoom,0,1,-1,0,1,1,0
+betboom-vs-natus-vincere-m1-dust2_test,19,NAVI,BetBoom,1,0,1,1,0,0,1
+betboom-vs-natus-vincere-m1-dust2_test,20,NAVI,BetBoom,0,1,-1,0,1,0,2
+betboom-vs-natus-vincere-m1-dust2_test,21,NAVI,BetBoom,0,2,-2,0,2,1,0
+betboom-vs-natus-vincere-m1-dust2_test,22,NAVI,BetBoom,1,0,1,1,0,0,1
+betboom-vs-natus-vincere-m1-dust2_test,23,NAVI,BetBoom,0,1,-1,0,1,0,2
+betboom-vs-nemiga-m2-mirage_test,1,Nemiga,BetBoom,0,0,0,0,0,1,0
+betboom-vs-nemiga-m2-mirage_test,2,Nemiga,BetBoom,0,1,-1,0,1,2,0
+betboom-vs-nemiga-m2-mirage_test,3,Nemiga,BetBoom,0,2,-2,0,2,0,1
+betboom-vs-nemiga-m2-mirage_test,4,Nemiga,BetBoom,1,0,1,1,0,0,2
+betboom-vs-nemiga-m2-mirage_test,5,Nemiga,BetBoom,2,0,2,2,0,0,3
+betboom-vs-nemiga-m2-mirage_test,6,Nemiga,BetBoom,3,0,3,3,0,0,4
+betboom-vs-nemiga-m2-mirage_test,7,Nemiga,BetBoom,4,0,4,4,0,1,0
+betboom-vs-nemiga-m2-mirage_test,8,Nemiga,BetBoom,0,1,-1,0,1,2,0
+betboom-vs-nemiga-m2-mirage_test,9,Nemiga,BetBoom,0,2,-2,0,2,3,0
+betboom-vs-nemiga-m2-mirage_test,10,Nemiga,BetBoom,0,3,-3,0,3,0,1
+betboom-vs-nemiga-m2-mirage_test,11,Nemiga,BetBoom,1,0,1,1,0,0,2
+betboom-vs-nemiga-m2-mirage_test,12,Nemiga,BetBoom,2,0,2,2,0,0,3
+betboom-vs-nemiga-m2-mirage_test,13,BetBoom,Nemiga,0,3,-3,0,0,0,4
+betboom-vs-nemiga-m2-mirage_test,14,BetBoom,Nemiga,0,4,-4,0,1,0,5
+betboom-vs-nemiga-m2-mirage_test,15,BetBoom,Nemiga,0,5,-5,0,2,1,0
+betboom-vs-nemiga-m2-mirage_test,16,BetBoom,Nemiga,1,0,1,1,0,2,0
+betboom-vs-nemiga-m2-mirage_test,17,BetBoom,Nemiga,2,0,2,2,0,3,0
+betboom-vs-nemiga-m2-mirage_test,18,BetBoom,Nemiga,3,0,3,3,0,0,1
+betboom-vs-nemiga-m2-mirage_test,19,BetBoom,Nemiga,0,1,-1,0,1,1,0
+betboom-vs-nemiga-m2-mirage_test,20,BetBoom,Nemiga,1,0,1,1,0,2,0
+betboom-vs-nemiga-m2-mirage_test,21,BetBoom,Nemiga,2,0,2,2,0,0,1
+betboom-vs-nemiga-m2-mirage_test,22,BetBoom,Nemiga,0,1,-1,0,1,1,0
+betboom-vs-nemiga-m2-mirage_test,23,BetBoom,Nemiga,1,0,1,1,0,2,0
+betboom-vs-nemiga-m2-mirage_test,24,BetBoom,Nemiga,2,0,2,2,0,3,0
+falcons-vs-betboom-m2-dust2_test,1,BetBoom,Falcons,0,0,0,0,0,1,0
+falcons-vs-betboom-m2-dust2_test,2,BetBoom,Falcons,0,1,-1,0,1,2,0
+falcons-vs-betboom-m2-dust2_test,3,BetBoom,Falcons,0,2,-2,0,2,0,1
+falcons-vs-betboom-m2-dust2_test,4,BetBoom,Falcons,1,0,1,1,0,1,0
+falcons-vs-betboom-m2-dust2_test,5,BetBoom,Falcons,0,1,-1,0,1,2,0
+falcons-vs-betboom-m2-dust2_test,6,BetBoom,Falcons,0,2,-2,0,2,3,0
+falcons-vs-betboom-m2-dust2_test,7,BetBoom,Falcons,0,3,-3,0,3,0,1
+falcons-vs-betboom-m2-dust2_test,8,BetBoom,Falcons,1,0,1,1,0,0,2
+falcons-vs-betboom-m2-dust2_test,9,BetBoom,Falcons,2,0,2,2,0,0,3
+falcons-vs-betboom-m2-dust2_test,10,BetBoom,Falcons,3,0,3,3,0,1,0
+falcons-vs-betboom-m2-dust2_test,11,BetBoom,Falcons,0,1,-1,0,1,0,1
+falcons-vs-betboom-m2-dust2_test,12,BetBoom,Falcons,1,0,1,1,0,1,0
+falcons-vs-betboom-m2-dust2_test,13,Falcons,BetBoom,1,0,1,0,0,0,1
+falcons-vs-betboom-m2-dust2_test,14,Falcons,BetBoom,0,1,-1,0,1,1,0
+falcons-vs-betboom-m2-dust2_test,15,Falcons,BetBoom,1,0,1,1,0,0,1
+falcons-vs-betboom-m2-dust2_test,16,Falcons,BetBoom,0,1,-1,0,1,0,2
+falcons-vs-betboom-m2-dust2_test,17,Falcons,BetBoom,0,2,-2,0,2,0,3
+falcons-vs-betboom-m2-dust2_test,18,Falcons,BetBoom,0,3,-3,0,3,0,4
+falcons-vs-betboom-m2-dust2_test,19,Falcons,BetBoom,0,4,-4,0,4,0,5
+falcons-vs-betboom-m2-dust2_test,20,Falcons,BetBoom,0,5,-5,0,5,1,0
+falcons-vs-betboom-m2-dust2_test,21,Falcons,BetBoom,1,0,1,1,0,0,1
+falcons-vs-betboom-m2-dust2_test,22,Falcons,BetBoom,0,1,-1,0,1,1,0
+falcons-vs-betboom-m2-dust2_test,23,Falcons,BetBoom,1,0,1,1,0,2,0
+falcons-vs-betboom-m2-dust2_test,24,Falcons,BetBoom,2,0,2,2,0,3,0
+falcons-vs-betboom-m2-dust2_test,25,Falcons,BetBoom,3,0,3,3,0,0,1
+falcons-vs-betboom-m2-dust2_test,26,Falcons,BetBoom,0,1,-1,0,1,1,0
+falcons-vs-betboom-m2-dust2_test,27,Falcons,BetBoom,1,0,1,1,0,2,0
+falcons-vs-betboom-m2-dust2_test,28,BetBoom,Falcons,0,2,-2,0,0,0,1
+falcons-vs-betboom-m2-dust2_test,29,BetBoom,Falcons,1,0,1,1,0,0,2
+falcons-vs-betboom-m2-dust2_test,30,BetBoom,Falcons,2,0,2,2,0,0,3
+falcons-vs-betboom-m3-mirage_test,1,Falcons,BetBoom,0,0,0,0,0,0,1
+falcons-vs-betboom-m3-mirage_test,2,Falcons,BetBoom,1,0,1,1,0,0,2
+falcons-vs-betboom-m3-mirage_test,3,Falcons,BetBoom,2,0,2,2,0,1,0
+falcons-vs-betboom-m3-mirage_test,4,Falcons,BetBoom,0,1,-1,0,1,0,1
+falcons-vs-betboom-m3-mirage_test,5,Falcons,BetBoom,1,0,1,1,0,0,2
+falcons-vs-betboom-m3-mirage_test,6,Falcons,BetBoom,2,0,2,2,0,1,0
+falcons-vs-betboom-m3-mirage_test,7,Falcons,BetBoom,0,1,-1,0,1,2,0
+falcons-vs-betboom-m3-mirage_test,8,Falcons,BetBoom,0,2,-2,0,2,3,0
+falcons-vs-betboom-m3-mirage_test,9,Falcons,BetBoom,0,3,-3,0,3,0,1
+falcons-vs-betboom-m3-mirage_test,10,Falcons,BetBoom,1,0,1,1,0,1,0
+falcons-vs-betboom-m3-mirage_test,11,Falcons,BetBoom,0,1,-1,0,1,2,0
+falcons-vs-betboom-m3-mirage_test,12,Falcons,BetBoom,0,2,-2,0,2,0,1
+falcons-vs-betboom-m3-mirage_test,13,BetBoom,Falcons,0,1,-1,0,0,0,2
+falcons-vs-betboom-m3-mirage_test,14,BetBoom,Falcons,0,2,-2,0,1,1,0
+falcons-vs-betboom-m3-mirage_test,15,BetBoom,Falcons,1,0,1,1,0,2,0
+falcons-vs-betboom-m3-mirage_test,16,BetBoom,Falcons,2,0,2,2,0,3,0
+falcons-vs-betboom-m3-mirage_test,17,BetBoom,Falcons,3,0,3,3,0,4,0
+falcons-vs-betboom-m3-mirage_test,18,BetBoom,Falcons,4,0,4,4,0,5,0
+falcons-vs-betboom-m3-mirage_test,19,BetBoom,Falcons,5,0,5,5,0,6,0
+falcons-vs-betboom-m3-mirage_test,20,BetBoom,Falcons,6,0,6,6,0,7,0
+furia-vs-aurora-m1-dust2_test,1,FURIA,Aurora,0,0,0,0,0,1,0
+furia-vs-aurora-m1-dust2_test,2,FURIA,Aurora,0,1,-1,0,1,2,0
+furia-vs-aurora-m1-dust2_test,3,FURIA,Aurora,0,2,-2,0,2,3,0
+furia-vs-aurora-m1-dust2_test,4,FURIA,Aurora,0,3,-3,0,3,0,1
+furia-vs-aurora-m1-dust2_test,5,FURIA,Aurora,1,0,1,1,0,0,2
+furia-vs-aurora-m1-dust2_test,6,FURIA,Aurora,2,0,2,2,0,0,3
+furia-vs-aurora-m1-dust2_test,7,FURIA,Aurora,3,0,3,3,0,0,4
+furia-vs-aurora-m1-dust2_test,8,FURIA,Aurora,4,0,4,4,0,0,5
+furia-vs-aurora-m1-dust2_test,9,FURIA,Aurora,5,0,5,5,0,0,6
+furia-vs-aurora-m1-dust2_test,10,FURIA,Aurora,6,0,6,6,0,0,7
+furia-vs-aurora-m1-dust2_test,11,FURIA,Aurora,7,0,7,7,0,0,8
+furia-vs-aurora-m1-dust2_test,12,FURIA,Aurora,8,0,8,8,0,0,9
+furia-vs-aurora-m1-dust2_test,13,Aurora,FURIA,0,9,-9,0,0,1,0
+furia-vs-aurora-m1-dust2_test,14,Aurora,FURIA,1,0,1,1,0,2,0
+furia-vs-aurora-m1-dust2_test,15,Aurora,FURIA,2,0,2,2,0,3,0
+furia-vs-aurora-m1-dust2_test,16,Aurora,FURIA,3,0,3,3,0,0,1
+furia-vs-aurora-m1-dust2_test,17,Aurora,FURIA,0,1,-1,0,1,1,0
+furia-vs-aurora-m1-dust2_test,18,Aurora,FURIA,1,0,1,1,0,2,0
+furia-vs-aurora-m1-dust2_test,19,Aurora,FURIA,2,0,2,2,0,0,1
+furia-vs-aurora-m1-dust2_test,20,Aurora,FURIA,0,1,-1,0,1,0,2
+furia-vs-aurora-m1-dust2_test,21,Aurora,FURIA,0,2,-2,0,2,0,3
+furia-vs-betboom-m1-dust2_test,1,BetBoom,FURIA,0,0,0,0,0,1,0
+furia-vs-betboom-m1-dust2_test,2,BetBoom,FURIA,0,1,-1,0,1,0,1
+furia-vs-betboom-m1-dust2_test,3,BetBoom,FURIA,1,0,1,1,0,1,0
+furia-vs-betboom-m1-dust2_test,4,BetBoom,FURIA,0,1,-1,0,1,2,0
+furia-vs-betboom-m1-dust2_test,5,BetBoom,FURIA,0,2,-2,0,2,3,0
+furia-vs-betboom-m1-dust2_test,6,BetBoom,FURIA,0,3,-3,0,3,0,1
+furia-vs-betboom-m1-dust2_test,7,BetBoom,FURIA,1,0,1,1,0,1,0
+furia-vs-betboom-m1-dust2_test,8,BetBoom,FURIA,0,1,-1,0,1,2,0
+furia-vs-betboom-m1-dust2_test,9,BetBoom,FURIA,0,2,-2,0,2,3,0
+furia-vs-betboom-m1-dust2_test,10,BetBoom,FURIA,0,3,-3,0,3,0,1
+furia-vs-betboom-m1-dust2_test,11,BetBoom,FURIA,1,0,1,1,0,0,2
+furia-vs-betboom-m1-dust2_test,12,BetBoom,FURIA,2,0,2,2,0,1,0
+furia-vs-betboom-m1-dust2_test,13,FURIA,BetBoom,1,0,1,0,0,0,1
+furia-vs-betboom-m1-dust2_test,14,FURIA,BetBoom,0,1,-1,0,1,1,0
+furia-vs-betboom-m1-dust2_test,15,FURIA,BetBoom,1,0,1,1,0,2,0
+furia-vs-betboom-m1-dust2_test,16,FURIA,BetBoom,2,0,2,2,0,3,0
+furia-vs-betboom-m1-dust2_test,17,FURIA,BetBoom,3,0,3,3,0,0,1
+furia-vs-betboom-m1-dust2_test,18,FURIA,BetBoom,0,1,-1,0,1,1,0
+furia-vs-betboom-m1-dust2_test,19,FURIA,BetBoom,1,0,1,1,0,2,0
+furia-vs-betboom-m2-mirage_test,1,BetBoom,FURIA,0,0,0,0,0,0,1
+furia-vs-betboom-m2-mirage_test,2,BetBoom,FURIA,1,0,1,1,0,0,2
+furia-vs-betboom-m2-mirage_test,3,BetBoom,FURIA,2,0,2,2,0,1,0
+furia-vs-betboom-m2-mirage_test,4,BetBoom,FURIA,0,1,-1,0,1,2,0
+furia-vs-betboom-m2-mirage_test,5,BetBoom,FURIA,0,2,-2,0,2,0,1
+furia-vs-betboom-m2-mirage_test,6,BetBoom,FURIA,1,0,1,1,0,0,2
+furia-vs-betboom-m2-mirage_test,7,BetBoom,FURIA,2,0,2,2,0,0,3
+furia-vs-betboom-m2-mirage_test,8,BetBoom,FURIA,3,0,3,3,0,0,4
+furia-vs-betboom-m2-mirage_test,9,BetBoom,FURIA,4,0,4,4,0,1,0
+furia-vs-betboom-m2-mirage_test,10,BetBoom,FURIA,0,1,-1,0,1,0,1
+furia-vs-betboom-m2-mirage_test,11,BetBoom,FURIA,1,0,1,1,0,1,0
+furia-vs-betboom-m2-mirage_test,12,BetBoom,FURIA,0,1,-1,0,1,0,1
+furia-vs-betboom-m2-mirage_test,13,FURIA,BetBoom,0,1,-1,0,0,1,0
+furia-vs-betboom-m2-mirage_test,14,FURIA,BetBoom,1,0,1,1,0,2,0
+furia-vs-betboom-m2-mirage_test,15,FURIA,BetBoom,2,0,2,2,0,3,0
+furia-vs-betboom-m2-mirage_test,16,FURIA,BetBoom,3,0,3,3,0,4,0
+furia-vs-betboom-m2-mirage_test,17,FURIA,BetBoom,4,0,4,4,0,5,0
+furia-vs-betboom-m2-mirage_test,18,FURIA,BetBoom,5,0,5,5,0,6,0
+furia-vs-betboom-m2-mirage_test,19,FURIA,BetBoom,6,0,6,6,0,7,0
+furia-vs-betboom-m2-mirage_test,20,FURIA,BetBoom,7,0,7,7,0,0,1
+furia-vs-betboom-m2-mirage_test,21,FURIA,BetBoom,0,1,-1,0,1,1,0
+furia-vs-betboom-m2-mirage_test,22,FURIA,BetBoom,1,0,1,1,0,2,0
+furia-vs-betboom-m4-mirage_test,1,FURIA,BetBoom,0,0,0,0,0,0,1
+furia-vs-betboom-m4-mirage_test,2,FURIA,BetBoom,1,0,1,1,0,0,2
+furia-vs-betboom-m4-mirage_test,3,FURIA,BetBoom,2,0,2,2,0,1,0
+furia-vs-betboom-m4-mirage_test,4,FURIA,BetBoom,0,1,-1,0,1,0,1
+furia-vs-betboom-m4-mirage_test,5,FURIA,BetBoom,1,0,1,1,0,0,2
+furia-vs-betboom-m4-mirage_test,6,FURIA,BetBoom,2,0,2,2,0,0,3
+furia-vs-betboom-m4-mirage_test,7,FURIA,BetBoom,3,0,3,3,0,0,4
+furia-vs-betboom-m4-mirage_test,8,FURIA,BetBoom,4,0,4,4,0,0,5
+furia-vs-betboom-m4-mirage_test,9,FURIA,BetBoom,5,0,5,5,0,0,6
+furia-vs-betboom-m4-mirage_test,10,FURIA,BetBoom,6,0,6,6,0,0,7
+furia-vs-betboom-m4-mirage_test,11,FURIA,BetBoom,7,0,7,7,0,0,8
+furia-vs-betboom-m4-mirage_test,12,FURIA,BetBoom,8,0,8,8,0,1,0
+furia-vs-betboom-m4-mirage_test,13,BetBoom,FURIA,1,0,1,0,0,0,1
+furia-vs-betboom-m4-mirage_test,14,BetBoom,FURIA,0,1,-1,0,1,1,0
+furia-vs-betboom-m4-mirage_test,15,BetBoom,FURIA,1,0,1,1,0,2,0
+furia-vs-betboom-m4-mirage_test,16,BetBoom,FURIA,2,0,2,2,0,3,0
+furia-vs-betboom-m4-mirage_test,17,BetBoom,FURIA,3,0,3,3,0,4,0
+furia-vs-betboom-m4-mirage_test,18,BetBoom,FURIA,4,0,4,4,0,5,0
+furia-vs-betboom-m4-mirage_test,19,BetBoom,FURIA,5,0,5,5,0,6,0
+furia-vs-betboom-m4-mirage_test,20,BetBoom,FURIA,6,0,6,6,0,7,0
+furia-vs-betboom-m4-mirage_test,21,BetBoom,FURIA,7,0,7,7,0,8,0
+furia-vs-betboom-m4-mirage_test,22,BetBoom,FURIA,8,0,8,8,0,9,0
+furia-vs-betboom-m4-mirage_test,23,BetBoom,FURIA,9,0,9,9,0,0,1
+furia-vs-betboom-m4-mirage_test,24,BetBoom,FURIA,0,1,-1,0,1,0,2
+fut-vs-nemiga-m2-dust2_test,1,Nemiga,FUT,0,0,0,0,0,0,1
+fut-vs-nemiga-m2-dust2_test,2,Nemiga,FUT,1,0,1,1,0,0,2
+fut-vs-nemiga-m2-dust2_test,3,Nemiga,FUT,2,0,2,2,0,0,3
+fut-vs-nemiga-m2-dust2_test,4,Nemiga,FUT,3,0,3,3,0,1,0
+fut-vs-nemiga-m2-dust2_test,5,Nemiga,FUT,0,1,-1,0,1,0,1
+fut-vs-nemiga-m2-dust2_test,6,Nemiga,FUT,1,0,1,1,0,1,0
+fut-vs-nemiga-m2-dust2_test,7,Nemiga,FUT,0,1,-1,0,1,2,0
+fut-vs-nemiga-m2-dust2_test,8,Nemiga,FUT,0,2,-2,0,2,0,1
+fut-vs-nemiga-m2-dust2_test,9,Nemiga,FUT,1,0,1,1,0,1,0
+fut-vs-nemiga-m2-dust2_test,10,Nemiga,FUT,0,1,-1,0,1,2,0
+fut-vs-nemiga-m2-dust2_test,11,Nemiga,FUT,0,2,-2,0,2,3,0
+fut-vs-nemiga-m2-dust2_test,12,Nemiga,FUT,0,3,-3,0,3,0,1
+fut-vs-nemiga-m2-dust2_test,13,FUT,Nemiga,0,1,-1,0,0,0,2
+fut-vs-nemiga-m2-dust2_test,14,FUT,Nemiga,0,2,-2,0,1,0,3
+fut-vs-nemiga-m2-dust2_test,15,FUT,Nemiga,0,3,-3,0,2,0,4
+fut-vs-nemiga-m2-dust2_test,16,FUT,Nemiga,0,4,-4,0,3,1,0
+fut-vs-nemiga-m2-dust2_test,17,FUT,Nemiga,1,0,1,1,0,2,0
+fut-vs-nemiga-m2-dust2_test,18,FUT,Nemiga,2,0,2,2,0,3,0
+fut-vs-nemiga-m2-dust2_test,19,FUT,Nemiga,3,0,3,3,0,0,1
+fut-vs-nemiga-m2-dust2_test,20,FUT,Nemiga,0,1,-1,0,1,0,2
+fut-vs-nemiga-m2-dust2_test,21,FUT,Nemiga,0,2,-2,0,2,0,3
+fut-vs-nemiga-m2-dust2_test,22,FUT,Nemiga,0,3,-3,0,3,0,4
+g2-vs-natus-vincere-m2-dust2_test,1,NAVI,G2,0,0,0,0,0,1,0
+g2-vs-natus-vincere-m2-dust2_test,2,NAVI,G2,0,1,-1,0,1,2,0
+g2-vs-natus-vincere-m2-dust2_test,3,NAVI,G2,0,2,-2,0,2,3,0
+g2-vs-natus-vincere-m2-dust2_test,4,NAVI,G2,0,3,-3,0,3,0,1
+g2-vs-natus-vincere-m2-dust2_test,5,NAVI,G2,1,0,1,1,0,0,2
+g2-vs-natus-vincere-m2-dust2_test,6,NAVI,G2,2,0,2,2,0,0,3
+g2-vs-natus-vincere-m2-dust2_test,7,NAVI,G2,3,0,3,3,0,0,4
+g2-vs-natus-vincere-m2-dust2_test,8,NAVI,G2,4,0,4,4,0,0,5
+g2-vs-natus-vincere-m2-dust2_test,9,NAVI,G2,5,0,5,5,0,1,0
+g2-vs-natus-vincere-m2-dust2_test,10,NAVI,G2,0,1,-1,0,1,0,1
+g2-vs-natus-vincere-m2-dust2_test,11,NAVI,G2,1,0,1,1,0,0,2
+g2-vs-natus-vincere-m2-dust2_test,12,NAVI,G2,2,0,2,2,0,0,3
+g2-vs-natus-vincere-m2-dust2_test,13,G2,NAVI,0,3,-3,0,0,1,0
+g2-vs-natus-vincere-m2-dust2_test,14,G2,NAVI,1,0,1,1,0,2,0
+g2-vs-natus-vincere-m2-dust2_test,15,G2,NAVI,2,0,2,2,0,0,1
+g2-vs-natus-vincere-m2-dust2_test,16,G2,NAVI,0,1,-1,0,1,1,0
+g2-vs-natus-vincere-m2-dust2_test,17,G2,NAVI,1,0,1,1,0,2,0
+g2-vs-natus-vincere-m2-dust2_test,18,G2,NAVI,2,0,2,2,0,3,0
+g2-vs-natus-vincere-m2-dust2_test,19,G2,NAVI,3,0,3,3,0,0,1
+g2-vs-natus-vincere-m2-dust2_test,20,G2,NAVI,0,1,-1,0,1,0,2
+g2-vs-natus-vincere-m2-dust2_test,21,G2,NAVI,0,2,-2,0,2,0,3
+g2-vs-natus-vincere-m2-dust2_test,22,G2,NAVI,0,3,-3,0,3,1,0
+g2-vs-natus-vincere-m2-dust2_test,23,G2,NAVI,1,0,1,1,0,2,0
+g2-vs-natus-vincere-m2-dust2_test,24,G2,NAVI,2,0,2,2,0,3,0
+g2-vs-natus-vincere-m2-dust2_test,25,G2,NAVI,3,0,3,3,0,4,0
+g2-vs-natus-vincere-m2-dust2_test,26,G2,NAVI,4,0,4,4,0,5,0
+g2-vs-natus-vincere-m2-dust2_test,27,G2,NAVI,5,0,5,5,0,0,1
+g2-vs-natus-vincere-m2-dust2_test,28,NAVI,G2,1,0,1,0,0,0,2
+g2-vs-natus-vincere-m2-dust2_test,29,NAVI,G2,2,0,2,1,0,0,3
+g2-vs-natus-vincere-m2-dust2_test,30,NAVI,G2,3,0,3,2,0,1,0
+g2-vs-natus-vincere-m2-dust2_test,31,NAVI,G2,0,1,-1,0,1,0,1
+g2-vs-natus-vincere-m2-dust2_test,32,NAVI,G2,1,0,1,1,0,1,0
+g2-vs-natus-vincere-m2-dust2_test,33,NAVI,G2,0,1,-1,0,1,2,0
+g2-vs-natus-vincere-m2-dust2_test,34,G2,NAVI,2,0,2,0,0,0,1
+g2-vs-natus-vincere-m2-dust2_test,35,G2,NAVI,0,1,-1,0,1,1,0
+g2-vs-natus-vincere-m2-dust2_test,36,G2,NAVI,1,0,1,1,0,0,1
+g2-vs-natus-vincere-m2-dust2_test,37,G2,NAVI,0,1,-1,0,1,0,2
+g2-vs-natus-vincere-m2-dust2_test,38,G2,NAVI,0,2,-2,0,2,0,3
+g2-vs-natus-vincere-m2-dust2_test,39,G2,NAVI,0,3,-3,0,3,0,4
+g2-vs-natus-vincere-m2-dust2_test,40,NAVI,G2,4,0,4,0,0,1,0
+g2-vs-natus-vincere-m2-dust2_test,41,NAVI,G2,0,1,-1,0,1,0,1
+legacy-vs-furia-m3-mirage_test,1,Legacy,FURIA,0,0,0,0,0,1,0
+legacy-vs-furia-m3-mirage_test,2,Legacy,FURIA,0,1,-1,0,1,2,0
+legacy-vs-furia-m3-mirage_test,3,Legacy,FURIA,0,2,-2,0,2,3,0
+legacy-vs-furia-m3-mirage_test,4,Legacy,FURIA,0,3,-3,0,3,0,1
+legacy-vs-furia-m3-mirage_test,5,Legacy,FURIA,1,0,1,1,0,1,0
+legacy-vs-furia-m3-mirage_test,6,Legacy,FURIA,0,1,-1,0,1,0,1
+legacy-vs-furia-m3-mirage_test,7,Legacy,FURIA,1,0,1,1,0,1,0
+legacy-vs-furia-m3-mirage_test,8,Legacy,FURIA,0,1,-1,0,1,2,0
+legacy-vs-furia-m3-mirage_test,9,Legacy,FURIA,0,2,-2,0,2,3,0
+legacy-vs-furia-m3-mirage_test,10,Legacy,FURIA,0,3,-3,0,3,4,0
+legacy-vs-furia-m3-mirage_test,11,Legacy,FURIA,0,4,-4,0,4,0,1
+legacy-vs-furia-m3-mirage_test,12,Legacy,FURIA,1,0,1,1,0,1,0
+legacy-vs-furia-m3-mirage_test,13,FURIA,Legacy,1,0,1,0,0,0,1
+legacy-vs-furia-m3-mirage_test,14,FURIA,Legacy,0,1,-1,0,1,0,2
+legacy-vs-furia-m3-mirage_test,15,FURIA,Legacy,0,2,-2,0,2,0,3
+legacy-vs-furia-m3-mirage_test,16,FURIA,Legacy,0,3,-3,0,3,0,4
+legacy-vs-furia-m3-mirage_test,17,FURIA,Legacy,0,4,-4,0,4,0,5
+legacy-vs-furia-m3-mirage_test,18,FURIA,Legacy,0,5,-5,0,5,1,0
+legacy-vs-furia-m3-mirage_test,19,FURIA,Legacy,1,0,1,1,0,2,0
+legacy-vs-furia-m3-mirage_test,20,FURIA,Legacy,2,0,2,2,0,3,0
+legacy-vs-furia-m3-mirage_test,21,FURIA,Legacy,3,0,3,3,0,4,0
+legacy-vs-nemiga-m2-dust2_test,1,Nemiga,Legacy,0,0,0,0,0,0,1
+legacy-vs-nemiga-m2-dust2_test,2,Nemiga,Legacy,1,0,1,1,0,0,2
+legacy-vs-nemiga-m2-dust2_test,3,Nemiga,Legacy,2,0,2,2,0,0,3
+legacy-vs-nemiga-m2-dust2_test,4,Nemiga,Legacy,3,0,3,3,0,0,4
+legacy-vs-nemiga-m2-dust2_test,5,Nemiga,Legacy,4,0,4,4,0,1,0
+legacy-vs-nemiga-m2-dust2_test,6,Nemiga,Legacy,0,1,-1,0,1,0,1
+legacy-vs-nemiga-m2-dust2_test,7,Nemiga,Legacy,1,0,1,1,0,0,2
+legacy-vs-nemiga-m2-dust2_test,8,Nemiga,Legacy,2,0,2,2,0,1,0
+legacy-vs-nemiga-m2-dust2_test,9,Nemiga,Legacy,0,1,-1,0,1,2,0
+legacy-vs-nemiga-m2-dust2_test,10,Nemiga,Legacy,0,2,-2,0,2,3,0
+legacy-vs-nemiga-m2-dust2_test,11,Nemiga,Legacy,0,3,-3,0,3,4,0
+legacy-vs-nemiga-m2-dust2_test,12,Nemiga,Legacy,0,4,-4,0,4,0,1
+legacy-vs-nemiga-m2-dust2_test,13,Legacy,Nemiga,0,1,-1,0,0,0,2
+legacy-vs-nemiga-m2-dust2_test,14,Legacy,Nemiga,0,2,-2,0,1,0,3
+legacy-vs-nemiga-m2-dust2_test,15,Legacy,Nemiga,0,3,-3,0,2,0,4
+legacy-vs-nemiga-m2-dust2_test,16,Legacy,Nemiga,0,4,-4,0,3,0,5
+legacy-vs-nemiga-m2-dust2_test,17,Legacy,Nemiga,0,5,-5,0,4,0,6
+legacy-vs-nemiga-m2-dust2_test,18,Legacy,Nemiga,0,6,-6,0,5,1,0
+legacy-vs-nemiga-m2-dust2_test,19,Legacy,Nemiga,1,0,1,1,0,2,0
+legacy-vs-nemiga-m2-dust2_test,20,Legacy,Nemiga,2,0,2,2,0,3,0
+legacy-vs-nemiga-m2-dust2_test,21,Legacy,Nemiga,3,0,3,3,0,0,1
+legacy-vs-the-mongolz-m1-mirage_test,1,Legacy,The MongolZ,0,0,0,0,0,0,1
+legacy-vs-the-mongolz-m1-mirage_test,2,Legacy,The MongolZ,1,0,1,1,0,0,2
+legacy-vs-the-mongolz-m1-mirage_test,3,Legacy,The MongolZ,2,0,2,2,0,1,0
+legacy-vs-the-mongolz-m1-mirage_test,4,Legacy,The MongolZ,0,1,-1,0,1,0,1
+legacy-vs-the-mongolz-m1-mirage_test,5,Legacy,The MongolZ,1,0,1,1,0,0,2
+legacy-vs-the-mongolz-m1-mirage_test,6,Legacy,The MongolZ,2,0,2,2,0,0,3
+legacy-vs-the-mongolz-m1-mirage_test,7,Legacy,The MongolZ,3,0,3,3,0,0,4
+legacy-vs-the-mongolz-m1-mirage_test,8,Legacy,The MongolZ,4,0,4,4,0,1,0
+legacy-vs-the-mongolz-m1-mirage_test,9,Legacy,The MongolZ,0,1,-1,0,1,2,0
+legacy-vs-the-mongolz-m1-mirage_test,10,Legacy,The MongolZ,0,2,-2,0,2,0,1
+legacy-vs-the-mongolz-m1-mirage_test,11,Legacy,The MongolZ,1,0,1,1,0,1,0
+legacy-vs-the-mongolz-m1-mirage_test,12,Legacy,The MongolZ,0,1,-1,0,1,0,1
+legacy-vs-the-mongolz-m1-mirage_test,13,The MongolZ,Legacy,0,1,-1,0,0,0,2
+legacy-vs-the-mongolz-m1-mirage_test,14,The MongolZ,Legacy,0,2,-2,0,1,0,3
+legacy-vs-the-mongolz-m1-mirage_test,15,The MongolZ,Legacy,0,3,-3,0,2,0,4
+legacy-vs-the-mongolz-m1-mirage_test,16,The MongolZ,Legacy,0,4,-4,0,3,1,0
+legacy-vs-the-mongolz-m1-mirage_test,17,The MongolZ,Legacy,1,0,1,1,0,2,0
+legacy-vs-the-mongolz-m1-mirage_test,18,The MongolZ,Legacy,2,0,2,2,0,3,0
+legacy-vs-the-mongolz-m1-mirage_test,19,The MongolZ,Legacy,3,0,3,3,0,0,1
+legacy-vs-the-mongolz-m1-mirage_test,20,The MongolZ,Legacy,0,1,-1,0,1,1,0
+legacy-vs-the-mongolz-m1-mirage_test,21,The MongolZ,Legacy,1,0,1,1,0,2,0
+legacy-vs-the-mongolz-m1-mirage_test,22,The MongolZ,Legacy,2,0,2,2,0,3,0
+legacy-vs-the-mongolz-m1-mirage_test,23,The MongolZ,Legacy,3,0,3,3,0,4,0
+legacy-vs-the-mongolz-m1-mirage_test,24,The MongolZ,Legacy,4,0,4,4,0,5,0
+legacy-vs-the-mongolz-m1-mirage_test,25,The MongolZ,Legacy,5,0,5,5,0,0,1
+legacy-vs-the-mongolz-m1-mirage_test,26,The MongolZ,Legacy,0,1,-1,0,1,0,2
+legacy-vs-the-mongolz-m1-mirage_test,27,The MongolZ,Legacy,0,2,-2,0,2,1,0
+legacy-vs-the-mongolz-m1-mirage_test,28,Legacy,The MongolZ,0,1,-1,0,0,0,1
+legacy-vs-the-mongolz-m1-mirage_test,29,Legacy,The MongolZ,1,0,1,1,0,0,2
+legacy-vs-the-mongolz-m2-dust2_test,1,The MongolZ,Legacy,0,0,0,0,0,0,1
+legacy-vs-the-mongolz-m2-dust2_test,2,The MongolZ,Legacy,1,0,1,1,0,0,2
+legacy-vs-the-mongolz-m2-dust2_test,3,The MongolZ,Legacy,2,0,2,2,0,1,0
+legacy-vs-the-mongolz-m2-dust2_test,4,The MongolZ,Legacy,0,1,-1,0,1,0,1
+legacy-vs-the-mongolz-m2-dust2_test,5,The MongolZ,Legacy,1,0,1,1,0,0,2
+legacy-vs-the-mongolz-m2-dust2_test,6,The MongolZ,Legacy,2,0,2,2,0,0,3
+legacy-vs-the-mongolz-m2-dust2_test,7,The MongolZ,Legacy,3,0,3,3,0,0,4
+legacy-vs-the-mongolz-m2-dust2_test,8,The MongolZ,Legacy,4,0,4,4,0,0,5
+legacy-vs-the-mongolz-m2-dust2_test,9,The MongolZ,Legacy,5,0,5,5,0,0,6
+legacy-vs-the-mongolz-m2-dust2_test,10,The MongolZ,Legacy,6,0,6,6,0,0,7
+legacy-vs-the-mongolz-m2-dust2_test,11,The MongolZ,Legacy,7,0,7,7,0,1,0
+legacy-vs-the-mongolz-m2-dust2_test,12,The MongolZ,Legacy,0,1,-1,0,1,0,1
+legacy-vs-the-mongolz-m2-dust2_test,13,Legacy,The MongolZ,0,1,-1,0,0,1,0
+legacy-vs-the-mongolz-m2-dust2_test,14,Legacy,The MongolZ,1,0,1,1,0,2,0
+legacy-vs-the-mongolz-m2-dust2_test,15,Legacy,The MongolZ,2,0,2,2,0,3,0
+legacy-vs-the-mongolz-m2-dust2_test,16,Legacy,The MongolZ,3,0,3,3,0,4,0
+legacy-vs-the-mongolz-m2-dust2_test,17,Legacy,The MongolZ,4,0,4,4,0,0,1
+legacy-vs-the-mongolz-m2-dust2_test,18,Legacy,The MongolZ,0,1,-1,0,1,0,2
+legacy-vs-the-mongolz-m2-dust2_test,19,Legacy,The MongolZ,0,2,-2,0,2,0,3
+mouz-vs-betboom-m2-mirage_test,1,BetBoom,MOUZ,0,0,0,0,0,0,1
+mouz-vs-betboom-m2-mirage_test,2,BetBoom,MOUZ,1,0,1,1,0,0,2
+mouz-vs-betboom-m2-mirage_test,3,BetBoom,MOUZ,2,0,2,2,0,0,3
+mouz-vs-betboom-m2-mirage_test,4,BetBoom,MOUZ,3,0,3,3,0,1,0
+mouz-vs-betboom-m2-mirage_test,5,BetBoom,MOUZ,0,1,-1,0,1,2,0
+mouz-vs-betboom-m2-mirage_test,6,BetBoom,MOUZ,0,2,-2,0,2,3,0
+mouz-vs-betboom-m2-mirage_test,7,BetBoom,MOUZ,0,3,-3,0,3,0,1
+mouz-vs-betboom-m2-mirage_test,8,BetBoom,MOUZ,1,0,1,1,0,1,0
+mouz-vs-betboom-m2-mirage_test,9,BetBoom,MOUZ,0,1,-1,0,1,0,1
+mouz-vs-betboom-m2-mirage_test,10,BetBoom,MOUZ,1,0,1,1,0,1,0
+mouz-vs-betboom-m2-mirage_test,11,BetBoom,MOUZ,0,1,-1,0,1,0,1
+mouz-vs-betboom-m2-mirage_test,12,BetBoom,MOUZ,1,0,1,1,0,1,0
+mouz-vs-betboom-m2-mirage_test,13,MOUZ,BetBoom,1,0,1,0,0,0,1
+mouz-vs-betboom-m2-mirage_test,14,MOUZ,BetBoom,0,1,-1,0,1,0,2
+mouz-vs-betboom-m2-mirage_test,15,MOUZ,BetBoom,0,2,-2,0,2,1,0
+mouz-vs-betboom-m2-mirage_test,16,MOUZ,BetBoom,1,0,1,1,0,2,0
+mouz-vs-betboom-m2-mirage_test,17,MOUZ,BetBoom,2,0,2,2,0,3,0
+mouz-vs-betboom-m2-mirage_test,18,MOUZ,BetBoom,3,0,3,3,0,4,0
+mouz-vs-betboom-m2-mirage_test,19,MOUZ,BetBoom,4,0,4,4,0,0,1
+mouz-vs-betboom-m2-mirage_test,20,MOUZ,BetBoom,0,1,-1,0,1,0,2
+mouz-vs-betboom-m2-mirage_test,21,MOUZ,BetBoom,0,2,-2,0,2,0,3
+mouz-vs-betboom-m2-mirage_test,22,MOUZ,BetBoom,0,3,-3,0,3,1,0
+mouz-vs-betboom-m2-mirage_test,23,MOUZ,BetBoom,1,0,1,1,0,0,1
+mouz-vs-betboom-m2-mirage_test,24,MOUZ,BetBoom,0,1,-1,0,1,1,0
+mouz-vs-betboom-m2-mirage_test,25,MOUZ,BetBoom,1,0,1,1,0,2,0
+mouz-vs-betboom-m2-mirage_test,26,MOUZ,BetBoom,2,0,2,2,0,3,0
+mouz-vs-betboom-m2-mirage_test,27,MOUZ,BetBoom,3,0,3,3,0,4,0
+mouz-vs-betboom-m2-mirage_test,28,BetBoom,MOUZ,0,4,-4,0,0,0,1
+mouz-vs-betboom-m2-mirage_test,29,BetBoom,MOUZ,1,0,1,1,0,0,2
+mouz-vs-betboom-m2-mirage_test,30,BetBoom,MOUZ,2,0,2,2,0,1,0
+mouz-vs-furia-m1-dust2_test,1,MOUZ,FURIA,0,0,0,0,0,1,0
+mouz-vs-furia-m1-dust2_test,2,MOUZ,FURIA,0,1,-1,0,1,2,0
+mouz-vs-furia-m1-dust2_test,3,MOUZ,FURIA,0,2,-2,0,2,0,1
+mouz-vs-furia-m1-dust2_test,4,MOUZ,FURIA,1,0,1,1,0,0,2
+mouz-vs-furia-m1-dust2_test,5,MOUZ,FURIA,2,0,2,2,0,0,3
+mouz-vs-furia-m1-dust2_test,6,MOUZ,FURIA,3,0,3,3,0,0,4
+mouz-vs-furia-m1-dust2_test,7,MOUZ,FURIA,4,0,4,4,0,0,5
+mouz-vs-furia-m1-dust2_test,8,MOUZ,FURIA,5,0,5,5,0,1,0
+mouz-vs-furia-m1-dust2_test,9,MOUZ,FURIA,0,1,-1,0,1,2,0
+mouz-vs-furia-m1-dust2_test,10,MOUZ,FURIA,0,2,-2,0,2,3,0
+mouz-vs-furia-m1-dust2_test,11,MOUZ,FURIA,0,3,-3,0,3,0,1
+mouz-vs-furia-m1-dust2_test,12,MOUZ,FURIA,1,0,1,1,0,1,0
+mouz-vs-furia-m1-dust2_test,13,FURIA,MOUZ,1,0,1,0,0,2,0
+mouz-vs-furia-m1-dust2_test,14,FURIA,MOUZ,2,0,2,1,0,3,0
+mouz-vs-furia-m1-dust2_test,15,FURIA,MOUZ,3,0,3,2,0,4,0
+mouz-vs-furia-m1-dust2_test,16,FURIA,MOUZ,4,0,4,3,0,5,0
+mouz-vs-furia-m1-dust2_test,17,FURIA,MOUZ,5,0,5,4,0,6,0
+mouz-vs-furia-m1-dust2_test,18,FURIA,MOUZ,6,0,6,5,0,7,0
+mouz-vs-furia-m1-dust2_test,19,FURIA,MOUZ,7,0,7,6,0,8,0
+mouz-vs-furia-m2-mirage_test,1,FURIA,MOUZ,0,0,0,0,0,0,1
+mouz-vs-furia-m2-mirage_test,2,FURIA,MOUZ,1,0,1,1,0,0,2
+mouz-vs-furia-m2-mirage_test,3,FURIA,MOUZ,2,0,2,2,0,0,3
+mouz-vs-furia-m2-mirage_test,4,FURIA,MOUZ,3,0,3,3,0,0,4
+mouz-vs-furia-m2-mirage_test,5,FURIA,MOUZ,4,0,4,4,0,1,0
+mouz-vs-furia-m2-mirage_test,6,FURIA,MOUZ,0,1,-1,0,1,0,1
+mouz-vs-furia-m2-mirage_test,7,FURIA,MOUZ,1,0,1,1,0,1,0
+mouz-vs-furia-m2-mirage_test,8,FURIA,MOUZ,0,1,-1,0,1,0,1
+mouz-vs-furia-m2-mirage_test,9,FURIA,MOUZ,1,0,1,1,0,0,2
+mouz-vs-furia-m2-mirage_test,10,FURIA,MOUZ,2,0,2,2,0,1,0
+mouz-vs-furia-m2-mirage_test,11,FURIA,MOUZ,0,1,-1,0,1,0,1
+mouz-vs-furia-m2-mirage_test,12,FURIA,MOUZ,1,0,1,1,0,1,0
+mouz-vs-furia-m2-mirage_test,13,MOUZ,FURIA,1,0,1,0,0,2,0
+mouz-vs-furia-m2-mirage_test,14,MOUZ,FURIA,2,0,2,1,0,3,0
+mouz-vs-furia-m2-mirage_test,15,MOUZ,FURIA,3,0,3,2,0,4,0
+mouz-vs-furia-m2-mirage_test,16,MOUZ,FURIA,4,0,4,3,0,5,0
+mouz-vs-furia-m2-mirage_test,17,MOUZ,FURIA,5,0,5,4,0,6,0
+mouz-vs-furia-m2-mirage_test,18,MOUZ,FURIA,6,0,6,5,0,7,0
+mouz-vs-furia-m2-mirage_test,19,MOUZ,FURIA,7,0,7,6,0,8,0
+mouz-vs-furia-m2-mirage_test,20,MOUZ,FURIA,8,0,8,7,0,0,1
+mouz-vs-furia-m2-mirage_test,21,MOUZ,FURIA,0,1,-1,0,1,1,0
+mouz-vs-furia-m2-mirage_test,22,MOUZ,FURIA,1,0,1,1,0,2,0
+natus-vincere-vs-falcons-m2-mirage_test,1,NAVI,Falcons,0,0,0,0,0,1,0
+natus-vincere-vs-falcons-m2-mirage_test,2,NAVI,Falcons,0,1,-1,0,1,2,0
+natus-vincere-vs-falcons-m2-mirage_test,3,NAVI,Falcons,0,2,-2,0,2,3,0
+natus-vincere-vs-falcons-m2-mirage_test,4,NAVI,Falcons,0,3,-3,0,3,0,1
+natus-vincere-vs-falcons-m2-mirage_test,5,NAVI,Falcons,1,0,1,1,0,0,2
+natus-vincere-vs-falcons-m2-mirage_test,6,NAVI,Falcons,2,0,2,2,0,0,3
+natus-vincere-vs-falcons-m2-mirage_test,7,NAVI,Falcons,3,0,3,3,0,0,4
+natus-vincere-vs-falcons-m2-mirage_test,8,NAVI,Falcons,4,0,4,4,0,0,5
+natus-vincere-vs-falcons-m2-mirage_test,9,NAVI,Falcons,5,0,5,5,0,1,0
+natus-vincere-vs-falcons-m2-mirage_test,10,NAVI,Falcons,0,1,-1,0,1,2,0
+natus-vincere-vs-falcons-m2-mirage_test,11,NAVI,Falcons,0,2,-2,0,2,3,0
+natus-vincere-vs-falcons-m2-mirage_test,12,NAVI,Falcons,0,3,-3,0,3,0,1
+natus-vincere-vs-falcons-m2-mirage_test,13,Falcons,NAVI,0,1,-1,0,0,1,0
+natus-vincere-vs-falcons-m2-mirage_test,14,Falcons,NAVI,1,0,1,1,0,2,0
+natus-vincere-vs-falcons-m2-mirage_test,15,Falcons,NAVI,2,0,2,2,0,0,1
+natus-vincere-vs-falcons-m2-mirage_test,16,Falcons,NAVI,0,1,-1,0,1,0,2
+natus-vincere-vs-falcons-m2-mirage_test,17,Falcons,NAVI,0,2,-2,0,2,0,3
+natus-vincere-vs-falcons-m2-mirage_test,18,Falcons,NAVI,0,3,-3,0,3,1,0
+natus-vincere-vs-falcons-m2-mirage_test,19,Falcons,NAVI,1,0,1,1,0,0,1
+natus-vincere-vs-falcons-m2-mirage_test,20,Falcons,NAVI,0,1,-1,0,1,1,0
+natus-vincere-vs-falcons-m2-mirage_test,21,Falcons,NAVI,1,0,1,1,0,0,1
+natus-vincere-vs-falcons-m2-mirage_test,22,Falcons,NAVI,0,1,-1,0,1,1,0
+natus-vincere-vs-falcons-m2-mirage_test,23,Falcons,NAVI,1,0,1,1,0,0,1
+natus-vincere-vs-falcons-m2-mirage_test,24,Falcons,NAVI,0,1,-1,0,1,0,2
+nemiga-vs-aurora-m1-mirage_test,1,Aurora,Nemiga,0,0,0,0,0,1,0
+nemiga-vs-aurora-m1-mirage_test,2,Aurora,Nemiga,0,1,-1,0,1,2,0
+nemiga-vs-aurora-m1-mirage_test,3,Aurora,Nemiga,0,2,-2,0,2,0,1
+nemiga-vs-aurora-m1-mirage_test,4,Aurora,Nemiga,1,0,1,1,0,0,2
+nemiga-vs-aurora-m1-mirage_test,5,Aurora,Nemiga,2,0,2,2,0,1,0
+nemiga-vs-aurora-m1-mirage_test,6,Aurora,Nemiga,0,1,-1,0,1,2,0
+nemiga-vs-aurora-m1-mirage_test,7,Aurora,Nemiga,0,2,-2,0,2,3,0
+nemiga-vs-aurora-m1-mirage_test,8,Aurora,Nemiga,0,3,-3,0,3,0,1
+nemiga-vs-aurora-m1-mirage_test,9,Aurora,Nemiga,1,0,1,1,0,1,0
+nemiga-vs-aurora-m1-mirage_test,10,Aurora,Nemiga,0,1,-1,0,1,0,1
+nemiga-vs-aurora-m1-mirage_test,11,Aurora,Nemiga,1,0,1,1,0,0,2
+nemiga-vs-aurora-m1-mirage_test,12,Aurora,Nemiga,2,0,2,2,0,0,3
+nemiga-vs-aurora-m1-mirage_test,13,Nemiga,Aurora,0,3,-3,0,0,1,0
+nemiga-vs-aurora-m1-mirage_test,14,Nemiga,Aurora,1,0,1,1,0,2,0
+nemiga-vs-aurora-m1-mirage_test,15,Nemiga,Aurora,2,0,2,2,0,3,0
+nemiga-vs-aurora-m1-mirage_test,16,Nemiga,Aurora,3,0,3,3,0,4,0
+nemiga-vs-aurora-m1-mirage_test,17,Nemiga,Aurora,4,0,4,4,0,0,1
+nemiga-vs-aurora-m1-mirage_test,18,Nemiga,Aurora,0,1,-1,0,1,0,2
+nemiga-vs-aurora-m1-mirage_test,19,Nemiga,Aurora,0,2,-2,0,2,1,0
+nemiga-vs-aurora-m1-mirage_test,20,Nemiga,Aurora,1,0,1,1,0,0,1
+nemiga-vs-aurora-m1-mirage_test,21,Nemiga,Aurora,0,1,-1,0,1,0,2
+nemiga-vs-aurora-m1-mirage_test,22,Nemiga,Aurora,0,2,-2,0,2,0,3
+nemiga-vs-aurora-m1-mirage_test,23,Nemiga,Aurora,0,3,-3,0,3,0,4
+nemiga-vs-aurora-m1-mirage_test,24,Nemiga,Aurora,0,4,-4,0,4,1,0
+nemiga-vs-aurora-m1-mirage_test,25,Nemiga,Aurora,1,0,1,1,0,2,0
+nemiga-vs-aurora-m1-mirage_test,26,Nemiga,Aurora,2,0,2,2,0,0,1
+nemiga-vs-aurora-m1-mirage_test,27,Nemiga,Aurora,0,1,-1,0,1,1,0
+nemiga-vs-aurora-m1-mirage_test,28,Aurora,Nemiga,0,1,-1,0,0,0,1
+nemiga-vs-aurora-m1-mirage_test,29,Aurora,Nemiga,1,0,1,1,0,0,2
+nemiga-vs-aurora-m1-mirage_test,30,Aurora,Nemiga,2,0,2,2,0,0,3
+nemiga-vs-furia-m2-dust2_test,1,Nemiga,FURIA,0,0,0,0,0,0,1
+nemiga-vs-furia-m2-dust2_test,2,Nemiga,FURIA,1,0,1,1,0,1,0
+nemiga-vs-furia-m2-dust2_test,3,Nemiga,FURIA,0,1,-1,0,1,2,0
+nemiga-vs-furia-m2-dust2_test,4,Nemiga,FURIA,0,2,-2,0,2,3,0
+nemiga-vs-furia-m2-dust2_test,5,Nemiga,FURIA,0,3,-3,0,3,0,1
+nemiga-vs-furia-m2-dust2_test,6,Nemiga,FURIA,1,0,1,1,0,1,0
+nemiga-vs-furia-m2-dust2_test,7,Nemiga,FURIA,0,1,-1,0,1,2,0
+nemiga-vs-furia-m2-dust2_test,8,Nemiga,FURIA,0,2,-2,0,2,3,0
+nemiga-vs-furia-m2-dust2_test,9,Nemiga,FURIA,0,3,-3,0,3,4,0
+nemiga-vs-furia-m2-dust2_test,10,Nemiga,FURIA,0,4,-4,0,4,5,0
+nemiga-vs-furia-m2-dust2_test,11,Nemiga,FURIA,0,5,-5,0,5,6,0
+nemiga-vs-furia-m2-dust2_test,12,Nemiga,FURIA,0,6,-6,0,6,7,0
+nemiga-vs-furia-m2-dust2_test,13,FURIA,Nemiga,7,0,7,0,0,0,1
+nemiga-vs-furia-m2-dust2_test,14,FURIA,Nemiga,0,1,-1,0,1,0,2
+nemiga-vs-furia-m2-dust2_test,15,FURIA,Nemiga,0,2,-2,0,2,1,0
+nemiga-vs-furia-m2-dust2_test,16,FURIA,Nemiga,1,0,1,1,0,0,1
+nemiga-vs-furia-m2-dust2_test,17,FURIA,Nemiga,0,1,-1,0,1,1,0
+nemiga-vs-furia-m2-dust2_test,18,FURIA,Nemiga,1,0,1,1,0,2,0
+nemiga-vs-furia-m4-mirage_test,1,Nemiga,FURIA,0,0,0,0,0,0,1
+nemiga-vs-furia-m4-mirage_test,2,Nemiga,FURIA,1,0,1,1,0,0,2
+nemiga-vs-furia-m4-mirage_test,3,Nemiga,FURIA,2,0,2,2,0,0,3
+nemiga-vs-furia-m4-mirage_test,4,Nemiga,FURIA,3,0,3,3,0,1,0
+nemiga-vs-furia-m4-mirage_test,5,Nemiga,FURIA,0,1,-1,0,1,0,1
+nemiga-vs-furia-m4-mirage_test,6,Nemiga,FURIA,1,0,1,1,0,0,2
+nemiga-vs-furia-m4-mirage_test,7,Nemiga,FURIA,2,0,2,2,0,0,3
+nemiga-vs-furia-m4-mirage_test,8,Nemiga,FURIA,3,0,3,3,0,0,4
+nemiga-vs-furia-m4-mirage_test,9,Nemiga,FURIA,4,0,4,4,0,0,5
+nemiga-vs-furia-m4-mirage_test,10,Nemiga,FURIA,5,0,5,5,0,0,6
+nemiga-vs-furia-m4-mirage_test,11,Nemiga,FURIA,6,0,6,6,0,1,0
+nemiga-vs-furia-m4-mirage_test,12,Nemiga,FURIA,0,1,-1,0,1,2,0
+nemiga-vs-furia-m4-mirage_test,13,FURIA,Nemiga,2,0,2,0,0,0,1
+nemiga-vs-furia-m4-mirage_test,14,FURIA,Nemiga,0,1,-1,0,1,1,0
+nemiga-vs-furia-m4-mirage_test,15,FURIA,Nemiga,1,0,1,1,0,2,0
+nemiga-vs-furia-m4-mirage_test,16,FURIA,Nemiga,2,0,2,2,0,3,0
+nemiga-vs-furia-m4-mirage_test,17,FURIA,Nemiga,3,0,3,3,0,4,0
+nemiga-vs-furia-m4-mirage_test,18,FURIA,Nemiga,4,0,4,4,0,5,0
+nemiga-vs-furia-m4-mirage_test,19,FURIA,Nemiga,5,0,5,5,0,6,0
+nemiga-vs-furia-m4-mirage_test,20,FURIA,Nemiga,6,0,6,6,0,7,0
+nemiga-vs-furia-m4-mirage_test,21,FURIA,Nemiga,7,0,7,7,0,0,1
+nemiga-vs-furia-m4-mirage_test,22,FURIA,Nemiga,0,1,-1,0,1,0,2
+nemiga-vs-furia-m4-mirage_test,23,FURIA,Nemiga,0,2,-2,0,2,1,0
+nemiga-vs-furia-m4-mirage_test,24,FURIA,Nemiga,1,0,1,1,0,0,1
+nemiga-vs-vitality-m2-dust2_test,1,Nemiga,Vitality,0,0,0,0,0,0,1
+nemiga-vs-vitality-m2-dust2_test,2,Nemiga,Vitality,1,0,1,1,0,0,2
+nemiga-vs-vitality-m2-dust2_test,3,Nemiga,Vitality,2,0,2,2,0,1,0
+nemiga-vs-vitality-m2-dust2_test,4,Nemiga,Vitality,0,1,-1,0,1,2,0
+nemiga-vs-vitality-m2-dust2_test,5,Nemiga,Vitality,0,2,-2,0,2,3,0
+nemiga-vs-vitality-m2-dust2_test,6,Nemiga,Vitality,0,3,-3,0,3,0,1
+nemiga-vs-vitality-m2-dust2_test,7,Nemiga,Vitality,1,0,1,1,0,1,0
+nemiga-vs-vitality-m2-dust2_test,8,Nemiga,Vitality,0,1,-1,0,1,2,0
+nemiga-vs-vitality-m2-dust2_test,9,Nemiga,Vitality,0,2,-2,0,2,0,1
+nemiga-vs-vitality-m2-dust2_test,10,Nemiga,Vitality,1,0,1,1,0,1,0
+nemiga-vs-vitality-m2-dust2_test,11,Nemiga,Vitality,0,1,-1,0,1,2,0
+nemiga-vs-vitality-m2-dust2_test,12,Nemiga,Vitality,0,2,-2,0,2,3,0
+nemiga-vs-vitality-m2-dust2_test,13,Vitality,Nemiga,3,0,3,0,0,0,1
+nemiga-vs-vitality-m2-dust2_test,14,Vitality,Nemiga,0,1,-1,0,1,0,2
+nemiga-vs-vitality-m2-dust2_test,15,Vitality,Nemiga,0,2,-2,0,2,0,3
+nemiga-vs-vitality-m2-dust2_test,16,Vitality,Nemiga,0,3,-3,0,3,1,0
+nemiga-vs-vitality-m2-dust2_test,17,Vitality,Nemiga,1,0,1,1,0,0,1
+nemiga-vs-vitality-m2-dust2_test,18,Vitality,Nemiga,0,1,-1,0,1,1,0
+nemiga-vs-vitality-m2-dust2_test,19,Vitality,Nemiga,1,0,1,1,0,0,1
+nemiga-vs-vitality-m2-dust2_test,20,Vitality,Nemiga,0,1,-1,0,1,0,2
+nemiga-vs-vitality-m2-dust2_test,21,Vitality,Nemiga,0,2,-2,0,2,1,0
+nemiga-vs-vitality-m2-dust2_test,22,Vitality,Nemiga,1,0,1,1,0,0,1
+nemiga-vs-vitality-m2-dust2_test,23,Vitality,Nemiga,0,1,-1,0,1,0,2
+nemiga-vs-vitality-m2-dust2_test,24,Vitality,Nemiga,0,2,-2,0,2,0,3
+spirit-vs-betboom-m3-mirage_test,1,Spirit,BetBoom,0,0,0,0,0,1,0
+spirit-vs-betboom-m3-mirage_test,2,Spirit,BetBoom,0,1,-1,0,1,2,0
+spirit-vs-betboom-m3-mirage_test,3,Spirit,BetBoom,0,2,-2,0,2,0,1
+spirit-vs-betboom-m3-mirage_test,4,Spirit,BetBoom,1,0,1,1,0,0,2
+spirit-vs-betboom-m3-mirage_test,5,Spirit,BetBoom,2,0,2,2,0,0,3
+spirit-vs-betboom-m3-mirage_test,6,Spirit,BetBoom,3,0,3,3,0,1,0
+spirit-vs-betboom-m3-mirage_test,7,Spirit,BetBoom,0,1,-1,0,1,0,1
+spirit-vs-betboom-m3-mirage_test,8,Spirit,BetBoom,1,0,1,1,0,0,2
+spirit-vs-betboom-m3-mirage_test,9,Spirit,BetBoom,2,0,2,2,0,0,3
+spirit-vs-betboom-m3-mirage_test,10,Spirit,BetBoom,3,0,3,3,0,1,0
+spirit-vs-betboom-m3-mirage_test,11,Spirit,BetBoom,0,1,-1,0,1,0,1
+spirit-vs-betboom-m3-mirage_test,12,Spirit,BetBoom,1,0,1,1,0,0,2
+spirit-vs-betboom-m3-mirage_test,13,BetBoom,Spirit,0,2,-2,0,0,1,0
+spirit-vs-betboom-m3-mirage_test,14,BetBoom,Spirit,1,0,1,1,0,2,0
+spirit-vs-betboom-m3-mirage_test,15,BetBoom,Spirit,2,0,2,2,0,3,0
+spirit-vs-betboom-m3-mirage_test,16,BetBoom,Spirit,3,0,3,3,0,4,0
+spirit-vs-betboom-m3-mirage_test,17,BetBoom,Spirit,4,0,4,4,0,0,1
+spirit-vs-betboom-m3-mirage_test,18,BetBoom,Spirit,0,1,-1,0,1,1,0
+spirit-vs-betboom-m3-mirage_test,19,BetBoom,Spirit,1,0,1,1,0,2,0
+spirit-vs-betboom-m3-mirage_test,20,BetBoom,Spirit,2,0,2,2,0,3,0
+spirit-vs-betboom-m3-mirage_test,21,BetBoom,Spirit,3,0,3,3,0,0,1
+spirit-vs-betboom-m3-mirage_test,22,BetBoom,Spirit,0,1,-1,0,1,1,0
+spirit-vs-betboom-m3-mirage_test,23,BetBoom,Spirit,1,0,1,1,0,0,1
+spirit-vs-betboom-m3-mirage_test,24,BetBoom,Spirit,0,1,-1,0,1,0,2
+spirit-vs-betboom-m3-mirage_test,25,BetBoom,Spirit,0,2,-2,0,2,1,0
+spirit-vs-betboom-m3-mirage_test,26,BetBoom,Spirit,1,0,1,1,0,2,0
+spirit-vs-betboom-m3-mirage_test,27,BetBoom,Spirit,2,0,2,2,0,0,1
+spirit-vs-betboom-m3-mirage_test,28,Spirit,BetBoom,1,0,1,0,0,1,0
+spirit-vs-betboom-m3-mirage_test,29,Spirit,BetBoom,0,1,-1,0,1,0,1
+spirit-vs-betboom-m3-mirage_test,30,Spirit,BetBoom,1,0,1,1,0,1,0
+spirit-vs-furia-m3-mirage_test,1,Spirit,FURIA,0,0,0,0,0,0,1
+spirit-vs-furia-m3-mirage_test,2,Spirit,FURIA,1,0,1,1,0,0,2
+spirit-vs-furia-m3-mirage_test,3,Spirit,FURIA,2,0,2,2,0,0,3
+spirit-vs-furia-m3-mirage_test,4,Spirit,FURIA,3,0,3,3,0,0,4
+spirit-vs-furia-m3-mirage_test,5,Spirit,FURIA,4,0,4,4,0,0,5
+spirit-vs-furia-m3-mirage_test,6,Spirit,FURIA,5,0,5,5,0,1,0
+spirit-vs-furia-m3-mirage_test,7,Spirit,FURIA,0,1,-1,0,1,2,0
+spirit-vs-furia-m3-mirage_test,8,Spirit,FURIA,0,2,-2,0,2,0,1
+spirit-vs-furia-m3-mirage_test,9,Spirit,FURIA,1,0,1,1,0,1,0
+spirit-vs-furia-m3-mirage_test,10,Spirit,FURIA,0,1,-1,0,1,0,1
+spirit-vs-furia-m3-mirage_test,11,Spirit,FURIA,1,0,1,1,0,1,0
+spirit-vs-furia-m3-mirage_test,12,Spirit,FURIA,0,1,-1,0,1,2,0
+spirit-vs-furia-m3-mirage_test,13,FURIA,Spirit,2,0,2,0,0,3,0
+spirit-vs-furia-m3-mirage_test,14,FURIA,Spirit,3,0,3,1,0,4,0
+spirit-vs-furia-m3-mirage_test,15,FURIA,Spirit,4,0,4,2,0,0,1
+spirit-vs-furia-m3-mirage_test,16,FURIA,Spirit,0,1,-1,0,1,1,0
+spirit-vs-furia-m3-mirage_test,17,FURIA,Spirit,1,0,1,1,0,2,0
+spirit-vs-furia-m3-mirage_test,18,FURIA,Spirit,2,0,2,2,0,3,0
+spirit-vs-furia-m3-mirage_test,19,FURIA,Spirit,3,0,3,3,0,0,1
+spirit-vs-furia-m3-mirage_test,20,FURIA,Spirit,0,1,-1,0,1,1,0
+spirit-vs-furia-m3-mirage_test,21,FURIA,Spirit,1,0,1,1,0,0,1
+spirit-vs-furia-m3-mirage_test,22,FURIA,Spirit,0,1,-1,0,1,0,2
+spirit-vs-furia-m3-mirage_test,23,FURIA,Spirit,0,2,-2,0,2,0,3
+spirit-vs-furia-m3-mirage_test,24,FURIA,Spirit,0,3,-3,0,3,0,4
+spirit-vs-mouz-m2-dust2_test,1,MOUZ,Spirit,0,0,0,0,0,1,0
+spirit-vs-mouz-m2-dust2_test,2,MOUZ,Spirit,0,1,-1,0,1,2,0
+spirit-vs-mouz-m2-dust2_test,3,MOUZ,Spirit,0,2,-2,0,2,3,0
+spirit-vs-mouz-m2-dust2_test,4,MOUZ,Spirit,0,3,-3,0,3,0,1
+spirit-vs-mouz-m2-dust2_test,5,MOUZ,Spirit,1,0,1,1,0,1,0
+spirit-vs-mouz-m2-dust2_test,6,MOUZ,Spirit,0,1,-1,0,1,0,1
+spirit-vs-mouz-m2-dust2_test,7,MOUZ,Spirit,1,0,1,1,0,1,0
+spirit-vs-mouz-m2-dust2_test,8,MOUZ,Spirit,0,1,-1,0,1,0,1
+spirit-vs-mouz-m2-dust2_test,9,MOUZ,Spirit,1,0,1,1,0,0,2
+spirit-vs-mouz-m2-dust2_test,10,MOUZ,Spirit,2,0,2,2,0,0,3
+spirit-vs-mouz-m2-dust2_test,11,MOUZ,Spirit,3,0,3,3,0,0,4
+spirit-vs-mouz-m2-dust2_test,12,MOUZ,Spirit,4,0,4,4,0,0,5
+spirit-vs-mouz-m2-dust2_test,13,Spirit,MOUZ,0,5,-5,0,0,0,6
+spirit-vs-mouz-m2-dust2_test,14,Spirit,MOUZ,0,6,-6,0,1,0,7
+spirit-vs-mouz-m2-dust2_test,15,Spirit,MOUZ,0,7,-7,0,2,0,8
+spirit-vs-mouz-m2-dust2_test,16,Spirit,MOUZ,0,8,-8,0,3,0,9
+spirit-vs-mouz-m2-dust2_test,17,Spirit,MOUZ,0,9,-9,0,4,1,0
+spirit-vs-mouz-m2-dust2_test,18,Spirit,MOUZ,1,0,1,1,0,2,0
+spirit-vs-mouz-m2-dust2_test,19,Spirit,MOUZ,2,0,2,2,0,3,0
+spirit-vs-mouz-m2-dust2_test,20,Spirit,MOUZ,3,0,3,3,0,0,1
+spirit-vs-mouz-m2-dust2_test,21,Spirit,MOUZ,0,1,-1,0,1,0,2
+spirit-vs-mouz-m3-mirage_test,1,Spirit,MOUZ,0,0,0,0,0,1,0
+spirit-vs-mouz-m3-mirage_test,2,Spirit,MOUZ,0,1,-1,0,1,2,0
+spirit-vs-mouz-m3-mirage_test,3,Spirit,MOUZ,0,2,-2,0,2,3,0
+spirit-vs-mouz-m3-mirage_test,4,Spirit,MOUZ,0,3,-3,0,3,4,0
+spirit-vs-mouz-m3-mirage_test,5,Spirit,MOUZ,0,4,-4,0,4,0,1
+spirit-vs-mouz-m3-mirage_test,6,Spirit,MOUZ,1,0,1,1,0,1,0
+spirit-vs-mouz-m3-mirage_test,7,Spirit,MOUZ,0,1,-1,0,1,2,0
+spirit-vs-mouz-m3-mirage_test,8,Spirit,MOUZ,0,2,-2,0,2,0,1
+spirit-vs-mouz-m3-mirage_test,9,Spirit,MOUZ,1,0,1,1,0,0,2
+spirit-vs-mouz-m3-mirage_test,10,Spirit,MOUZ,2,0,2,2,0,0,3
+spirit-vs-mouz-m3-mirage_test,11,Spirit,MOUZ,3,0,3,3,0,0,4
+spirit-vs-mouz-m3-mirage_test,12,Spirit,MOUZ,4,0,4,4,0,1,0
+spirit-vs-mouz-m3-mirage_test,13,MOUZ,Spirit,1,0,1,0,0,0,1
+spirit-vs-mouz-m3-mirage_test,14,MOUZ,Spirit,0,1,-1,0,1,0,2
+spirit-vs-mouz-m3-mirage_test,15,MOUZ,Spirit,0,2,-2,0,2,0,3
+spirit-vs-mouz-m3-mirage_test,16,MOUZ,Spirit,0,3,-3,0,3,1,0
+spirit-vs-mouz-m3-mirage_test,17,MOUZ,Spirit,1,0,1,1,0,2,0
+spirit-vs-mouz-m3-mirage_test,18,MOUZ,Spirit,2,0,2,2,0,3,0
+spirit-vs-mouz-m3-mirage_test,19,MOUZ,Spirit,3,0,3,3,0,0,1
+spirit-vs-mouz-m3-mirage_test,20,MOUZ,Spirit,0,1,-1,0,1,0,2
+spirit-vs-mouz-m3-mirage_test,21,MOUZ,Spirit,0,2,-2,0,2,0,3
+spirit-vs-mouz-m3-mirage_test,22,MOUZ,Spirit,0,3,-3,0,3,0,4
+spirit-vs-mouz-m3-mirage_test,23,MOUZ,Spirit,0,4,-4,0,4,1,0
+spirit-vs-mouz-m3-mirage_test,24,MOUZ,Spirit,1,0,1,1,0,2,0
+spirit-vs-mouz-m3-mirage_test,25,MOUZ,Spirit,2,0,2,2,0,3,0
+spirit-vs-mouz-m3-mirage_test,26,MOUZ,Spirit,3,0,3,3,0,4,0
+spirit-vs-mouz-m3-mirage_test,27,MOUZ,Spirit,4,0,4,4,0,5,0
+spirit-vs-mouz-m3-mirage_test,28,Spirit,MOUZ,0,5,-5,0,0,0,1
+spirit-vs-mouz-m3-mirage_test,29,Spirit,MOUZ,1,0,1,1,0,0,2
+spirit-vs-mouz-m3-mirage_test,30,Spirit,MOUZ,2,0,2,2,0,1,0
+spirit-vs-natus-vincere-m2-dust2_test,1,NAVI,Spirit,0,0,0,0,0,1,0
+spirit-vs-natus-vincere-m2-dust2_test,2,NAVI,Spirit,0,1,-1,0,1,0,1
+spirit-vs-natus-vincere-m2-dust2_test,3,NAVI,Spirit,1,0,1,1,0,0,2
+spirit-vs-natus-vincere-m2-dust2_test,4,NAVI,Spirit,2,0,2,2,0,0,3
+spirit-vs-natus-vincere-m2-dust2_test,5,NAVI,Spirit,3,0,3,3,0,0,4
+spirit-vs-natus-vincere-m2-dust2_test,6,NAVI,Spirit,4,0,4,4,0,0,5
+spirit-vs-natus-vincere-m2-dust2_test,7,NAVI,Spirit,5,0,5,5,0,1,0
+spirit-vs-natus-vincere-m2-dust2_test,8,NAVI,Spirit,0,1,-1,0,1,2,0
+spirit-vs-natus-vincere-m2-dust2_test,9,NAVI,Spirit,0,2,-2,0,2,0,1
+spirit-vs-natus-vincere-m2-dust2_test,10,NAVI,Spirit,1,0,1,1,0,0,2
+spirit-vs-natus-vincere-m2-dust2_test,11,NAVI,Spirit,2,0,2,2,0,0,3
+spirit-vs-natus-vincere-m2-dust2_test,12,NAVI,Spirit,3,0,3,3,0,1,0
+spirit-vs-natus-vincere-m2-dust2_test,13,Spirit,NAVI,1,0,1,0,0,0,1
+spirit-vs-natus-vincere-m2-dust2_test,14,Spirit,NAVI,0,1,-1,0,1,1,0
+spirit-vs-natus-vincere-m2-dust2_test,15,Spirit,NAVI,1,0,1,1,0,2,0
+spirit-vs-natus-vincere-m2-dust2_test,16,Spirit,NAVI,2,0,2,2,0,3,0
+spirit-vs-natus-vincere-m2-dust2_test,17,Spirit,NAVI,3,0,3,3,0,0,1
+spirit-vs-natus-vincere-m2-dust2_test,18,Spirit,NAVI,0,1,-1,0,1,1,0
+spirit-vs-natus-vincere-m2-dust2_test,19,Spirit,NAVI,1,0,1,1,0,2,0
+spirit-vs-natus-vincere-m2-dust2_test,20,Spirit,NAVI,2,0,2,2,0,3,0
+spirit-vs-natus-vincere-m2-dust2_test,21,Spirit,NAVI,3,0,3,3,0,4,0
+spirit-vs-natus-vincere-m2-dust2_test,22,Spirit,NAVI,4,0,4,4,0,5,0
+spirit-vs-natus-vincere-m2-dust2_test,23,Spirit,NAVI,5,0,5,5,0,6,0
+the-mongolz-vs-legacy-m1-mirage_test,1,The MongolZ,Legacy,0,0,0,0,0,0,1
+the-mongolz-vs-legacy-m1-mirage_test,2,The MongolZ,Legacy,1,0,1,1,0,0,2
+the-mongolz-vs-legacy-m1-mirage_test,3,The MongolZ,Legacy,2,0,2,2,0,1,0
+the-mongolz-vs-legacy-m1-mirage_test,4,The MongolZ,Legacy,0,1,-1,0,1,0,1
+the-mongolz-vs-legacy-m1-mirage_test,5,The MongolZ,Legacy,1,0,1,1,0,1,0
+the-mongolz-vs-legacy-m1-mirage_test,6,The MongolZ,Legacy,0,1,-1,0,1,2,0
+the-mongolz-vs-legacy-m1-mirage_test,7,The MongolZ,Legacy,0,2,-2,0,2,3,0
+the-mongolz-vs-legacy-m1-mirage_test,8,The MongolZ,Legacy,0,3,-3,0,3,4,0
+the-mongolz-vs-legacy-m1-mirage_test,9,The MongolZ,Legacy,0,4,-4,0,4,0,1
+the-mongolz-vs-legacy-m1-mirage_test,10,The MongolZ,Legacy,1,0,1,1,0,0,2
+the-mongolz-vs-legacy-m1-mirage_test,11,The MongolZ,Legacy,2,0,2,2,0,0,3
+the-mongolz-vs-legacy-m1-mirage_test,12,The MongolZ,Legacy,3,0,3,3,0,0,4
+the-mongolz-vs-legacy-m1-mirage_test,13,Legacy,The MongolZ,0,4,-4,0,0,0,5
+the-mongolz-vs-legacy-m1-mirage_test,14,Legacy,The MongolZ,0,5,-5,0,1,1,0
+the-mongolz-vs-legacy-m1-mirage_test,15,Legacy,The MongolZ,1,0,1,1,0,2,0
+the-mongolz-vs-legacy-m1-mirage_test,16,Legacy,The MongolZ,2,0,2,2,0,3,0
+the-mongolz-vs-legacy-m1-mirage_test,17,Legacy,The MongolZ,3,0,3,3,0,0,1
+the-mongolz-vs-legacy-m1-mirage_test,18,Legacy,The MongolZ,0,1,-1,0,1,0,2
+the-mongolz-vs-legacy-m1-mirage_test,19,Legacy,The MongolZ,0,2,-2,0,2,0,3
+the-mongolz-vs-legacy-m1-mirage_test,20,Legacy,The MongolZ,0,3,-3,0,3,0,4
+the-mongolz-vs-legacy-m1-mirage_test,21,Legacy,The MongolZ,0,4,-4,0,4,0,5
+the-mongolz-vs-mouz-m2-mirage_test,1,MOUZ,The MongolZ,0,0,0,0,0,1,0
+the-mongolz-vs-mouz-m2-mirage_test,2,MOUZ,The MongolZ,0,1,-1,0,1,0,1
+the-mongolz-vs-mouz-m2-mirage_test,3,MOUZ,The MongolZ,1,0,1,1,0,0,2
+the-mongolz-vs-mouz-m2-mirage_test,4,MOUZ,The MongolZ,2,0,2,2,0,0,3
+the-mongolz-vs-mouz-m2-mirage_test,5,MOUZ,The MongolZ,3,0,3,3,0,1,0
+the-mongolz-vs-mouz-m2-mirage_test,6,MOUZ,The MongolZ,0,1,-1,0,1,2,0
+the-mongolz-vs-mouz-m2-mirage_test,7,MOUZ,The MongolZ,0,2,-2,0,2,0,1
+the-mongolz-vs-mouz-m2-mirage_test,8,MOUZ,The MongolZ,1,0,1,1,0,0,2
+the-mongolz-vs-mouz-m2-mirage_test,9,MOUZ,The MongolZ,2,0,2,2,0,0,3
+the-mongolz-vs-mouz-m2-mirage_test,10,MOUZ,The MongolZ,3,0,3,3,0,0,4
+the-mongolz-vs-mouz-m2-mirage_test,11,MOUZ,The MongolZ,4,0,4,4,0,1,0
+the-mongolz-vs-mouz-m2-mirage_test,12,MOUZ,The MongolZ,0,1,-1,0,1,0,1
+the-mongolz-vs-mouz-m2-mirage_test,13,The MongolZ,MOUZ,0,1,-1,0,0,1,0
+the-mongolz-vs-mouz-m2-mirage_test,14,The MongolZ,MOUZ,1,0,1,1,0,2,0
+the-mongolz-vs-mouz-m2-mirage_test,15,The MongolZ,MOUZ,2,0,2,2,0,3,0
+the-mongolz-vs-mouz-m2-mirage_test,16,The MongolZ,MOUZ,3,0,3,3,0,0,1
+the-mongolz-vs-mouz-m2-mirage_test,17,The MongolZ,MOUZ,0,1,-1,0,1,1,0
+the-mongolz-vs-mouz-m2-mirage_test,18,The MongolZ,MOUZ,1,0,1,1,0,0,1
+the-mongolz-vs-mouz-m2-mirage_test,19,The MongolZ,MOUZ,0,1,-1,0,1,0,2
+the-mongolz-vs-mouz-m2-mirage_test,20,The MongolZ,MOUZ,0,2,-2,0,2,0,3
+the-mongolz-vs-mouz-m2-mirage_test,21,The MongolZ,MOUZ,0,3,-3,0,3,1,0
+the-mongolz-vs-mouz-m2-mirage_test,22,The MongolZ,MOUZ,1,0,1,1,0,0,1
+the-mongolz-vs-nemiga-m2-dust2_test,1,Nemiga,The MongolZ,0,0,0,0,0,0,1
+the-mongolz-vs-nemiga-m2-dust2_test,2,Nemiga,The MongolZ,1,0,1,1,0,0,2
+the-mongolz-vs-nemiga-m2-dust2_test,3,Nemiga,The MongolZ,2,0,2,2,0,0,3
+the-mongolz-vs-nemiga-m2-dust2_test,4,Nemiga,The MongolZ,3,0,3,3,0,1,0
+the-mongolz-vs-nemiga-m2-dust2_test,5,Nemiga,The MongolZ,0,1,-1,0,1,0,1
+the-mongolz-vs-nemiga-m2-dust2_test,6,Nemiga,The MongolZ,1,0,1,1,0,1,0
+the-mongolz-vs-nemiga-m2-dust2_test,7,Nemiga,The MongolZ,0,1,-1,0,1,2,0
+the-mongolz-vs-nemiga-m2-dust2_test,8,Nemiga,The MongolZ,0,2,-2,0,2,3,0
+the-mongolz-vs-nemiga-m2-dust2_test,9,Nemiga,The MongolZ,0,3,-3,0,3,4,0
+the-mongolz-vs-nemiga-m2-dust2_test,10,Nemiga,The MongolZ,0,4,-4,0,4,5,0
+the-mongolz-vs-nemiga-m2-dust2_test,11,Nemiga,The MongolZ,0,5,-5,0,5,6,0
+the-mongolz-vs-nemiga-m2-dust2_test,12,Nemiga,The MongolZ,0,6,-6,0,6,0,1
+the-mongolz-vs-nemiga-m2-dust2_test,13,The MongolZ,Nemiga,0,1,-1,0,0,0,2
+the-mongolz-vs-nemiga-m2-dust2_test,14,The MongolZ,Nemiga,0,2,-2,0,1,0,3
+the-mongolz-vs-nemiga-m2-dust2_test,15,The MongolZ,Nemiga,0,3,-3,0,2,1,0
+the-mongolz-vs-nemiga-m2-dust2_test,16,The MongolZ,Nemiga,1,0,1,1,0,0,1
+the-mongolz-vs-nemiga-m2-dust2_test,17,The MongolZ,Nemiga,0,1,-1,0,1,1,0
+the-mongolz-vs-nemiga-m2-dust2_test,18,The MongolZ,Nemiga,1,0,1,1,0,2,0
+the-mongolz-vs-nemiga-m2-dust2_test,19,The MongolZ,Nemiga,2,0,2,2,0,3,0
+the-mongolz-vs-nemiga-m2-dust2_test,20,The MongolZ,Nemiga,3,0,3,3,0,0,1
+the-mongolz-vs-nemiga-m2-dust2_test,21,The MongolZ,Nemiga,0,1,-1,0,1,1,0
+the-mongolz-vs-nemiga-m2-dust2_test,22,The MongolZ,Nemiga,1,0,1,1,0,0,1
+the-mongolz-vs-nemiga-m2-dust2_test,23,The MongolZ,Nemiga,0,1,-1,0,1,0,2
+the-mongolz-vs-nemiga-m2-dust2_test,24,The MongolZ,Nemiga,0,2,-2,0,2,0,3
+the-mongolz-vs-nemiga-m2-dust2_test,25,The MongolZ,Nemiga,0,3,-3,0,3,1,0
+the-mongolz-vs-nemiga-m2-dust2_test,26,The MongolZ,Nemiga,1,0,1,1,0,0,1
+the-mongolz-vs-nemiga-m2-dust2_test,27,The MongolZ,Nemiga,0,1,-1,0,1,0,2
+the-mongolz-vs-nemiga-m2-dust2_test,28,Nemiga,The MongolZ,2,0,2,0,0,0,3
+the-mongolz-vs-nemiga-m2-dust2_test,29,Nemiga,The MongolZ,3,0,3,1,0,1,0
+the-mongolz-vs-nemiga-m2-dust2_test,30,Nemiga,The MongolZ,0,1,-1,0,1,2,0
+the-mongolz-vs-nemiga-m2-dust2_test,31,Nemiga,The MongolZ,0,2,-2,0,2,0,1
+the-mongolz-vs-nemiga-m2-dust2_test,32,Nemiga,The MongolZ,1,0,1,1,0,0,2
+the-mongolz-vs-nemiga-m2-dust2_test,33,Nemiga,The MongolZ,2,0,2,2,0,0,3
+the-mongolz-vs-nemiga-m2-dust2_test,34,The MongolZ,Nemiga,0,3,-3,0,0,0,4
+vitality-vs-fut-m1-mirage_test,1,Vitality,FUT,0,0,0,0,0,1,0
+vitality-vs-fut-m1-mirage_test,2,Vitality,FUT,0,1,-1,0,1,2,0
+vitality-vs-fut-m1-mirage_test,3,Vitality,FUT,0,2,-2,0,2,3,0
+vitality-vs-fut-m1-mirage_test,4,Vitality,FUT,0,3,-3,0,3,4,0
+vitality-vs-fut-m1-mirage_test,5,Vitality,FUT,0,4,-4,0,4,0,1
+vitality-vs-fut-m1-mirage_test,6,Vitality,FUT,1,0,1,1,0,1,0
+vitality-vs-fut-m1-mirage_test,7,Vitality,FUT,0,1,-1,0,1,0,1
+vitality-vs-fut-m1-mirage_test,8,Vitality,FUT,1,0,1,1,0,0,2
+vitality-vs-fut-m1-mirage_test,9,Vitality,FUT,2,0,2,2,0,0,3
+vitality-vs-fut-m1-mirage_test,10,Vitality,FUT,3,0,3,3,0,0,4
+vitality-vs-fut-m1-mirage_test,11,Vitality,FUT,4,0,4,4,0,0,5
+vitality-vs-fut-m1-mirage_test,12,Vitality,FUT,5,0,5,5,0,0,6
+vitality-vs-fut-m1-mirage_test,13,FUT,Vitality,0,6,-6,0,0,0,7
+vitality-vs-fut-m1-mirage_test,14,FUT,Vitality,0,7,-7,0,1,0,8
+vitality-vs-fut-m1-mirage_test,15,FUT,Vitality,0,8,-8,0,2,0,9
+vitality-vs-fut-m1-mirage_test,16,FUT,Vitality,0,9,-9,0,3,0,10
+vitality-vs-fut-m1-mirage_test,17,FUT,Vitality,0,10,-10,0,4,1,0
+vitality-vs-fut-m1-mirage_test,18,FUT,Vitality,1,0,1,1,0,2,0
+vitality-vs-fut-m1-mirage_test,19,FUT,Vitality,2,0,2,2,0,3,0
+vitality-vs-fut-m1-mirage_test,20,FUT,Vitality,3,0,3,3,0,4,0
+vitality-vs-fut-m1-mirage_test,21,FUT,Vitality,4,0,4,4,0,0,1
+vitality-vs-fut-m1-mirage_test,22,FUT,Vitality,0,1,-1,0,1,0,2
+vitality-vs-fut-m2-dust2_test,1,FUT,Vitality,0,0,0,0,0,1,0
+vitality-vs-fut-m2-dust2_test,2,FUT,Vitality,0,1,-1,0,1,2,0
+vitality-vs-fut-m2-dust2_test,3,FUT,Vitality,0,2,-2,0,2,3,0
+vitality-vs-fut-m2-dust2_test,4,FUT,Vitality,0,3,-3,0,3,4,0
+vitality-vs-fut-m2-dust2_test,5,FUT,Vitality,0,4,-4,0,4,0,1
+vitality-vs-fut-m2-dust2_test,6,FUT,Vitality,1,0,1,1,0,0,2
+vitality-vs-fut-m2-dust2_test,7,FUT,Vitality,2,0,2,2,0,0,3
+vitality-vs-fut-m2-dust2_test,8,FUT,Vitality,3,0,3,3,0,0,4
+vitality-vs-fut-m2-dust2_test,9,FUT,Vitality,4,0,4,4,0,1,0
+vitality-vs-fut-m2-dust2_test,10,FUT,Vitality,0,1,-1,0,1,0,1
+vitality-vs-fut-m2-dust2_test,11,FUT,Vitality,1,0,1,1,0,0,2
+vitality-vs-fut-m2-dust2_test,12,FUT,Vitality,2,0,2,2,0,0,3
+vitality-vs-fut-m2-dust2_test,13,Vitality,FUT,0,3,-3,0,0,1,0
+vitality-vs-fut-m2-dust2_test,14,Vitality,FUT,1,0,1,1,0,2,0
+vitality-vs-fut-m2-dust2_test,15,Vitality,FUT,2,0,2,2,0,3,0
+vitality-vs-fut-m2-dust2_test,16,Vitality,FUT,3,0,3,3,0,0,1
+vitality-vs-fut-m2-dust2_test,17,Vitality,FUT,0,1,-1,0,1,0,2
+vitality-vs-fut-m2-dust2_test,18,Vitality,FUT,0,2,-2,0,2,0,3
+vitality-vs-fut-m2-dust2_test,19,Vitality,FUT,0,3,-3,0,3,1,0
+vitality-vs-fut-m2-dust2_test,20,Vitality,FUT,1,0,1,1,0,0,1
+vitality-vs-fut-m2-dust2_test,21,Vitality,FUT,0,1,-1,0,1,0,2
+vitality-vs-fut-m2-dust2_test,22,Vitality,FUT,0,2,-2,0,2,0,3
+vitality-vs-natus-vincere-m2-mirage_test,1,NAVI,Vitality,0,0,0,0,0,0,1
+vitality-vs-natus-vincere-m2-mirage_test,2,NAVI,Vitality,1,0,1,1,0,0,2
+vitality-vs-natus-vincere-m2-mirage_test,3,NAVI,Vitality,2,0,2,2,0,1,0
+vitality-vs-natus-vincere-m2-mirage_test,4,NAVI,Vitality,0,1,-1,0,1,2,0
+vitality-vs-natus-vincere-m2-mirage_test,5,NAVI,Vitality,0,2,-2,0,2,3,0
+vitality-vs-natus-vincere-m2-mirage_test,6,NAVI,Vitality,0,3,-3,0,3,0,1
+vitality-vs-natus-vincere-m2-mirage_test,7,NAVI,Vitality,1,0,1,1,0,1,0
+vitality-vs-natus-vincere-m2-mirage_test,8,NAVI,Vitality,0,1,-1,0,1,0,1
+vitality-vs-natus-vincere-m2-mirage_test,9,NAVI,Vitality,1,0,1,1,0,0,2
+vitality-vs-natus-vincere-m2-mirage_test,10,NAVI,Vitality,2,0,2,2,0,0,3
+vitality-vs-natus-vincere-m2-mirage_test,11,NAVI,Vitality,3,0,3,3,0,1,0
+vitality-vs-natus-vincere-m2-mirage_test,12,NAVI,Vitality,0,1,-1,0,1,2,0
+vitality-vs-natus-vincere-m2-mirage_test,13,Vitality,NAVI,2,0,2,0,0,3,0
+vitality-vs-natus-vincere-m2-mirage_test,14,Vitality,NAVI,3,0,3,1,0,4,0
+vitality-vs-natus-vincere-m2-mirage_test,15,Vitality,NAVI,4,0,4,2,0,5,0
+vitality-vs-natus-vincere-m2-mirage_test,16,Vitality,NAVI,5,0,5,3,0,6,0
+vitality-vs-natus-vincere-m2-mirage_test,17,Vitality,NAVI,6,0,6,4,0,0,1
+vitality-vs-natus-vincere-m2-mirage_test,18,Vitality,NAVI,0,1,-1,0,1,0,2
+vitality-vs-natus-vincere-m2-mirage_test,19,Vitality,NAVI,0,2,-2,0,2,1,0
+vitality-vs-natus-vincere-m2-mirage_test,20,Vitality,NAVI,1,0,1,1,0,2,0
+vitality-vs-natus-vincere-m2-mirage_test,21,Vitality,NAVI,2,0,2,2,0,0,1
+vitality-vs-natus-vincere-m2-mirage_test,22,Vitality,NAVI,0,1,-1,0,1,1,0
+vitality-vs-natus-vincere-m3-dust2_test,1,Vitality,NAVI,0,0,0,0,0,0,1
+vitality-vs-natus-vincere-m3-dust2_test,2,Vitality,NAVI,1,0,1,1,0,0,2
+vitality-vs-natus-vincere-m3-dust2_test,3,Vitality,NAVI,2,0,2,2,0,1,0
+vitality-vs-natus-vincere-m3-dust2_test,4,Vitality,NAVI,0,1,-1,0,1,2,0
+vitality-vs-natus-vincere-m3-dust2_test,5,Vitality,NAVI,0,2,-2,0,2,0,1
+vitality-vs-natus-vincere-m3-dust2_test,6,Vitality,NAVI,1,0,1,1,0,0,2
+vitality-vs-natus-vincere-m3-dust2_test,7,Vitality,NAVI,2,0,2,2,0,0,3
+vitality-vs-natus-vincere-m3-dust2_test,8,Vitality,NAVI,3,0,3,3,0,0,4
+vitality-vs-natus-vincere-m3-dust2_test,9,Vitality,NAVI,4,0,4,4,0,1,0
+vitality-vs-natus-vincere-m3-dust2_test,10,Vitality,NAVI,0,1,-1,0,1,0,1
+vitality-vs-natus-vincere-m3-dust2_test,11,Vitality,NAVI,1,0,1,1,0,1,0
+vitality-vs-natus-vincere-m3-dust2_test,12,Vitality,NAVI,0,1,-1,0,1,0,1
+vitality-vs-natus-vincere-m3-dust2_test,13,NAVI,Vitality,0,1,-1,0,0,1,0
+vitality-vs-natus-vincere-m3-dust2_test,14,NAVI,Vitality,1,0,1,1,0,0,1
+vitality-vs-natus-vincere-m3-dust2_test,15,NAVI,Vitality,0,1,-1,0,1,0,2
+vitality-vs-natus-vincere-m3-dust2_test,16,NAVI,Vitality,0,2,-2,0,2,0,3
+vitality-vs-natus-vincere-m3-dust2_test,17,NAVI,Vitality,0,3,-3,0,3,0,4
+vitality-vs-natus-vincere-m3-dust2_test,18,NAVI,Vitality,0,4,-4,0,4,1,0
+vitality-vs-natus-vincere-m3-dust2_test,19,NAVI,Vitality,1,0,1,1,0,0,1

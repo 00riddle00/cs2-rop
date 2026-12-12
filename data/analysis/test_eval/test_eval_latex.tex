@@ -1,0 +1,123 @@
+% ===================================================================================================
+% BLOCK 1 - Results paragraph. Paste inside \section{Results}, after the "Effect Sizes" subsection.
+% ===================================================================================================
+
+\subsection{Held-out Test Set}
+\label{sec:res-test}
+
+The final models, refitted on all 60 training games with the tuning chosen by cross-validation, were
+scored once on 42 held-out games (21 per map) under an evaluation fixed before scoring
+(Appendix~F). The per-time elastic net with spatial features had a mean log-loss of 0.430
+[0.399, 0.468] on Dust2 and 0.441 [0.417, 0.469] on Mirage, against 0.431 and 0.438 in
+cross-validation, and an AUC of 0.856 [0.825, 0.878] and 0.841 [0.822, 0.858], against 0.862 and
+0.859. Its log-loss was lower than that of $k$-NN, random forest, XGBoost and LightGBM on both maps,
+by 0.015 to 0.055 on Dust2 and 0.022 to 0.032 on Mirage, with every interval above zero. The pooled
+elastic net with spatial features had the lowest log-loss on both maps, 0.014 and 0.018 below the
+per-time elastic net, and the lowest log-loss in 13 of the 18 map--checkpoint cells.
+
+% ===================================================================================================
+% BLOCK 2 - Appendix F. Paste after the last results appendix. Needs figures/fig_test_validation.pdf.
+% ===================================================================================================
+
+\clearpage
+\section*{Appendix F. Held-out Test Set}
+
+\paragraph{Data.} The test set holds 42 games (21 on Dust2, 21 on Mirage) from PGL Bucharest 2026,
+IEM Beijing 2026 and the Thunderpick World Championship 2026, none of them in the training set:
+1,017 rounds, of which 419 (Dust2) and 431 (Mirage) are regulation, non-pistol rounds. The demos were
+parsed with the training pipeline. Player positions were assigned to the training nav areas, with the
+training callouts, regions and walking distances; map control was computed at the same 20 times. The
+features took the training column set, with the fixed fills of Part~3 for columns absent in the test
+games and no column removed for being constant.
+
+\paragraph{Models.} Each model of Figure~\ref{fig:model-comparison} was refitted on all training rounds
+of its map and checkpoint (all seconds for the pooled elastic nets) with the hyperparameters chosen
+by the $5 \times 5$ match-grouped cross-validation of Part~4, without re-tuning. The weights of the
+weighted ensemble were refitted on the members' out-of-fold training predictions. Recomputing the
+cross-validated log-loss of both per-time elastic nets with the frozen pipeline reproduced the
+Part~4 values at all 18 map--checkpoint cells (largest difference $3 \times 10^{-7}$).
+
+\paragraph{Evaluation.} The evaluation was fixed after the models were frozen and before the test
+features were read, and the test set was scored once. Rounds: regulation, non-pistol rounds live at
+each of the nine checkpoints. Metrics: log-loss (primary), AUC and Brier score per map, checkpoint and
+model, and the intercept and slope of a logistic recalibration of the predicted log-odds. Intervals:
+95\% percentile intervals from 2,000 bootstrap samples of whole test games within each map, all
+checkpoints of a game together. Averages over time are the plain mean of the nine checkpoints. Two
+claims were tested: (1) the cross-validated mean log-loss and AUC of the per-time elastic net with
+spatial features lie inside its test interval; (2) the log-loss gap of $k$-NN, random forest,
+XGBoost and LightGBM to that elastic net has an interval above zero (elastic net better), below zero
+(reversed) or across zero (inconclusive), per map and, for the two boosters, over both maps. All
+other comparisons are descriptive.
+
+\paragraph{Results.} Claim~1 holds for the log-loss on both maps and for the AUC on Dust2. On
+Mirage the cross-validated AUC (0.859) lies just above the test interval [0.822, 0.858]. Claim~2
+holds for all four learners on both maps (Table~\ref{tab:test}): the gaps are 0.055 [0.021, 0.100]
+($k$-NN), 0.020 [0.012, 0.027] (random forest), 0.015 [0.007, 0.024] (XGBoost) and 0.016
+[0.006, 0.025] (LightGBM) on Dust2, 0.032 [0.017, 0.046], 0.025 [0.015, 0.035], 0.022 [0.008, 0.036]
+and 0.025 [0.015, 0.036] on Mirage, and 0.019 [0.011, 0.027] (XGBoost) and 0.020 [0.014, 0.028]
+(LightGBM) over both maps.
+
+Descriptively, the pooled elastic net with spatial features had the lowest mean log-loss on both maps
+(0.417 and 0.423), 0.014 [0.006, 0.022] and 0.018 [0.004, 0.037] below the per-time elastic net, and
+the lowest log-loss in 13 of the 18 cells; an elastic net had the lowest log-loss in 17 cells and the
+weighted ensemble in one (Dust2, 30~s). In the per-time elastic net, the spatial features changed the
+mean log-loss by $-0.004$ [$-0.014$, 0.008] on Dust2 and $+0.006$ [$-0.005$, 0.017] on Mirage; in the
+pooled elastic net by $-0.025$ [$-0.037$, $-0.012$] and $-0.007$ [$-0.015$, 0.000]. The weighted
+ensemble was within 0.002 of the per-time elastic net on both maps. Calibration intercepts were
+between $-0.04$ and 0.01 on Dust2 and between 0.19 and 0.28 on Mirage for every model except $k$-NN
+(0.08); the CT win rate of the test rounds at 0~s was 0.504 on Dust2 and 0.587 on Mirage, against
+0.495 and 0.558 in training. Calibration slopes were between 0.91 and 1.49.
+
+\begin{table}[H]
+  \centering
+  \small
+  \setlength{\tabcolsep}{2pt}
+  \caption{Test-set results, mean over the nine checkpoints. Log-loss on the 21 test games of each
+    map with 95\% game-bootstrap intervals; CV: cross-validated log-loss on the training games
+    (Part~4); gap: log-loss minus the per-time elastic net with spatial features, with 95\%
+    intervals; Int., Slope: calibration intercept and slope.}
+  \label{tab:test}
+  \begin{tabular}{@{}lllllll@{}}
+    \toprule
+    Model & Test log-loss [95\% CI] & CV & Gap [95\% CI] & AUC & Int. & Slope \tabularnewline
+    \midrule
+    \multicolumn{7}{@{}l}{\textit{Dust2}} \tabularnewline
+    Per-time EN, + spatial & 0.430 [0.399, 0.468] & 0.431 & reference & 0.856 & 0.002 & 1.14 \tabularnewline
+    Per-time EN, baseline & 0.434 [0.397, 0.477] & 0.425 & 0.004 [$-$0.008, 0.014] & 0.853 & $-$0.007 & 1.09 \tabularnewline
+    Pooled EN, + spatial & 0.417 [0.383, 0.457] & 0.420 & $-$0.014 [$-$0.022, $-$0.006] & 0.863 & $-$0.015 & 1.08 \tabularnewline
+    Pooled EN, baseline & 0.441 [0.399, 0.489] & 0.422 & 0.011 [$-$0.007, 0.029] & 0.849 & $-$0.009 & 0.91 \tabularnewline
+    Weighted ensemble & 0.431 [0.400, 0.468] & 0.431 & 0.001 [$-$0.001, 0.003] & 0.854 & $-$0.005 & 1.15 \tabularnewline
+    Mean of EN, LightGBM & 0.433 [0.401, 0.471] & 0.438 & 0.003 [$-$0.001, 0.007] & 0.853 & $-$0.015 & 1.13 \tabularnewline
+    Mean of XGBoost, LightGBM & 0.445 [0.411, 0.485] & 0.456 & 0.014 [0.006, 0.023] & 0.845 & $-$0.025 & 1.07 \tabularnewline
+    XGBoost & 0.446 [0.412, 0.485] & 0.459 & 0.015 [0.007, 0.024] & 0.845 & $-$0.017 & 1.10 \tabularnewline
+    LightGBM & 0.446 [0.411, 0.488] & 0.458 & 0.016 [0.006, 0.025] & 0.844 & $-$0.035 & 1.03 \tabularnewline
+    Random forest & 0.450 [0.421, 0.483] & 0.463 & 0.020 [0.012, 0.027] & 0.845 & 0.002 & 1.35 \tabularnewline
+    k-nearest neighbours & 0.486 [0.445, 0.534] & 0.479 & 0.055 [0.021, 0.100] & 0.831 & 0.013 & 1.31 \tabularnewline
+    \midrule
+    \multicolumn{7}{@{}l}{\textit{Mirage}} \tabularnewline
+    Per-time EN, + spatial & 0.441 [0.417, 0.469] & 0.438 & reference & 0.841 & 0.269 & 1.08 \tabularnewline
+    Per-time EN, baseline & 0.435 [0.411, 0.460] & 0.444 & $-$0.006 [$-$0.017, 0.005] & 0.850 & 0.263 & 1.21 \tabularnewline
+    Pooled EN, + spatial & 0.423 [0.405, 0.441] & 0.436 & $-$0.018 [$-$0.037, $-$0.004] & 0.854 & 0.189 & 1.25 \tabularnewline
+    Pooled EN, baseline & 0.430 [0.407, 0.453] & 0.436 & $-$0.011 [$-$0.028, 0.004] & 0.852 & 0.260 & 1.21 \tabularnewline
+    Weighted ensemble & 0.442 [0.419, 0.471] & 0.439 & 0.001 [0.000, 0.003] & 0.840 & 0.269 & 1.07 \tabularnewline
+    Mean of EN, LightGBM & 0.446 [0.422, 0.474] & 0.446 & 0.005 [0.001, 0.009] & 0.838 & 0.264 & 1.08 \tabularnewline
+    Mean of XGBoost, LightGBM & 0.462 [0.437, 0.488] & 0.468 & 0.021 [0.010, 0.031] & 0.830 & 0.263 & 1.02 \tabularnewline
+    XGBoost & 0.464 [0.440, 0.488] & 0.475 & 0.022 [0.008, 0.036] & 0.833 & 0.260 & 1.09 \tabularnewline
+    LightGBM & 0.466 [0.439, 0.497] & 0.468 & 0.025 [0.015, 0.036] & 0.826 & 0.276 & 0.94 \tabularnewline
+    Random forest & 0.466 [0.443, 0.491] & 0.465 & 0.025 [0.015, 0.035] & 0.829 & 0.208 & 1.23 \tabularnewline
+    k-nearest neighbours & 0.473 [0.452, 0.495] & 0.484 & 0.032 [0.017, 0.046] & 0.821 & 0.077 & 1.49 \tabularnewline
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_test_validation.pdf}
+  \caption{Held-out test set. (a)~Log-loss of the per-time and pooled elastic nets with spatial
+    features at each checkpoint on the test games (points, 95\% game-bootstrap intervals) and in
+    cross-validation on the training games (dashed lines). (b)~Mean log-loss over the nine
+    checkpoints of every model minus the per-time elastic net with spatial features, on the test
+    games (filled, 95\% intervals) and in cross-validation (open); values above zero favour the
+    elastic net.}
+  \label{fig:test-validation}
+\end{figure}

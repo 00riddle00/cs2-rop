@@ -24,6 +24,7 @@ execute:
   message: false
 params:
   map_name: "de_mirage"   # Dust2 has its own notebook: cs2_spatial_callouts_dust2_winstreak.qmd
+  test: false          # true: the held-out test games (quarto render <file> -P test:true)
 ---
 
 # Summary
@@ -73,10 +74,27 @@ project_dir <- here::here()   # repository root (found from cs2-rop.Rproj): the 
 # Map from the YAML `params` (same value when run chunk by chunk).
 map_name    <- if (exists("params") && !is.null(params$map_name)) params$map_name else "de_mirage"
 nav_dir     <- file.path(project_dir, "data/analysis/nav", map_name)
+# Held-out test games (params test: true, i.e. quarto render <this file> -P test:true): the same
+# features for the test games, read from the *_test inputs and written to *_test files. Nav areas,
+# callouts, regions and walking distances are training's (snapshot_areas_test.parquet comes from
+# cs2_nav_callouts.py --areas-from); the descriptive sections are skipped and no column is dropped
+# for being constant: the export takes training's column set, so no test statistic shapes the features.
+test_mode <- exists("params") && isTRUE(as.logical(params$test))
+sfx <- if (test_mode) "_test" else ""
+analysis_dir <- file.path(project_dir, paste0("data/analysis", sfx))
 # Rounds with the win-streak columns (R/build_winstreak.R; built here if missing or outdated).
-ensure_winstreak_files(project_dir)
-rounds_file <- file.path(project_dir, "data/analysis/rounds_winstreak.parquet")
-round_states_file <- file.path(project_dir, "data/analysis/round_states.parquet")
+if (test_mode) {
+  ws_out <- file.path(analysis_dir, "rounds_winstreak_test.parquet")
+  ws_src <- file.path(analysis_dir, "rounds_test.parquet")
+  if (!file.exists(ws_src)) stop(ws_src, " not found: build the test tables first.", call. = FALSE)
+  if (!file.exists(ws_out) || file.mtime(ws_out) < file.mtime(ws_src))
+    local({ project_dir <- project_dir; ws_suffix <- "_test"
+            source(file.path(project_dir, "R/build_winstreak.R"), local = TRUE) })
+} else {
+  ensure_winstreak_files(project_dir)
+}
+rounds_file <- file.path(analysis_dir, paste0("rounds_winstreak", sfx, ".parquet"))
+round_states_file <- file.path(analysis_dir, paste0("round_states", sfx, ".parquet"))
 # Optional: a filled-in copy of place_regions_template.csv (column 'region').
 region_file <- file.path(nav_dir, "place_regions.csv")
 
@@ -103,6 +121,14 @@ dense_step     <- 1
 # Pistol rounds (rounds 1 and 13) are a separate regime and stay out of the main files; with
 # export_pistol = TRUE their features are written to separate *_pistol files for Part 4.
 export_pistol  <- TRUE
+if (test_mode) {
+  run_nav_step  <- FALSE   # the training nav outputs are reused; never rebuilt from the test games
+  run_mc_step   <- FALSE   # map control for the test games is run by hand (command in the load chunk)
+  export_pistol <- FALSE   # the test evaluation scores regulation, non-pistol rounds only
+  # Placeholders for the inline numbers of the skipped univariate section.
+  top_early <- top_late <- list(feature = "(not computed for the test games)", auc = NA_real_)
+  spawn_dev <- NA_real_
+}
 
 n_workers <- start_parallel()
 theme_set(theme_minimal())
@@ -140,11 +166,19 @@ rescale01 <- \(v) { r <- range(v, na.rm = TRUE); if (!is.finite(diff(r)) || diff
 # These files are produced by cs2_nav_callouts.py (Python + awpy). Stop early with
 # instructions if that step has not been run for this map yet.
 nav_files <- file.path(nav_dir, c("nav_area_corners.parquet", "nav_areas.parquet",
-                                  "snapshot_areas.parquet"))
-nav_cmd_args <- c("run", "--with", "scipy", "--with", "scikit-learn", "python",
-                  "scripts/cs2_nav_callouts.py", "--map", map_name,
-                  "--snapshots", shQuote("data/processed/**/snapshots.parquet"),
-                  "--demo-dir", "demos", "--out", "data/analysis/nav", "--zones", "25")
+                                  paste0("snapshot_areas", sfx, ".parquet")))
+nav_cmd_args <- if (test_mode) {
+  c("run", "--with", "scipy", "--with", "scikit-learn", "python",
+    "scripts/cs2_nav_callouts.py", "--map", map_name,
+    "--snapshots", shQuote("data/processed_test/**/snapshots.parquet"),
+    "--out", "data/analysis/nav",
+    "--areas-from", paste0("data/analysis/nav/", map_name, "/nav_areas.parquet"), "--suffix", "_test")
+} else {
+  c("run", "--with", "scipy", "--with", "scikit-learn", "python",
+    "scripts/cs2_nav_callouts.py", "--map", map_name,
+    "--snapshots", shQuote("data/processed/**/snapshots.parquet"),
+    "--demo-dir", "demos", "--out", "data/analysis/nav", "--zones", "25")
+}
 
 # Outputs from an older version of the script are rebuilt too (version stamp).
 nav_version_needed <- "5"
@@ -229,20 +263,30 @@ if (!all(file.exists(nav_files))) {
 # mmap = FALSE everywhere: keeps the files unlocked so the Python steps can rewrite them.
 corners <- arrow::read_parquet(file.path(nav_dir, "nav_area_corners.parquet"), mmap = FALSE) |> as_tibble()
 areas   <- arrow::read_parquet(file.path(nav_dir, "nav_areas.parquet"), mmap = FALSE) |> as_tibble()
-sa      <- arrow::read_parquet(file.path(nav_dir, "snapshot_areas.parquet"), mmap = FALSE) |> as_tibble()
+sa      <- arrow::read_parquet(file.path(nav_dir, paste0("snapshot_areas", sfx, ".parquet")), mmap = FALSE) |> as_tibble()
 
 # Map control (awpy.map_control) at the snapshot ticks of every time in feature_times,
 # from scripts/cs2_map_control.py. Optional: without it the map-control feature sets are skipped.
-mc_file        <- file.path(nav_dir, "map_control.parquet")
-mc_places_file <- file.path(nav_dir, "map_control_places.parquet")
-mc_version_file <- file.path(nav_dir, "map_control_version.txt")
+mc_file        <- file.path(nav_dir, paste0("map_control", sfx, ".parquet"))
+mc_places_file <- file.path(nav_dir, paste0("map_control_places", sfx, ".parquet"))
+mc_version_file <- file.path(nav_dir, paste0("map_control_version", sfx, ".txt"))
 mc_times <- feature_times
 mc_cmd_args <- c("run", "python", "scripts/cs2_map_control.py", "--map", map_name,
-                 "--snapshots", shQuote("data/processed/**/snapshots.parquet"),
-                 "--rounds", "data/analysis/rounds.parquet", "--demo-dir", "demos",
+                 "--snapshots", shQuote(paste0("data/processed", sfx, "/**/snapshots.parquet")),
+                 "--rounds", paste0("data/analysis", sfx, "/rounds", sfx, ".parquet"),
+                 "--demo-dir", if (test_mode) "demos/testdemos" else "demos",
                  "--nav-out", "data/analysis/nav",
+                 if (test_mode) c("--suffix", "_test"),
                  "--times", as.character(mc_times),
                  "--methods", "reachability", "vision")
+# Test games: map control is part of training's feature set, so it must be there for every time.
+if (test_mode) {
+  mc_have <- if (file.exists(mc_file)) unique(arrow::read_parquet(mc_file, col_select = "snapshot_s", mmap = FALSE)$snapshot_s) else numeric()
+  if (!file.exists(mc_places_file) || !all(mc_times %in% mc_have))
+    stop("Map control for the test games is missing or lacks some prediction times. Run once from the ",
+         "project folder, then render again:\n  cd ", project_dir, "\n  uv ", paste(mc_cmd_args, collapse = " "),
+         call. = FALSE)
+}
 mc_needs_run <- function() {
   if (!file.exists(mc_file) || !file.exists(mc_version_file)) return(TRUE)
   if (!identical(trimws(readLines(mc_version_file, warn = FALSE)[1]), "1")) return(TRUE)
@@ -343,6 +387,7 @@ Stacked areas are the hardest case for the assignment. Catwalk and Mid sit above
 
 ```{r}
 #| label: qa-stacked-levels
+#| eval: !expr (!test_mode)
 sa |>
   filter(alive, place %in% c("Underpass", "Catwalk", "Middle")) |>
   count(place, assigned_by, place_reported) |>
@@ -359,6 +404,7 @@ Every nav area is drawn as a polygon and coloured by its callout. Areas whose ca
 
 ```{r}
 #| label: callout-map
+#| eval: !expr (!test_mode)
 #| fig-height: 9
 poly_df <- corners |>
   inner_join(areas |> select(area_id, place, region, centroid_z, size), by = "area_id") |>
@@ -388,6 +434,7 @@ Occupancy and deaths are counted per polygon and per side, with three rules:
 
 ```{r}
 #| label: occupancy-deaths
+#| eval: !expr (!test_mode)
 #| fig-height: 9
 alive_rows <- sa |> filter(alive, area_id >= 0, !is.na(side))
 
@@ -437,6 +484,7 @@ Raw death counts are highest where players spend the most time. Dividing deaths 
 
 ```{r}
 #| label: callout-risk
+#| eval: !expr (!test_mode)
 callout_stats <- area_stats |>
   group_by(side, place) |>
   summarise(alive_minutes = sum(alive_snapshots) / 60,  # snapshots are 1 s apart
@@ -457,6 +505,7 @@ Death locations are clustered per side to find hotspots. Density-based clusterin
 
 ```{r}
 #| label: dbscan-deaths
+#| eval: !expr (!test_mode)
 #| fig-height: 8
 min_pts <- 30   # roughly 1 % of each side's deaths
 
@@ -532,7 +581,8 @@ fill_zero <- \(v) coalesce(as.numeric(v), 0)
 # information in any training fold. Near-zero-variance filtering (caret::nearZeroVar) depends
 # on the distribution of the rows it is given, so it would look at the test matches too.
 drop_constant <- function(df, vars) {
-  if (!length(vars)) return(list(keep = vars, dropped = 0L))
+  # Test games: nothing is dropped here; the export applies training's column set instead.
+  if (!length(vars) || test_mode) return(list(keep = vars, dropped = 0L))
   ok <- vapply(df[vars], \(v) isTRUE(stats::sd(as.numeric(v), na.rm = TRUE) > 0), logical(1))
   list(keep = vars[ok], dropped = sum(!ok))
 }
@@ -645,6 +695,7 @@ All three go into PAM, because k-medoids accepts any dissimilarity and its medoi
 
 ```{r}
 #| label: setups
+#| eval: !expr (!test_mode)
 setup_mat <- spatial |>
   select(match_id, round_num, starts_with(paste0(setup_side, "_n_")),
          -any_of(paste0(setup_side, "_n_regions"))) |>
@@ -692,6 +743,7 @@ print(factoextra::fviz_silhouette(cluster::silhouette(setup_fit), print.summary 
 
 ```{r}
 #| label: setup-profiles
+#| eval: !expr (!test_mode)
 #| fig-height: 7
 as_tibble(P) |>
   mutate(setup = setup_keys$setup) |>
@@ -820,6 +872,7 @@ position_columns_at <- function(alive_snap, max_players = 5) {
 
 ```{r}
 #| label: slots-choose-k
+#| eval: !expr (!test_mode)
 # How well do k slots describe positions at the main snapshot (30 s)?
 slot_eval <- purrr::map_dfr(c("CT", "T"), \(sd_) {
   d <- alive_snap |> filter(side == sd_)
@@ -854,6 +907,7 @@ slot_eval |>
 
 ```{r}
 #| label: slots-map
+#| eval: !expr (!test_mode)
 #| fig-height: 6
 slots_main <- slot_features_at(alive_snap)
 slot_pts <- purrr::imap_dfr(slots_main$fits, \(f, sd_) f$d |> transmute(side = sd_, x, y, slot))
@@ -1242,6 +1296,7 @@ Before any model, each new feature is compared with the outcome on its own: the 
 
 ```{r}
 #| label: univariate-auc
+#| eval: !expr (!test_mode)
 #| fig-height: 7
 new_families <- c("streak", "target", "retake", "race", "carrier", "isolation", "firepower", "movement", "mc_objective")
 uni <- purrr::imap_dfr(time_data[paste0("t", snapshot_times)], \(td, nm) {
@@ -1269,6 +1324,7 @@ uni |>
 
 ```{r}
 #| label: univariate-top
+#| eval: !expr (!test_mode)
 uni_top <- uni |>
   filter(!is.na(auc)) |>
   mutate(strength = abs(auc - 0.5)) |>
@@ -1289,6 +1345,7 @@ At 30 s the strongest single new feature is `r top_early$feature` (AUC `r sprint
 
 ```{r}
 #| label: time-mc-descriptive
+#| eval: !expr (!test_mode)
 #| fig-height: 8
 mc_check <- time_data[paste0("t", snapshot_times)]
 if (any(lengths(purrr::map(mc_check, \(td) td$groups$map_control)) > 0)) {
@@ -1343,8 +1400,44 @@ features_long <- purrr::imap_dfr(time_data, \(td, nm) {
            map = map_name, snapshot_s = t_of(nm), .before = 1)
 })
 
-arrow::write_parquet(features_long, file.path(feature_dir, "round_features.parquet"))
-write.csv(group_tbl, file.path(feature_dir, "feature_groups.csv"), row.names = FALSE)
+# Test games: training's columns in training's order. A training column that the test games do
+# not have (a region nobody occupies, a fifth player) gets the fixed fill of its kind; a test
+# column that training does not have is left out.
+fill_value <- function(col) if (col == "T_lean_A") 0.5 else
+  if (grepl("dist|nn_mate", col) && col != "retake_distance") far_dist else 0
+align_to_training <- function(df, train_file) {
+  if (!file.exists(train_file)) stop("Training features not found: ", train_file,
+                                     " (render this notebook without test mode first).", call. = FALSE)
+  train_cols <- arrow::open_dataset(train_file)$schema$names
+  added   <- setdiff(train_cols, names(df))
+  dropped <- setdiff(names(df), train_cols)
+  for (v in added) df[[v]] <- fill_value(v)
+  df <- df[, train_cols]
+  # A column present at some times but not at others (a region nobody occupies at that time) is
+  # NA there after stacking the times: it gets the same fixed fill. Training leaves such cells NA
+  # because it drops the column at that time; the frozen model of that time then does not use it.
+  id_cols <- c("map", "match_id", "round_num", "snapshot_s", "outcome", "tick", "mc_snapshot_s")
+  na_filled <- 0L
+  for (v in setdiff(train_cols, id_cols)) {
+    i <- is.na(df[[v]])
+    if (any(i)) { df[[v]][i] <- fill_value(v); na_filled <- na_filled + sum(i) }
+  }
+  attr(df, "align") <- tibble(training_columns = length(train_cols), filled = length(added),
+                              na_cells_filled = na_filled, left_out = length(dropped),
+                              filled_names = paste(head(added, 8), collapse = ", "),
+                              left_out_names = paste(head(dropped, 8), collapse = ", "))
+  df
+}
+if (test_mode) {
+  features_long <- align_to_training(features_long, file.path(feature_dir, "round_features.parquet"))
+  print(kable(attr(features_long, "align"), caption = "Test features aligned to training's columns"))
+  arrow::write_parquet(features_long, file.path(feature_dir, "round_features_test.parquet"))
+  print(kable(count(features_long, snapshot_s, name = "rounds"),
+              caption = "Test rounds per prediction time (round_features_test.parquet)"))
+} else {
+  arrow::write_parquet(features_long, file.path(feature_dir, "round_features.parquet"))
+  write.csv(group_tbl, file.path(feature_dir, "feature_groups.csv"), row.names = FALSE)
+}
 
 group_tbl |> count(group, name = "features") |>
   kable(caption = paste0("Exported feature families (", nrow(features_long), " round x time rows, ",
@@ -1364,6 +1457,7 @@ Written to `data/analysis/features_winstreak/<map>/player_setup_labels.parquet` 
 
 ```{r}
 #| label: player-labels
+#| eval: !expr (!test_mode)
 pid_col <- if ("steamid" %in% names(sa)) "steamid" else "name"
 
 # Every player of every round of this map, with the side played in that round.
@@ -1469,7 +1563,13 @@ clean_dense <- function(dense) {
 }
 dense <- clean_dense(build_dense(main_regimes))
 
-arrow::write_parquet(dense, file.path(feature_dir, "round_features_dense.parquet"))
+if (test_mode) {
+  dense <- align_to_training(dense, file.path(feature_dir, "round_features_dense.parquet"))
+  print(kable(attr(dense, "align"), caption = "Dense test features aligned to training's columns"))
+  arrow::write_parquet(dense, file.path(feature_dir, "round_features_dense_test.parquet"))
+} else {
+  arrow::write_parquet(dense, file.path(feature_dir, "round_features_dense.parquet"))
+}
 dense |>
   group_by(snapshot_s = cut(snapshot_s, c(-1, 14, 29, 59, 89, 115),
                             labels = c("0-14 s", "15-29 s", "30-59 s", "60-89 s", "90-115 s"))) |>

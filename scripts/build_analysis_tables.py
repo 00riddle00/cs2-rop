@@ -51,6 +51,10 @@ TEAM_VARIANTS = {
     "Falcons": ["Team Falcons", "Falcons"],
     "Spirit": ["Team Spirit", "Spirit"],
     "Vitality": ["Team Vitality", "Vitality"],
+    # Teams that appear only in the held-out test set (late 2026 events).
+    "BetBoom": ["BB TEAM", "BetBoom Team", "BetBoom"],
+    "Nemiga": ["Nemiga Gaming", "Nemiga"],
+    "The MongolZ": ["The MongolZ"],
 }
 # Clan name as found in the demo -> one name per team.
 TEAM_ALIASES = {v: team for team, names in TEAM_VARIANTS.items() for v in names}

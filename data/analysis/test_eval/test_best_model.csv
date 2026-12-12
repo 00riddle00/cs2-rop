@@ -1,0 +1,19 @@
+"map","t","test_best","test_logLoss","cv_best","cv_logLoss"
+"de_dust2",0,"Per-time EN, + spatial",0.601568266367452,"Per-time EN, baseline",0.573333595471609
+"de_dust2",15,"Pooled EN, + spatial",0.579211034080624,"Pooled EN, baseline",0.558358846147934
+"de_dust2",30,"Weighted ensemble",0.539656946656882,"Pooled EN, + spatial",0.518425278296116
+"de_dust2",45,"Pooled EN, + spatial",0.497351186752072,"Pooled EN, + spatial",0.477890450086576
+"de_dust2",60,"Pooled EN, + spatial",0.455461800325548,"Pooled EN, + spatial",0.440947517376667
+"de_dust2",75,"Pooled EN, + spatial",0.396783505751416,"Pooled EN, + spatial",0.403717743777445
+"de_dust2",90,"Pooled EN, + spatial",0.310787657545142,"Pooled EN, baseline",0.345358969101897
+"de_dust2",105,"Pooled EN, + spatial",0.203796423673591,"Pooled EN, + spatial",0.249942179979093
+"de_dust2",115,"Pooled EN, + spatial",0.155961508356737,"Pooled EN, + spatial",0.198189987784757
+"de_mirage",0,"Pooled EN, baseline",0.604325701010165,"Weighted ensemble",0.586715714583814
+"de_mirage",15,"Pooled EN, + spatial",0.585886927092109,"Pooled EN, baseline",0.572654922448866
+"de_mirage",30,"Pooled EN, + spatial",0.516550952944413,"Pooled EN, baseline",0.518900283397982
+"de_mirage",45,"Pooled EN, + spatial",0.500232983118317,"Pooled EN, baseline",0.488849357916908
+"de_mirage",60,"Pooled EN, + spatial",0.443470664035655,"Pooled EN, + spatial",0.457977064684054
+"de_mirage",75,"Per-time EN, baseline",0.388051829601539,"Pooled EN, + spatial",0.405324348674426
+"de_mirage",90,"Pooled EN, + spatial",0.32706591449762,"Pooled EN, + spatial",0.351987107773841
+"de_mirage",105,"Per-time EN, + spatial",0.23621011775526,"Per-time EN, + spatial",0.243918292788723
+"de_mirage",115,"Pooled EN, + spatial",0.192414541635458,"Pooled EN, baseline",0.253815380661125

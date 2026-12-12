@@ -40,6 +40,9 @@ From the repo root (uv project; scipy and scikit-learn are added for this run on
 
     uv run --with scipy --with scikit-learn python scripts/cs2_nav_callouts.py --map de_mirage --snapshots "data/processed/**/snapshots.parquet" --demo-dir demos --out data/analysis/nav --zones 25
 
+Held-out games (test set), with the labels and distances of the training run:
+    uv run --with scipy --with scikit-learn python scripts/cs2_nav_callouts.py --map de_mirage --snapshots "data/processed_test/**/snapshots.parquet" --out data/analysis/nav --areas-from data/analysis/nav/de_mirage/nav_areas.parquet --suffix _test
+
 The snapshot files written by scripts/extract_awpy.py have x, y, z but no callout
 column, so ``--demo-dir`` is needed: the script reads ``last_place_name`` from
 demos/<match_id>.dem with awpy (demoparser2 as a fallback for awpy 2).
@@ -592,6 +595,11 @@ def main(argv=None):
     ap.add_argument("--min-obs", type=int, default=5)
     ap.add_argument("--min-share", type=float, default=0.5)
     ap.add_argument("--snap-dist", type=float, default=64.0)
+    ap.add_argument("--areas-from", default=None,
+                    help="nav_areas.parquet of an earlier run (the training games): reuse its callout "
+                         "labels and walking distances, only assign the new snapshots to areas, and "
+                         "write snapshot_areas<suffix>.parquet without touching the other outputs")
+    ap.add_argument("--suffix", default="", help="file-name suffix for --areas-from, e.g. _test")
     args = ap.parse_args(argv)
 
     out = Path(args.out) / args.map
@@ -626,6 +634,22 @@ def main(argv=None):
                                   snaps.area_id.to_numpy())
     if agree is not None:
         print(f"      agreement with awpy NavMesh.find_area on a sample: {agree:.3f}")
+
+    if args.areas_from:
+        # Held-out games: callouts and distances come from the training run, so nothing about the
+        # areas is learnt from these games; only their positions are placed on the mesh.
+        trained = pd.read_parquet(args.areas_from)
+        if not set(trained.area_id).issuperset(set(areas.area_id)):
+            sys.exit("--areas-from does not match this nav mesh (different area ids)")
+        keep_area_cols = ["area_id", "place"] + (["zone"] if "zone" in trained else []) + \
+                         [c for c in trained.columns if c.startswith("dist_to_")]
+        snaps = snaps.merge(trained[keep_area_cols], on="area_id", how="left")
+        target = out / f"snapshot_areas{args.suffix}.parquet"
+        if not args.suffix:
+            sys.exit("--areas-from needs a --suffix so that the training snapshot_areas.parquet is kept")
+        snaps.to_parquet(target, index=False)
+        print(f"[4/5] labels and distances from {args.areas_from}; done -> {target}")
+        return
 
     print("[4/5] labelling areas with callouts")
     if place_obs is not None:

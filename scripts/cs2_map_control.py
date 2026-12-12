@@ -22,6 +22,10 @@ Run once per map from the project folder, after cs2_nav_callouts.py::
 
     uv run python scripts/cs2_map_control.py --map de_mirage
 
+Held-out games (test set): same times as Part 3, test inputs, outputs with a suffix::
+
+    uv run python scripts/cs2_map_control.py --map de_mirage --snapshots "data/processed_test/**/snapshots.parquet" --rounds data/analysis_test/rounds_test.parquet --demo-dir demos/testdemos --suffix _test --times 0 15 30 35 40 45 50 55 60 65 70 75 80 85 90 95 100 105 110 115
+
 Matches recorded in several parts (a ``part`` column with more than one value) are
 skipped: their ticks are local to each part and would need the matching demo file.
 """
@@ -169,6 +173,9 @@ def main(argv=None):
     ap.add_argument("--methods", nargs="+", default=["reachability", "vision"],
                     choices=["reachability", "vision", "raycast"])
     ap.add_argument("--tick-rate", type=float, default=64.0)
+    ap.add_argument("--suffix", default="",
+                    help="output file-name suffix, e.g. _test for the held-out games (the area labels "
+                         "are still read from nav_areas.parquet of the training run)")
     args = ap.parse_args(argv)
 
     out = Path(args.nav_out) / args.map
@@ -220,9 +227,9 @@ def main(argv=None):
     keys = targets[["match_id", "round_num", "snapshot_s", "tick"]]
     summ = keys.merge(pd.DataFrame(summaries), on=["match_id", "tick"], how="inner")
     plc = keys.merge(pd.concat(places, ignore_index=True), on=["match_id", "tick"], how="inner")
-    _safe_write(summ, out / "map_control.parquet")
-    _safe_write(plc, out / "map_control_places.parquet")
-    (out / "map_control_version.txt").write_text(MC_OUTPUT_VERSION + "\n" + " ".join(methods))
+    _safe_write(summ, out / f"map_control{args.suffix}.parquet")
+    _safe_write(plc, out / f"map_control_places{args.suffix}.parquet")
+    (out / f"map_control_version{args.suffix}.txt").write_text(MC_OUTPUT_VERSION + "\n" + " ".join(methods))
     print(summ.groupby(["method", "snapshot_s"])[["ct", "t", "contested", "net_control"]]
               .mean().round(3).to_string())
     if failed:
