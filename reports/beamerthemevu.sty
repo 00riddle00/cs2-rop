@@ -10,17 +10,19 @@
 %                              section slides in the primary colour, a logo
 %                              in the corner; cambridge: CambridgeUS with
 %                              the dolphin colour theme, recoloured
-%   palette=purple|burgundy    purple, or VU burgundy (visual identity
-%                              guide, 2023)
+%   palette=purple|burgundy|blue
+%                              purple, VU burgundy (visual identity guide,
+%                              2023), or MIF blue (MIF style book)
 %   sectionslides=true|false   a slide with the section name at each section
 %   font=raleway|default       Raleway (VU's typeface for digital use), or
 %                              beamer's default font
+%   logo=vu|mif                the VU logo, or the MIF logo
 %
 % Logos (all optional; a missing file just means no logo). Override the
 % paths with \renewcommand after \usetheme:
 %   \logotitle  full logo, on the cambridge title slide
-%   \logowhite  full logo in white, on the minimal title and section slides
-%   \logotext   text part of the logo, in the corner of minimal content slides
+%   \logowhite  logo in white, on the minimal title and section slides
+%   \logotext   small logo in the corner of minimal content slides
 %
 % Commands it provides:
 %   \titleframe            the title slide
@@ -39,7 +41,8 @@
 \DeclareOptionBeamer{palette}{\def\vu@palette{#1}}
 \DeclareOptionBeamer{sectionslides}[true]{\def\vu@sectionslides{#1}}
 \DeclareOptionBeamer{font}{\def\vu@font{#1}}
-\ExecuteOptionsBeamer{look=minimal, palette=purple, sectionslides=true, font=raleway}
+\DeclareOptionBeamer{logo}{\def\vu@logo{#1}}
+\ExecuteOptionsBeamer{look=minimal, palette=purple, sectionslides=true, font=raleway, logo=vu}
 \ProcessOptionsBeamer
 
 \RequirePackage{etoolbox}
@@ -55,9 +58,10 @@
   }%
 }
 \vu@check{look}{\vu@look}{minimal,cambridge}
-\vu@check{palette}{\vu@palette}{purple,burgundy}
+\vu@check{palette}{\vu@palette}{purple,burgundy,blue}
 \vu@check{sectionslides}{\vu@sectionslides}{true,false}
 \vu@check{font}{\vu@font}{raleway,default}
+\vu@check{logo}{\vu@logo}{vu,mif}
 
 \newcommand{\vu@ifminimal}[2]{\ifdefstring{\vu@look}{minimal}{#1}{#2}}
 
@@ -81,11 +85,17 @@
   \definecolor{primary}{HTML}{7E0C6E}
   \definecolor{secondary}{HTML}{A5559A}
   \definecolor{light}{HTML}{CC9EC5}
-}{%
+}{}
+\ifdefstring{\vu@palette}{burgundy}{%
   \definecolor{primary}{HTML}{78003F}   % VU burgundy
   \definecolor{secondary}{HTML}{E64164} % VU rose (accent)
   \definecolor{light}{HTML}{DCDCDC}     % VU light grey
-}
+}{}
+\ifdefstring{\vu@palette}{blue}{%
+  \definecolor{primary}{HTML}{104A7E}   % MIF blue (MIF style book)
+  \definecolor{secondary}{HTML}{6DCDF4} % MIF light blue (accent)
+  \definecolor{light}{HTML}{6DCDF4}     % MIF light blue
+}{}
 \definecolor{textgrey}{HTML}{414141}    % VU dark grey, for body text
 
 % --- Look: minimal -----------------------------------------------------------
@@ -123,7 +133,7 @@
   \setbeamertemplate{headline}{%
     \vbox to 0pt{%
       \vskip 5mm%
-      \hbox to \paperwidth{\hfill\vulogo{4.5mm}{\logotext}\hspace*{7mm}}%
+      \hbox to \paperwidth{\hfill\vulogo{\vu@headlogo}{\logotext}\hspace*{7mm}}%
       \vss%
     }%
   }
@@ -187,7 +197,7 @@
           \vfill
           {\color{white}\usebeamerfont{section title}\insertsectionhead\par}
           \vfill
-          \hfill\vulogo{6mm}{\logowhite}
+          \hfill\vulogo{\vu@sectionlogo}{\logowhite}
         \end{frame}}%
     }%
   }{}
@@ -262,9 +272,22 @@
 
 % --- Logos -------------------------------------------------------------------
 
-\newcommand{\logotitle}{img/vu_logo.png}
-\newcommand{\logowhite}{img/vu_logo_white.png}
-\newcommand{\logotext}{img/vu_logo_text.png}
+% The MIF logos are round, as in the MIF presentation template (2025): the
+% emblem on light backgrounds, the line logo in white on dark ones. Being
+% round, they need more height than the wide VU logo in the slide corners.
+\ifdefstring{\vu@logo}{vu}{%
+  \newcommand{\logotitle}{img/vu_logo.png}
+  \newcommand{\logowhite}{img/vu_logo_white.png}
+  \newcommand{\logotext}{img/vu_logo_text.png}
+  \newcommand{\vu@headlogo}{4.5mm}
+  \newcommand{\vu@sectionlogo}{6mm}
+}{%
+  \newcommand{\logotitle}{img/mif_logo.png}
+  \newcommand{\logowhite}{img/mif_logo_white.png}
+  \newcommand{\logotext}{img/mif_logo.png}
+  \newcommand{\vu@headlogo}{8mm}
+  \newcommand{\vu@sectionlogo}{10mm}
+}
 
 % Insert a logo only if its file exists, so the deck compiles without it.
 % The logo files are trimmed to the logo itself, so the height given here is
