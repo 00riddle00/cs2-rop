@@ -1,0 +1,36 @@
+\begin{frame}{Held-out test set}
+
+  \begin{columns}[T]
+    \column{0.4\linewidth}
+      \centering \footnotesize
+      \begin{tabular}{lcc}
+        \toprule
+        Per-time EN, + spatial & Dust2 & Mirage \\
+        \midrule
+        Test log-loss & 0.430 & 0.441 \\
+        \quad 95\% CI & [0.399, 0.468] & [0.417, 0.469] \\
+        CV log-loss   & 0.431 & 0.438 \\
+        \midrule
+        Test AUC      & 0.856 & 0.841 \\
+        CV AUC        & 0.862 & 0.859 \\
+        \bottomrule
+      \end{tabular}
+    \column{0.15\linewidth}
+    \column{0.45\linewidth}
+    \centering
+      \begin{itemize}
+        \item 42 new games (21 per map) from later 2026 tournaments.
+        \item Models frozen on the 60 training games, scored once.
+        \item EN still beats $k$NN, RF, XGBoost and LightGBM on both maps.
+        \item Mirage: more CT wins than in training (0.59 vs 0.56), so probabilities are slightly
+          off.
+      \end{itemize}
+
+  \end{columns}
+  
+\end{frame}
+
+\begin{frame}{Held-out test set: test vs cross-validation}
+  \vspace{-12pt}
+  \fullfigure[0.92]{figures/fig_test_validation.pdf}
+\end{frame}

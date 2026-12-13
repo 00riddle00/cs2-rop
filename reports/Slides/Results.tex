@@ -1,0 +1,55 @@
+\begin{frame}[t]{Results}
+\setbeamercovered{transparent=40}
+
+\begin{itemize}
+    \item<1> Positions provide no detectable improvement.
+    \only<1>{%
+    \begin{itemize}
+        \item Positions: within the noise band at 30 games per map
+        \item Better than a shuffled copy, so not just noise.
+        \item Pooling all seconds into one elastic net helps more than the positions do.
+    \end{itemize}%
+    }
+    \only<2->{\item<2> Economy loses importance as the round progresses. By the end of a round, state is the most important predictor.}
+    \only<3->{\item<3> The split is important - if rounds bleed into both training and test sets, the results are overly optimistic.}
+    \item \textcite{cs2roundprediction} report 93.8\% accuracy with such a split.
+\end{itemize}
+
+\only<1>{%
+\fullfigure[0.6]{figures/fig_pooling_gain.pdf}
+}
+
+\only<2>{%
+\vfill
+\begin{center}
+Share of the base-rate log-loss removed (\%)\par\medskip
+\begin{tabular}{rrrrr}
+    \toprule
+    & \multicolumn{2}{c}{Dust2} & \multicolumn{2}{c}{Mirage} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    Time (s) & Economy & State & Economy & State \\
+    \midrule
+    0        & 16.7    & 17.6  & 14.6    & 14.7  \\
+    60       & 14.1    & 35.2  & 10.8    & 33.6  \\
+    105      & 5.9     & 61.7  & 3.3     & 60.5  \\
+    \bottomrule
+\end{tabular}
+\end{center}
+\vfill
+}
+
+\only<3>{%
+\vfill
+\begin{center}
+\begin{tabular}{lrr}
+    \toprule
+    AUC      & Random split & By match \\
+    \midrule
+    $k$NN    & 0.953        & 0.730    \\
+    Logistic & 0.835        & 0.849    \\
+    \bottomrule
+\end{tabular}
+\end{center}
+\vfill
+}
+\end{frame}
