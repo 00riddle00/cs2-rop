@@ -1,0 +1,74 @@
+% vim: set ft=tex tw=100 nu ai et ts=2 sw=2:
+% The methods pipeline on the Methods slide of the defence slides, compiled
+% to figures/methods_pipeline_slide.pdf. Rebuilt from that PDF (14 Dec 2026),
+% since its original source was not in the repository.
+% Build: latexmk -pdf methods_pipeline_slide.tex
+\documentclass[tikz,border=0.5pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+% A bullet with a hanging indent, and a grey italic subtitle.
+\newcommand{\bul}[1]{%
+  \par\vspace{1pt}\hangindent=0.7em\hangafter=1\noindent\textbullet\hspace{1.5pt}#1\par}
+\newcommand{\sub}[1]{{\color{black!65}\itshape #1}}
+\newcommand{\hd}[1]{{\small\bfseries #1}}
+
+\begin{document}
+\begin{tikzpicture}[
+    x=1pt, y=1pt, font=\footnotesize,
+    box/.style={draw, line width=0.5pt, rounded corners=2pt},
+    txt/.style={anchor=north west, inner sep=0pt, align=left,
+      execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+    col/.style={txt, text width=78pt},
+    arr/.style={line width=0.6pt, -stealth},
+    lab/.style={fill=white, inner sep=1pt, font=\footnotesize\itshape},
+  ]
+
+  % Top: the data
+  \draw[box, fill=black!6] (0.25, -0.25) rectangle (271.84, -14.2);
+  \node[txt, text width=266pt] at (3.2, -3.0)
+    {\hd{Data and exploratory analysis}\quad 60 map games, 1,257 rounds};
+
+  % Middle: the three analyses
+  \draw[box] (0, -28.62) rectangle (85, -144.55);
+  \draw[box] (93.5, -28.62) rectangle (178.5, -144.55);
+  \draw[box] (187, -28.62) rectangle (272, -144.55);
+  \node[col] at (3.2, -31.5) {%
+    \hd{State structure}\par\vspace{1pt}
+    \sub{each round at 30 s}\par\vspace{1.5pt}
+    \bul{PCA, parallel analysis}
+    \bul{Hopkins statistic}
+    \bul{choice of \textit{k}}
+    \bul{\textit{k}-means, PAM, hierarchical, DBSCAN}
+    \bul{benchmark: elastic net, PLS-DA, trees}};
+  \node[col] at (96.7, -31.5) {%
+    \hd{Spatial features}\par\vspace{1pt}
+    \sub{every player, every second}\par\vspace{1.5pt}
+    \bul{positions on the nav mesh, callouts}
+    \bul{hotspots, T setups, slots}
+    \bul{objective features: target, retake, race, isolation, map control}};
+  \node[col] at (190.2, -31.5) {%
+    \hd{Kill value}\par\vspace{1pt}
+    \sub{every kill}\par\vspace{1.5pt}
+    \bul{kills on the mesh}
+    \bul{\textit{P}(win) before and after each kill}
+    \bul{WPA and excess}
+    \bul{test: + location, placebo}};
+
+  % Bottom: the prediction
+  \draw[box] (0.25, -163.23) rectangle (271.84, -208.4);
+  \node[txt, text width=266pt] at (3.2, -166.4) {%
+    \hd{Prediction}\quad\sub{nine times, 0--115 s}\par
+    \bul{baseline (team state, bomb), + each position family, + all}
+    \bul{elastic net, \textit{k}-NN, random forest, XGBoost, LightGBM, ensembles}
+    \bul{pooled model over every second}};
+
+  % Arrows
+  \draw[arr] (42.5, -14.45) -- (42.5, -28.87);
+  \draw[arr] (136, -14.45) -- (136, -28.87);
+  \draw[arr] (178.75, -86.59) -- (186.75, -86.59);
+  \draw[arr] (42.5, -144.8) -- node[lab] {baseline} (42.5, -162.98);
+  \draw[arr] (136, -144.8) -- node[lab] {positions} (136, -162.98);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,83 @@
+% vim: set ft=tex tw=100 nu ai et ts=2 sw=2:
+% Schema of the analysis in the report (Methods), compiled to
+% figures/methods_pipeline.pdf. Derived from methods_pipeline_full.tex
+% (14 Dec 2026) by dropping the data details, the italic findings and the
+% shared-validation block; the output matches the committed PDF.
+% Compile with pdfLaTeX.
+\documentclass[11pt,border=0.5pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+
+% One bullet line with a hanging indent, so wrapped lines align with the text.
+\newcommand{\bul}[1]{\par\hangindent=0.75em\hangafter=1\noindent\textbullet\hspace{0.3em}#1}
+\newcommand{\stagehead}[2]{\noindent{\footnotesize\bfseries #1}\par\noindent\textit{#2}\par\vspace{1pt}}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\scriptsize,
+    box/.style={draw, rounded corners=2pt, line width=0.5pt, inner xsep=4pt, inner ysep=3.5pt,
+                anchor=north west,
+                execute at begin node={\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000
+                                       \setlength{\parskip}{0.4pt}}},
+    stage/.style={box, draw=none},
+    arr/.style={-{Stealth[length=4.5pt]}, line width=0.6pt},
+    lab/.style={font=\scriptsize\itshape, fill=white, inner sep=1.5pt},
+  ]
+  % Geometry: total width 6 in (15.24 cm), the report's text width.
+  \def\fullw{14.53cm}   % text width of a full-width box (15.24 cm minus inner sep and line)
+  \def\colw{4.40cm}     % text width of a stage box
+  \def\gap{0.45cm}
+
+  % ---- data and exploratory analysis ----------------------------------------
+  \node[box, text width=\fullw, fill=black!6] (data) at (0,0) {%
+    \noindent{\footnotesize\bfseries Data and exploratory analysis}};
+
+  % ---- three stages ---------------------------------------------------------
+  \node[stage, text width=\colw, below=6mm of data.south west, anchor=north west] (state) {%
+    \stagehead{State structure}{one snapshot per round at 30 s}
+    \bul{PCA with parallel analysis}
+    \bul{Hopkins statistic against a permuted null}
+    \bul{choice of $k$: indices, gap, BIC, match bootstrap}
+    \bul{$k$-means, PAM, hierarchical, mixtures, DBSCAN; ARI against buy types}
+    \bul{benchmark: elastic net, PLS-DA, tree ensembles}};
+
+  \node[stage, text width=\colw, right=\gap of state.north east, anchor=north west] (space) {%
+    \stagehead{Spatial features}{every player at every snapshot}
+    \bul{positions on the navigation mesh, labelled with callouts and regions}
+    \bul{death rate per callout; HDBSCAN hotspots}
+    \bul{T setups (PAM, chi-square); slots ($k$-means)}
+    \bul{objective features: target site, retake, race, carrier, isolation, firepower, movement,
+         map control}};
+
+  \node[stage, text width=\colw, right=\gap of space.north east, anchor=north west] (kill) {%
+    \stagehead{Kill value}{every kill event}
+    \bul{kills on the mesh: region, order, trade}
+    \bul{state model (elastic net, cross-fitted) gives $P$ before and after each kill}
+    \bul{WPA and excess, match-bootstrap intervals}
+    \bul{test: state, + kill, + location, placebo}};
+
+  % one common height for the three stage boxes
+  \path let \p1 = (state.south), \p2 = (space.south), \p3 = (kill.south)
+    in coordinate (rowbottom) at (0, {min(\y1, \y2, \y3)});
+  \foreach \n in {state, space, kill}
+    \draw[rounded corners=2pt, line width=0.5pt] (\n.north west) rectangle (\n.north east |- rowbottom);
+  \coordinate (rowmid) at ($(space.north)!0.5!(space.north |- rowbottom)$);
+
+  % ---- prediction -----------------------------------------------------------
+  \node[box, text width=\fullw] (pred) at ($(state.north west |- rowbottom) + (0,-7mm)$) {%
+    \noindent{\footnotesize\bfseries Prediction}\quad\textit{each round at nine times, 0--115 s}
+    \bul{feature sets: baseline (team state, bomb), then each position family, then all of them}
+    \bul{learners: elastic net, $k$-NN, random forest, XGBoost, LightGBM; averaged, weighted and
+         stacked ensembles}
+    \bul{pooled model over every second of the round, with and without positions}};
+
+  % ---- arrows ---------------------------------------------------------------
+  \draw[arr] (data.south -| state.north) -- (state.north);
+  \draw[arr] (data.south -| space.north) -- (space.north);
+  \draw[arr] (space.north east |- rowmid) -- (kill.north west |- rowmid);
+  \draw[arr] (state.north |- rowbottom) -- node[lab]{baseline features} (state.north |- pred.north);
+  \draw[arr] (space.north |- rowbottom) -- node[lab]{position features} (space.north |- pred.north);
+\end{tikzpicture}
+\end{document}
