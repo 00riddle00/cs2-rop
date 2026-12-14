@@ -39,15 +39,12 @@
 % --- Language and bibliography -----------------------------------------------
 
 \usepackage[english]{babel}
-\usepackage{subfiles}
-\usepackage{transparent}
 % For a deck in Lithuanian, uncomment the next line (English stays available).
 % \babelprovide[import, main]{lithuanian}
 
 \usepackage{csquotes} % quotes, wanted by biblatex with babel
 \usepackage[backend=biber, style=authoryear, maxcitenames=2, uniquename=false]{biblatex}
 \usepackage{graphicx}
-\usepackage{adjustbox}
 \usepackage{animate}
 
 \IfFileExists{bibliography.bib}{\addbibresource{bibliography.bib}}{}
@@ -94,9 +91,9 @@
   \fullfigure{figures/overview_diagram.pdf}
 \end{frame}
 
-\subfile{slides/gameplay_loop}
+\input{slides/gameplay_loop}
 
-\subfile{slides/features}
+\input{slides/features}
 
 % --- Methods -----------------------------------------------------------------
 \section{Methods}
@@ -125,10 +122,10 @@
     (pooled 15, per-time 2)\par}
 \end{frame}
 
-\subfile{slides/results}
+\input{slides/results}
 
 % --- Conclusions -------------------------------------------------------------
-\subfile{slides/conclusions}
+\input{slides/conclusions}
 
 % --- Backup slides (not counted in the page total) ---------------------------
 \appendix
@@ -143,7 +140,7 @@
   \end{itemize}
 \end{frame}
 
-\subfile{slides/held_out_test_set}
+\input{slides/held_out_test_set}
 
 % Some courses require this in the main part; move it before the conclusions.
 \begin{frame}{Use of AI tools}
@@ -161,6 +158,8 @@
   \printbibliography[heading=none]
 \end{frame}
 
-\subfile{slides/eda.tex}
+\input{slides/eda}
+
+\input{slides/reviewer_questions}
 
 \end{document}

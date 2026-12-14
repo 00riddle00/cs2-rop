@@ -1,0 +1,114 @@
+% vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
+
+% Backup slides for the three reviewer questions. Numbers: the paper (Q1),
+% the model-comparison cache and the frozen models (Q2, Q3).
+
+% The reviewers' question, quoted at the top of each slide.
+\newcommand{\reviewq}[1]{{\footnotesize\itshape\color{black!70}#1\par}\medskip}
+
+% --- Q1: random split -------------------------------------------------------
+\begin{frame}{Q1: random split versus held-out matches}
+  \reviewq{``Which time points, features and value of $k$ were used in the random-split
+    comparison? How would the results differ if entire rounds, rather than individual snapshots,
+    were held out?''}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \centering\small\setlength{\tabcolsep}{4pt}
+      \begin{tabular}{lcc}
+        \toprule
+        AUC & Random & By match \\
+        \midrule
+        $k$NN ($k=3$)       & 0.953 & 0.730 \\
+        Logistic regression & 0.835 & 0.849 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \small
+      \begin{itemize}
+        \item Setup of CS2\_RoundPrediction, rerun on our data: snapshots at the round start,
+          every 10\,s, 5 ticks after each kill and at the plant ($\sim$16 per round).
+        \item Split at random by \alert{snapshot}; scaler fitted on all data; $k = 3$.
+        \item Holding out \alert{rounds} removes the within-round leak but keeps the
+          within-match one (economy, teams, streaks): expected between the two (not run).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- Q2: correlated features and kNN ----------------------------------------
+% Numbers: R/knn_correlation_check.R, with the same folds, feature set and k
+% grid as the model comparison (outputs in data/analysis/knn_check/).
+\begin{frame}{Q2: correlated features and $k$NN}
+  \reviewq{``Variables such as equipment value, armor, health and players alive are strongly
+    correlated. How does this correlation affect the distance-based $k$NN model, and was any
+    feature weighting or dimensionality reduction considered?''}
+  \centering\scriptsize\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{vs original $k$NN} & \multicolumn{2}{c}{Gap to elastic net} \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+    $k$NN on & Dust2 & Mirage & Dust2 & Mirage \\
+    \midrule
+    Scaled features, 29--67 (original)      & ---       & ---       & $+0.048$ & $+0.046$ \\
+    PCA, 95\% of variance (12--34 comp.)    & $-0.001$  & $+0.001$  & $+0.047$ & $+0.047$ \\
+    Whitened PCA (Mahalanobis)              & $\mathbf{+0.074}$ & $\mathbf{+0.075}$ & $+0.122$
+      & $+0.121$ \\
+    Features kept by the elastic net         & $\mathbf{-0.014}$ & $-0.004$ & $+0.034$ & $+0.042$ \\
+    Team state only (11--19)                & $-0.011$  & $-0.001$  & $+0.037$ & $+0.045$ \\
+    \bottomrule
+  \end{tabular}
+  \par\medskip\raggedright\scriptsize
+  \begin{itemize}
+    \item CV log-loss, mean over 9 checkpoints; same folds and $k$ grid as the model comparison.
+      Bold: change clearly different from 0 (95\% interval); $+$ worse, $-$ better.
+      Every gap to the elastic net is clearly above 0.
+    \item Removing the correlation does not help (PCA); equalising every direction hurts
+      (whitening): the over-weighted strength direction is the useful one.
+    \item Dropping weak features helps a little, but every variant stays 0.03--0.05 behind the
+      elastic net (all intervals exclude 0): the gap is $k$NN itself, not the correlation.
+  \end{itemize}
+\end{frame}
+
+% --- Q3: feature families ---------------------------------------------------
+\begin{frame}{Q3: feature families and selection}
+  \reviewq{``How many features does each position feature family contain? Could a small set
+    of the most informative features, selected across families, improve the prediction?''}
+  \begin{columns}[T]
+    \begin{column}{0.60\textwidth}
+      \centering\scriptsize\setlength{\tabcolsep}{3pt}
+      \begin{tabular}{lrrrrr}
+        \toprule
+        & & \multicolumn{2}{c}{Kept by EN} & \multicolumn{2}{c}{$\Delta$ log-loss} \\
+        \cmidrule(lr){3-4} \cmidrule(lr){5-6}
+        Family & $n$ & Dust2 & Mirage & Dust2 & Mirage \\
+        \midrule
+        Team state (numeric) & 15 & 9.2 & 11.3 & --- & --- \\
+        Bomb & 4 & 1.4 & 1.6 & --- & --- \\
+        Compact & 10 & 3.8 & 5.9 & --- & --- \\
+        Target & 8 & 3.3 & 3.9 & --- & --- \\
+        Win streak & 2 & 0.4 & 1.3 & $+$0.0010 & $+$0.0013 \\
+        Retake & 3 & 0.8 & 1.0 & $+$0.0008 & $-$0.0001 \\
+        Race to site & 3 & 0.9 & 1.4 & $+$0.0010 & $-$0.0017 \\
+        Bomb carrier & 3 & 1.0 & 1.7 & $+$0.0014 & $-$0.0024 \\
+        Isolation & 6 & 2.7 & 3.8 & $-$0.0002 & $-$0.0013 \\
+        Firepower & 3 & 1.6 & 2.2 & $+$0.0024 & $-$0.0021 \\
+        Movement & 4 & 1.9 & 2.3 & $+$0.0025 & $-$0.0019 \\
+        Map control at objectives & 6 & 2.4 & 3.7 & $+$0.0010 & $+$0.0002 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \setbeamerfont{itemize/enumerate body}{size=\scriptsize}
+      \scriptsize
+      \begin{itemize}
+        \item Kept: non-zero coefficients in the final elastic net, mean of 9 checkpoints.
+        \item $\Delta$: change in log-loss when the family is added (negative = helps); all
+          within the noise band ($\pm$0.006).
+        \item Not used: region counts, map control by region, distances, raw positions.
+        \item Selection helps $k$NN (EN-kept features: $-0.014$ on Dust2), but the EN already
+          selects them itself (lasso); it stays 0.03--0.04 ahead.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
