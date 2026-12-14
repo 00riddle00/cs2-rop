@@ -299,7 +299,7 @@ def append_summary(path: Path, row: dict) -> None:
             rows = [r for r in csv.DictReader(f) if r["match_id"] != row["match_id"]]
     rows.append(row)
     with path.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=SUMMARY_FIELDS)
+        w = csv.DictWriter(f, fieldnames=SUMMARY_FIELDS, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 
