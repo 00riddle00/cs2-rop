@@ -1,0 +1,145 @@
+% vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
+% Speaker notes for the defence slides (data_mining_presentation.tex, as
+% submitted). Build: latexmk -pdf data_mining_presentation_speaker_notes.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+
+\setlist[itemize]{leftmargin=*, itemsep=3pt, topsep=4pt}
+\titleformat{\section}{\large\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{14pt}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+% A slide heading with its speaking time on the right.
+\newcommand{\slide}[2]{\section*{#1\hfill\normalfont\normalsize #2}}
+
+\begin{document}
+
+{\LARGE\bfseries Speaker notes: CS2 Round Outcome Prediction\par}
+\vspace{6pt}
+
+What to say on each slide of the submitted deck (the 25-page PDF on Moodle). The talk has up to 7
+minutes; the times below add up to 6:40, at about 130 words a minute. The lecturer picks the
+presenter, so everyone should know all slides. Then 3 minutes of questions from G8: answer in 30--40
+seconds, point to a backup slide.
+
+\slide{1. Title}{0:15}
+Good afternoon. We are group 1: Augustas, Petras, Titas and Tomas. Our project predicts who
+wins a round of Counter-Strike 2 from the state of the game, second by second.
+
+\slide{2. Overview}{1:15}
+\begin{itemize}
+  \item The question: can we give a live win probability for a CS2 round, from its state at any
+    second, and do player positions help?
+  \item The data: 60 professional map games, 30 on Dust2 and 30 on Mirage, with the round state
+    every second: positions, side, health, equipment and money.
+  \item We compared the elastic net, kNN, random forest, gradient boosting and ensembles, always
+    testing on whole matches held out from training, and judged them by log-loss, because we want
+    good probabilities, not just right or wrong.
+  \item Three findings. At the start of a round, the economy alone predicts almost as well as the
+    full state; once the fights begin, players alive and equipment take over, and by 105 seconds the
+    state removes about 61\% of the uncertainty.
+  \item The simple model wins: the elastic net is best in 17 of 18 map and time combinations, and
+    positions bring no detectable improvement.
+  \item And validation matters: a random split makes kNN look far better than it is, AUC 0.95
+    instead of 0.73.
+\end{itemize}
+
+\slide{3. Overview: what we did}{0:30}
+\begin{itemize}
+  \item The same story as a pipeline: the 1,257 rounds, grouped into economic, spatial and bomb
+    variables, go into linear models, trees, kNN and ensembles.
+  \item Three outcomes: a pooled elastic net is best in 15 of 18 cases, spatial variables give no
+    detectable improvement, and economy, players alive and equipment give most of the result.
+    Overall, the linear models performed best.
+\end{itemize}
+
+\slide{4. The gameplay}{0:35}
+\textit{If the animation doesn't play, the still image shows the same three panels.}
+\begin{itemize}
+  \item Quickly, how a round works. Two teams of five, terrorists and counter-terrorists.
+  \item A team wins by eliminating the other team (left panel). Terrorists can also win by planting
+    the bomb and letting it explode; counter-terrorists by defusing it or running out the clock
+    (middle panel).
+  \item Before every round, teams buy weapons, armour, grenades and defuse kits with money earned in
+    earlier rounds (right panel). That's why the economy matters at the start of a round.
+\end{itemize}
+
+\slide{5. Feature sets}{0:45, three steps}
+\begin{itemize}
+  \item Step 1, state features: the per-player stats on health, armour and equipment value can be considered the baseline. The advantage features can be though of as the team-wide state: the CT sum minus the T sum (example: CT HP - T HP, positive indicates CTs have an advantage HP). A distinct set is the economy only, which will come in handy later for checking its individual importance to prediction performance.
+  \item Step 2, the spatial features. They were constructed with increasing detail. Firstly, only the bomb site and time since the plant. Then, each player's distance to the sites were added. Then, map control by position slots, and finally all of them together.
+  \item Step 3, how we combine them: the player state is the baseline; we add each spatial family on
+    its own, then all of them. Every set is also compared with a shuffled copy of itself, so we can
+    tell real information from noise.
+\end{itemize}
+
+\slide{6. Methods}{0:40}
+\begin{itemize}
+  \item The data and exploratory analysis feed three analyses: the structure of the round state at
+    30 seconds, the spatial features for every player every second, and the value of each kill.
+  \item Prediction happens at nine checkpoints, from 0 to 115 seconds after the freeze time.
+  \item The key design choice: cross-validation holds out whole matches, five folds repeated five
+    times, so a model never sees the match it is tested on. Log-loss is the main metric.
+\end{itemize}
+
+\slide{7. Model comparison}{1:00}
+\begin{itemize}
+  \item Each column is a checkpoint, left Dust2, right Mirage. The top row is the best model's mean
+    probability on the team that actually won; it rises from about 56\% at the start of the round to
+    about 80\% near the end.
+  \item Every other tile shows how many percentage points a model is below the best one: the darker,
+    the worse.
+  \item The stars are almost all on the elastic nets: best in 17 of 18 cells, the pooled version in
+    15, the per-time one in 2. Trees, kNN and ensembles don't beat it; the only exception is Mirage
+    at the round start, where a weighted ensemble is ahead by 0.1 points.
+\end{itemize}
+
+\slide{8. Results}{1:10, three steps}
+\begin{itemize}
+  \item Step 1, positions: adding them to the team state changes the log-loss only within the noise
+    band, at 30 games per map.~They are better than a shuffled copy of themselves, so they carry
+    some information, just not enough to show. Pooling all seconds into one elastic net helps more
+    than the positions do.
+  \item Step 2, economy against state: at the start of a round, the economy removes 16.7\% of the
+    uncertainty on Dust2, almost as much as the full state, 17.6\%. By 105 seconds the economy is
+    down to about 6\%, while the state removes about 61\%, on both maps.
+  \item Step 3, the split: if snapshots are split at random, seconds of the same round land in both
+    training and test sets. On our data, kNN then reaches an AUC of 0.95; holding out whole matches
+    gives 0.73. Logistic regression barely changes. One earlier project reports 93.8\% accuracy with
+    exactly such a split.
+\end{itemize}
+
+\slide{9. Conclusions}{0:30}
+\begin{itemize}
+  \item The team state carries the prediction: the economy at the start, players alive and equipment
+    once the fights begin.
+  \item Positions and bomb information add nothing detectable once the state is known.
+  \item A regularized logistic model is the best learner in nearly all cases.
+  \item And for anyone doing this kind of work: hold out whole matches.
+  \item Thank you, we're happy to take questions.
+\end{itemize}
+
+\slide{Backup slides}{questions only}
+\begin{itemize}
+  \item \textbf{Limitations} (p.~14): sample size, later checkpoints hold only rounds still in
+    progress, no nested cross-validation, two maps and one period.
+  \item \textbf{Held-out test set} (p.~15--16): 42 new games from Thunderpick, PGL Bucharest and IEM
+    Beijing, after training ended; models frozen and scored once. Test log-loss 0.430 and 0.441,
+    about the same as cross-validation (0.431, 0.438); the elastic net still wins.
+  \item \textbf{Use of AI tools} (p.~17).
+  \item \textbf{References} (p.~18): empty in this version; mention CS2\_RoundPrediction (93.8\%
+    accuracy with a random split) out loud if needed.
+  \item \textbf{EDA} (p.~19--22): win shares by side, win conditions, alive players, buy types.
+  \item \textbf{Q1} (p.~23), random split details; \textbf{Q2} (p.~24), kNN and correlated features;
+    \textbf{Q3} (p.~25), feature families and selection. These answer G8's three review questions.
+\end{itemize}
+
+\end{document}
