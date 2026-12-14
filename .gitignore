@@ -220,6 +220,12 @@ _minted*
 # Report to be reviewed by us
 reports/G16_*.pdf
 
+# Animation frames of the gameplay slide
+#   Slides/GameplayLoop.tex builds its animation from these 201 PNG frames
+#   (about 23 MB), so the slides don't compile without them. They are kept in
+#   Overleaf only.
+reports/figures/frames/
+
 # -----------------------------------------------
 # Datasets
 # -----------------------------------------------
