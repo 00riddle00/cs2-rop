@@ -1,38 +1,43 @@
+% vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
+
 \begin{frame}{Exploratory data analysis}
 
-\only<1>{
-\centering
-\includegraphics[width=1.0\linewidth]{figures/cs2_combined_analysis/eda_shortening_win_share_by_condition_combined.pdf}
-}
+  \only<1>{
+    \centering
+    \includegraphics[width=1.0\linewidth]%
+      {figures/cs2_combined_analysis/eda_shortening_win_share_by_condition_combined.pdf}
+  }
 
-\only<2>{
-\centering
-\includegraphics[width=0.9\linewidth]{figures/cs2_combined_analysis/eda_shortening_alive_player_win_rate_heatmap.pdf}
-}
+  \only<2>{
+    \centering
+    \includegraphics[width=0.9\linewidth]%
+      {figures/cs2_combined_analysis/eda_shortening_alive_player_win_rate_heatmap.pdf}
+  }
 
-\only<3>{
-\centering
-\includegraphics[width=0.9\linewidth]{figures/cs2_combined_analysis/eda_shortening_buy_type_matchup_heatmap.pdf}
-}
+  \only<3>{
+    \centering
+    \includegraphics[width=0.9\linewidth]%
+      {figures/cs2_combined_analysis/eda_shortening_buy_type_matchup_heatmap.pdf}
+  }
 
-\only<4>{
-What we have from the EDA:
-\begin{itemize}
-    \item Win shares are evenly split for Dust 2, skewed towards CT wins on Mirage
-    \item The majority of rounds are won by elimination of a team
-    \item Player count and equipment value advantages are associated with higher win rates
-\end{itemize}
-}
+  \only<4>{
+    What we have from the EDA:
+    \begin{itemize}
+      \item Win shares are evenly split for Dust 2, skewed towards CT wins on Mirage
+      \item The majority of rounds are won by elimination of a team
+      \item Player count and equipment value advantages are associated with higher win rates
+    \end{itemize}
+  }
 
 \end{frame}
 
-% Backup slides for the three reviewer questions. Paste after the other backup slides
-% (after \appendix). Numbers: paper (Q1), the model-comparison cache and frozen models (Q2, Q3).
+% Backup slides for the three reviewer questions. Numbers: the paper (Q1),
+% the model-comparison cache and the frozen models (Q2, Q3).
 
 % The reviewers' question, quoted at the top of each slide.
 \providecommand{\reviewq}[1]{{\footnotesize\itshape\color{black!70}#1\par}\medskip}
 
-% --- Q1: random split -----------------------------------------------------------------
+% --- Q1: random split -------------------------------------------------------
 \begin{frame}{Q1: random split versus held-out matches}
   \reviewq{``Which time points, features and value of $k$ were used in the random-split
     comparison? How would the results differ if entire rounds, rather than individual snapshots,
@@ -62,8 +67,9 @@ What we have from the EDA:
   \end{columns}
 \end{frame}
 
-% --- Q2: correlated features and kNN --------------------------------------------------------
-% Numbers: R/knn_correlation_check.R (same folds, set and k grid as the model comparison; data/analysis/knn_check/).
+% --- Q2: correlated features and kNN ----------------------------------------
+% Numbers: R/knn_correlation_check.R, with the same folds, feature set and k
+% grid as the model comparison (outputs in data/analysis/knn_check/).
 \begin{frame}{Q2: correlated features and $k$NN}
   \reviewq{``Variables such as equipment value, armor, health and players alive are strongly
     correlated. How does this correlation affect the distance-based $k$NN model, and was any
@@ -77,7 +83,8 @@ What we have from the EDA:
     \midrule
     Scaled features, 29--67 (original)      & ---       & ---       & $+0.048$ & $+0.046$ \\
     PCA, 95\% of variance (12--34 comp.)    & $-0.001$  & $+0.001$  & $+0.047$ & $+0.047$ \\
-    Whitened PCA (Mahalanobis)              & $\mathbf{+0.074}$ & $\mathbf{+0.075}$  & $+0.122$ & $+0.121$ \\
+    Whitened PCA (Mahalanobis)              & $\mathbf{+0.074}$ & $\mathbf{+0.075}$ & $+0.122$
+      & $+0.121$ \\
     Features kept by the elastic net         & $\mathbf{-0.014}$ & $-0.004$ & $+0.034$ & $+0.042$ \\
     Team state only (11--19)                & $-0.011$  & $-0.001$  & $+0.037$ & $+0.045$ \\
     \bottomrule
@@ -94,8 +101,7 @@ What we have from the EDA:
   \end{itemize}
 \end{frame}
 
-% --- Q3: feature families -------------------------------------------------------------------
-\providecommand{\reviewq}[1]{{\footnotesize\itshape\color{black!70}#1\par}\medskip}
+% --- Q3: feature families ---------------------------------------------------
 \begin{frame}{Q3: feature families and selection}
   \reviewq{``How many features does each position feature family contain? Could a small set
     of the most informative features, selected across families, improve the prediction?''}

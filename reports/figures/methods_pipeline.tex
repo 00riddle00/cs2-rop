@@ -1,4 +1,5 @@
-% vim: set ft=tex tw=100 nu ai et ts=2 sw=2:
+% vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
+
 % Schema of the analysis in the report (Methods), compiled to
 % figures/methods_pipeline.pdf. Derived from methods_pipeline_full.tex
 % (14 Dec 2026) by dropping the data details, the italic findings and the
@@ -12,7 +13,8 @@
 
 % One bullet line with a hanging indent, so wrapped lines align with the text.
 \newcommand{\bul}[1]{\par\hangindent=0.75em\hangafter=1\noindent\textbullet\hspace{0.3em}#1}
-\newcommand{\stagehead}[2]{\noindent{\footnotesize\bfseries #1}\par\noindent\textit{#2}\par\vspace{1pt}}
+\newcommand{\stagehead}[2]{%
+  \noindent{\footnotesize\bfseries #1}\par\noindent\textit{#2}\par\vspace{1pt}}
 
 \begin{document}
 \begin{tikzpicture}[
@@ -62,7 +64,8 @@
   \path let \p1 = (state.south), \p2 = (space.south), \p3 = (kill.south)
     in coordinate (rowbottom) at (0, {min(\y1, \y2, \y3)});
   \foreach \n in {state, space, kill}
-    \draw[rounded corners=2pt, line width=0.5pt] (\n.north west) rectangle (\n.north east |- rowbottom);
+    \draw[rounded corners=2pt, line width=0.5pt] (\n.north west)
+      rectangle (\n.north east |- rowbottom);
   \coordinate (rowmid) at ($(space.north)!0.5!(space.north |- rowbottom)$);
 
   % ---- prediction -----------------------------------------------------------

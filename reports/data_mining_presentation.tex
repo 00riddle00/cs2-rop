@@ -1,5 +1,5 @@
-% vim:fenc=utf-8:nu:ai:si:et:ts=2:sts=2:sw=2:tw=100
-%
+% vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
+
 % Defence presentation of the CS2-ROP paper (data_mining_report.tex), built
 % on vu_beamer_template.tex. 7 minutes: about one minute per main slide.
 %
@@ -82,7 +82,8 @@
     \item \alert{Economy first, then the fights:} at the start, the economy alone predicts almost
       as well as the full state; then players alive and equipment take over, removing $\sim$61\%
       of the base-rate log-loss by 105\,s.
-    \item \alert{Simple wins:} the elastic net is best in 17 of 18 map--time combinations; positions: no detectable improvement.
+    \item \alert{Simple wins:} the elastic net is best in 17 of 18 map--time combinations;
+      positions: no detectable improvement.
     \item \alert{Validation matters:} a random split inflates $k$NN's AUC from 0.73 to 0.95.
   \end{itemize}
 \end{frame}
@@ -120,8 +121,8 @@
 \begin{frame}{Model comparison}
   \fullfigure[0.68]{figures/fig_model_heatmap.pdf}
   \vspace{-4pt}
- {\centering\footnotesize Elastic net best in \alert{17 of 18} cells
-  (pooled 15, per-time 2)\par}
+  {\centering\footnotesize Elastic net best in \alert{17 of 18} cells
+    (pooled 15, per-time 2)\par}
 \end{frame}
 
 \subfile{slides/results}

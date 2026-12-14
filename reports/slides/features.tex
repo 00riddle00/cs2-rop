@@ -1,44 +1,46 @@
+% vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
+
 \begin{frame}{Feature sets}
-\setbeamercovered{transparent=20}
+  \setbeamercovered{transparent=20}
 
-\begin{columns}
+  \begin{columns}
 
-\column{0.5\textwidth}
-\begin{uncoverenv}<1>
-\begin{block}{State features}
-\begin{itemize}
-    \item Player state ~ (HP, Armor, Equipment)
-    \item Advantage (CT - T)
-    \item Economy only
-\end{itemize}
-\end{block}
-\end{uncoverenv}
+    \column{0.5\textwidth}
+    \begin{uncoverenv}<1>
+      \begin{block}{State features}
+        \begin{itemize}
+          \item Player state ~ (HP, Armor, Equipment)
+          \item Advantage (CT - T)
+          \item Economy only
+        \end{itemize}
+      \end{block}
+    \end{uncoverenv}
 
-\column{0.5\textwidth}
-\begin{uncoverenv}<2>
-\begin{block}{Spatial features}
-\begin{itemize}
-    \item Plant site, time since bomb plant
-    \item Per-player distance to site
-    \item Map control by position slots
-    \item Everything
-\end{itemize}
-\end{block}
-\end{uncoverenv}
+    \column{0.5\textwidth}
+    \begin{uncoverenv}<2>
+      \begin{block}{Spatial features}
+        \begin{itemize}
+          \item Plant site, time since bomb plant
+          \item Per-player distance to site
+          \item Map control by position slots
+          \item Everything
+        \end{itemize}
+      \end{block}
+    \end{uncoverenv}
 
-\end{columns}
+  \end{columns}
 
-\begin{columns}
-\column{0.8\textwidth}
-\begin{uncoverenv}<3>
-\begin{block}{Combined features}
-\begin{itemize}
-    \item Player state (baseline)
-    \item Baseline + individual spatial feature sets
-    \item Baseline + all the spatial feature sets
-\end{itemize}
-\end{block}
-\end{uncoverenv}
-\end{columns}
+  \begin{columns}
+    \column{0.8\textwidth}
+    \begin{uncoverenv}<3>
+      \begin{block}{Combined features}
+        \begin{itemize}
+          \item Player state (baseline)
+          \item Baseline + individual spatial feature sets
+          \item Baseline + all the spatial feature sets
+        \end{itemize}
+      \end{block}
+    \end{uncoverenv}
+  \end{columns}
 
 \end{frame}

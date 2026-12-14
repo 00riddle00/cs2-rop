@@ -1,5 +1,6 @@
-\begin{frame}{Held-out test set}
+% vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
 
+\begin{frame}{Held-out test set}
   \begin{columns}[T]
     \column{0.4\linewidth}
       \centering \footnotesize
@@ -17,7 +18,7 @@
       \end{tabular}
     \column{0.15\linewidth}
     \column{0.45\linewidth}
-    \centering
+      \centering
       \begin{itemize}
         \item 42 new games (21 per map) from later 2026 tournaments.
         \item Models frozen on the 60 training games, scored once.
@@ -25,9 +26,7 @@
         \item Mirage: more CT wins than in training (0.59 vs 0.56), so probabilities are slightly
           off.
       \end{itemize}
-
   \end{columns}
-  
 \end{frame}
 
 \begin{frame}{Held-out test set: test vs cross-validation}
