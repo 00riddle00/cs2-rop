@@ -1,6 +1,5 @@
 % vim: set ft=tex tw=100 nu ai et ts=2 sts=2 sw=2:
-% Speaker notes for the defence slides (data_mining_presentation.tex, as
-% submitted). Build: latexmk -pdf data_mining_presentation_speaker_notes.tex
+% Speaker notes for the defense slides (data_mining_presentation.tex).
 \documentclass[11pt,a4paper]{article}
 
 \usepackage[T1]{fontenc}
@@ -26,13 +25,13 @@
 \vspace{6pt}
 
 What to say on each slide of the submitted deck (the 25-page PDF on Moodle). The talk has up to 7
-minutes; the times below add up to 6:40, at about 130 words a minute. The lecturer picks the
+minutes; the times below add up to 6:50, at about 130 words a minute. The lecturer picks the
 presenter, so everyone should know all slides. Then 3 minutes of questions from G8: answer in 30--40
 seconds, point to a backup slide.
 
 \slide{1. Title}{0:15}
-Good afternoon. We are group 1: Augustas, Petras, Titas and Tomas. Our project predicts who
-wins a round of Counter-Strike 2 from the state of the game, second by second.
+Good evening. We are group 1. Our project predicts who wins a round of Counter-Strike 2 from the
+state of the game, second by second.
 
 \slide{2. Overview}{1:15}
 \begin{itemize}
@@ -68,14 +67,20 @@ wins a round of Counter-Strike 2 from the state of the game, second by second.
   \item A team wins by eliminating the other team (left panel). Terrorists can also win by planting
     the bomb and letting it explode; counter-terrorists by defusing it or running out the clock
     (middle panel).
-  \item Before every round, teams buy weapons, armour, grenades and defuse kits with money earned in
+  \item Before every round, teams buy weapons, armor, grenades and defuse kits with money earned in
     earlier rounds (right panel). That's why the economy matters at the start of a round.
 \end{itemize}
 
-\slide{5. Feature sets}{0:45, three steps}
+\slide{5. Feature sets}{0:55, three steps}
 \begin{itemize}
-  \item Step 1, state features: the per-player stats on health, armour and equipment value can be considered the baseline. The advantage features can be though of as the team-wide state: the CT sum minus the T sum (example: CT HP - T HP, positive indicates CTs have an advantage HP). A distinct set is the economy only, which will come in handy later for checking its individual importance to prediction performance.
-  \item Step 2, the spatial features. They were constructed with increasing detail. Firstly, only the bomb site and time since the plant. Then, each player's distance to the sites were added. Then, map control by position slots, and finally all of them together.
+  \item Step 1, state features: the per-player stats on health, armor and equipment value can be
+    considered the baseline. The advantage features can be thought of as the team-wide state: the
+    CT sum minus the T sum (example: CT HP $-$ T HP, a positive value means the CTs are ahead). A
+    distinct set is the economy only, which will come in handy later for checking its individual
+    importance to prediction performance.
+  \item Step 2, the spatial features. They were constructed with increasing detail. Firstly, only
+    the bomb site and time since the plant. Then, each player's distance to the sites was added.
+    Then, map control by position slots, and finally all of them together.
   \item Step 3, how we combine them: the player state is the baseline; we add each spatial family on
     its own, then all of them. Every set is also compared with a shuffled copy of itself, so we can
     tell real information from noise.
@@ -105,7 +110,7 @@ wins a round of Counter-Strike 2 from the state of the game, second by second.
 \slide{8. Results}{1:10, three steps}
 \begin{itemize}
   \item Step 1, positions: adding them to the team state changes the log-loss only within the noise
-    band, at 30 games per map.~They are better than a shuffled copy of themselves, so they carry
+    band, at 30 games per map. They are better than a shuffled copy of themselves, so they carry
     some information, just not enough to show. Pooling all seconds into one elastic net helps more
     than the positions do.
   \item Step 2, economy against state: at the start of a round, the economy removes 16.7\% of the
