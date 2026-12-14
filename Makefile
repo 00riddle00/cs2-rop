@@ -33,8 +33,10 @@ SLIDES_TEX := $(REPORT_DIR)/data_mining_presentation.tex
 SLIDES_PDF := $(REPORT_DIR)/data_mining_presentation.pdf
 REVIEW_TEX := $(REPORT_DIR)/Peer_Review_of_G16_by_G1.tex
 REVIEW_PDF := $(REPORT_DIR)/Peer_Review_of_G16_by_G1.pdf
-LATEX_TEX := $(REPORT_TEX) $(SLIDES_TEX) $(REVIEW_TEX)
-LATEX_PDF := $(REPORT_PDF) $(SLIDES_PDF) $(REVIEW_PDF)
+NOTES_TEX := $(REPORT_DIR)/data_mining_presentation_speaker_notes.tex
+NOTES_PDF := $(REPORT_DIR)/data_mining_presentation_speaker_notes.pdf
+LATEX_TEX := $(REPORT_TEX) $(SLIDES_TEX) $(REVIEW_TEX) $(NOTES_TEX)
+LATEX_PDF := $(REPORT_PDF) $(SLIDES_PDF) $(REVIEW_PDF) $(NOTES_PDF)
 LATEXMK_FLAGS := -pdf -cd -interaction=nonstopmode -halt-on-error
 LATEXMK_CLEAN := -bibtex -e '$$clean_ext .= " nav snm vrb"'
 
@@ -49,7 +51,7 @@ endif
 .PHONY: analysis eda check-eda
 .PHONY: parse parse-all parse-dust2 parse-mirage
 .PHONY: pylint shlint lint
-.PHONY: overleaf-import report slides review latex clean-report clean-report-aux
+.PHONY: overleaf-import report slides speaker-notes review latex clean-report clean-report-aux
 .PHONY: clean check-env smoke-test
 
 # --- Default ------------------------------------------------------------------
@@ -83,8 +85,10 @@ help:
 		"keeping the PDFs"
 	@echo "  make report                   Compile the LaTeX report"
 	@echo "  make slides                   Compile the Beamer presentation"
+	@echo "  make speaker-notes            Compile the speaker notes of the presentation"
 	@echo "  make review                   Compile the peer review of group 16"
-	@echo "  make latex                    Compile the report, the presentation and the review"
+	@echo "  make latex                    Compile the report, the presentation, its speaker" \
+		"notes and the review"
 	@echo "  make clean-report-aux         Remove LaTeX temporary files, keeping the PDFs"
 	@echo "  make clean-report             Remove all generated LaTeX files, including the PDFs"
 	@echo "  make clean                    Remove generated caches and LaTeX temporary files"
@@ -243,10 +247,13 @@ report:
 slides:
 	$(call latexmk-build,$(SLIDES_TEX),Presentation,$(SLIDES_PDF))
 
+speaker-notes:
+	$(call latexmk-build,$(NOTES_TEX),Speaker notes,$(NOTES_PDF))
+
 review:
 	$(call latexmk-build,$(REVIEW_TEX),Peer review,$(REVIEW_PDF))
 
-latex: report slides review
+latex: report slides speaker-notes review
 
 # -bibtex also removes .bbl files; Beamer adds .nav, .snm and .vrb files.
 clean-report-aux:

@@ -184,8 +184,9 @@ Parquet files. See
 standalone Pandoc installation was needed for the tested workflow. RStudio
 bundles Quarto, but its CLI must also be accessible on `PATH` when using Make.
 
-The LaTeX targets (`make report`, `make slides`, `make review` and `make latex`)
-additionally require `latexmk`, BibTeX for the report and Biber for the presentation.
+The LaTeX targets (`make report`, `make slides`, `make speaker-notes`, `make review`
+and `make latex`) additionally require `latexmk`, BibTeX for the report and Biber for
+the presentation.
 For TeX Live, the following collections cover the identified direct and transitive
 dependencies of the final report:
 
@@ -746,10 +747,10 @@ Use `make help` for the full target list:
 - `make pylint`: Run Ruff and Black, including automatic fixes and formatting.
 - `make shlint`: Run ShellCheck and shfmt; these tools are installed separately.
 - `make lint`: Run Python and shell linting/formatting.
-- `make report` / `make slides` / `make review`: Compile the LaTeX report, the
-  presentation, or the peer review; see
+- `make report` / `make slides` / `make speaker-notes` / `make review`: Compile the
+  LaTeX report, the presentation, its speaker notes, or the peer review; see
   [Build the LaTeX documents](#build-the-latex-documents).
-- `make latex`: Compile all three LaTeX documents.
+- `make latex`: Compile all four LaTeX documents.
 - `make clean-report-aux`: Remove LaTeX temporary files, keeping the PDFs.
 - `make clean-report`: Remove all generated LaTeX files, including the PDFs.
 - `make clean`: Remove disposable caches and LaTeX temporary files, preserving
@@ -766,12 +767,14 @@ The report is written on
 At each submission, its source and PDF are copied to `reports/` and committed. Figures
 from `make eda` must be uploaded to Overleaf by hand.
 
-[`reports/`](./reports/) holds three LaTeX documents:
+[`reports/`](./reports/) holds four LaTeX documents:
 
 - [`data_mining_report.tex`](./reports/data_mining_report.tex): the paper, with its
   bibliography `bibliography.bib` and the `jmlr2e.sty` style file.
 - [`data_mining_presentation.tex`](./reports/data_mining_presentation.tex): the
   presentation, using the Beamer theme `beamerthemevu.sty` and the VU logos in `img/`.
+- [`data_mining_presentation_speaker_notes.tex`](./reports/data_mining_presentation_speaker_notes.tex):
+  what to say on each slide of the presentation.
 - [`Peer_Review_of_G16_by_G1.tex`](./reports/Peer_Review_of_G16_by_G1.tex): the peer
   review of group 16.
 
@@ -783,10 +786,11 @@ See [Quarto and LaTeX](#quarto-and-latex) for the compilation prerequisites and
 To compile the committed copies:
 
 ```text
-make report    # the paper
-make slides    # the presentation
-make review    # the peer review
-make latex     # all three
+make report         # the paper
+make slides         # the presentation
+make speaker-notes  # the speaker notes of the presentation
+make review         # the peer review
+make latex          # all four
 ```
 
 Each target always runs latexmk, which tracks the document's sources and recompiles only
