@@ -1,0 +1,87 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Page-1" id="rt-NZua6Yghmo8CM-Uxq">
+    <mxGraphModel dx="1129" dy="663" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-9" edge="1" parent="1" source="0SNm9EMwlpPlu_FZWm7e-1" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;entryX=0;entryY=0.5;entryDx=0;entryDy=0;curved=0;exitX=1;exitY=0.5;edgeStyle=orthogonalEdgeStyle;endArrow=classicThin;endFill=1;" target="0SNm9EMwlpPlu_FZWm7e-20">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="629.9999999999991" y="240.0000000000001" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;flipH=0;legacyAnchorPoints=0;" value="&lt;div&gt;Dust2: 30&lt;/div&gt;&lt;div&gt;Mirage: 30&lt;/div&gt;&lt;div&gt;1257 rounds&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="110" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-14" edge="1" parent="1" source="0SNm9EMwlpPlu_FZWm7e-4" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;curved=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;edgeStyle=orthogonalEdgeStyle;" target="0SNm9EMwlpPlu_FZWm7e-6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-22" edge="1" parent="1" source="0SNm9EMwlpPlu_FZWm7e-4" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;curved=0;exitX=1;exitY=0.25;edgeStyle=orthogonalEdgeStyle;" target="0SNm9EMwlpPlu_FZWm7e-5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="285" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-23" edge="1" parent="1" source="0SNm9EMwlpPlu_FZWm7e-4" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;curved=0;exitX=1;exitY=0.75;edgeStyle=orthogonalEdgeStyle;" target="0SNm9EMwlpPlu_FZWm7e-21">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="520" y="355" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-4" parent="1" style="rounded=1;html=1;roundedPerimeter=1;flipH=0;legacyAnchorPoints=0;labelWidth=2;spacing=0;verticalAlign=middle;spacingTop=11;" value="Model selection:&lt;br&gt;Linear models,&lt;br&gt;Trees, kNN,&lt;br&gt;Ensembles&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="130" x="380" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-19" edge="1" parent="1" source="0SNm9EMwlpPlu_FZWm7e-5" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;curved=0;edgeStyle=orthogonalEdgeStyle;" target="0SNm9EMwlpPlu_FZWm7e-8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="680" y="240" />
+              <mxPoint x="680" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;flipH=0;legacyAnchorPoints=0;" value="&lt;div&gt;Pooled EN models were best in 15/18 cases&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="530" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-17" edge="1" parent="1" source="0SNm9EMwlpPlu_FZWm7e-6" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;curved=0;edgeStyle=orthogonalEdgeStyle;" target="0SNm9EMwlpPlu_FZWm7e-8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="666" y="320" />
+              <mxPoint x="666" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;flipH=0;legacyAnchorPoints=0;" value="Spatial variables offer no detectable improvement" vertex="1">
+          <mxGeometry height="60" width="120" x="530" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;flipH=0;legacyAnchorPoints=0;" value="Linear models performed best" vertex="1">
+          <mxGeometry height="40" width="260" x="110" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-25" edge="1" parent="1" source="0SNm9EMwlpPlu_FZWm7e-20" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;labelPadding=0 4;curved=0;edgeStyle=orthogonalEdgeStyle;" target="0SNm9EMwlpPlu_FZWm7e-4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="380" y="320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-20" parent="1" style="rounded=1;roundedPerimeter=1;textDirection=ltr;autosizeText=0;fontSize=12;spacingTop=0;align=left;spacing=0;html=1;flipH=0;legacyAnchorPoints=0;verticalAlign=middle;spacingLeft=19;" value="&lt;div&gt;Variable groups:&lt;br&gt;Economic,&lt;br&gt;Spatial,&lt;br&gt;Bomb-related&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="120" x="245" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-24" edge="1" parent="1" source="0SNm9EMwlpPlu_FZWm7e-21" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;curved=0;edgeStyle=orthogonalEdgeStyle;" target="0SNm9EMwlpPlu_FZWm7e-8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="590" y="470" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="0SNm9EMwlpPlu_FZWm7e-21" parent="1" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;flipH=0;legacyAnchorPoints=0;" value="Economy, players alive and equipment gave most of the result" vertex="1">
+          <mxGeometry height="60" width="120" x="530" y="370" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
