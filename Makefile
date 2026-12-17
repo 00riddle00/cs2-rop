@@ -10,7 +10,7 @@
 # Optional development tools:
 #   Python:      ruff and black (installed via uv)
 #   Shell:       shellcheck and shfmt
-#   R:           lintr (installed via renv)
+#   R:           lintr and styler (installed via renv)
 #   LaTeX:       latexmk and a LaTeX distribution (including pdflatex, BibTeX and Biber)
 #   Analysis:    R 4.6.1 or 4.6.2 (packages via renv); EDA also needs Quarto and pdflatex
 # =============================================================================
@@ -80,7 +80,7 @@ help:
 	@echo "  make check-eda                Verify Quarto and LaTeX availability"
 	@echo "  make pylint                   Lint & format Python code"
 	@echo "  make shlint                   Lint & format shell scripts"
-	@echo "  make rlint                    Lint R code"
+	@echo "  make rlint                    Lint & format R code"
 	@echo "  make lint                     Run pylint, shlint & rlint"
 	@echo "  make check-env                Verify Python environment and baseline datasets"
 	@echo "  make smoke-test               Verify demos and compare parser output"
@@ -208,10 +208,13 @@ shlint:
 		-type f -name '*.sh' \
 		-exec shfmt -ln=bash -s -i 2 -bn -ci -sr -w {} +
 
-# --- Lint R code --------------------------------------------------------------
-# Settings and excluded folders are in .lintr.
+# --- Lint & format R code -----------------------------------------------------
+# lintr's settings and excluded folders are in .lintr; styler excludes the same
+# folders.
 rlint:
-	@echo "==> Linting R code"
+	@echo "==> Linting & formatting R code"
+	@$(RSCRIPT) -e 'styler::style_dir(".", filetype = c("R", "Rmd", "qmd"),' \
+		-e '  exclude_dirs = c("renv", "data", "notebooks"))'
 	@$(RSCRIPT) -e 'lintr::lint_dir(".", pattern = "(?i)[.](r|rmd|qmd)$$")'
 
 # --- Grouped dev tasks ---------------------------------------------------------

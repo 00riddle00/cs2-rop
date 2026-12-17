@@ -746,9 +746,10 @@ Use `make help` for the full target list:
   [Analysis in R](#analysis-in-r).
 - `make pylint`: Run Ruff and Black, including automatic fixes and formatting.
 - `make shlint`: Run ShellCheck and shfmt; these tools are installed separately.
-- `make rlint`: Run lintr on the R scripts and Quarto notebooks, with the settings in
-  `.lintr`; lintr is installed by `make setup-r`.
-- `make lint`: Run Python and shell linting/formatting and R linting.
+- `make rlint`: Run styler and lintr on the R scripts and Quarto notebooks, including
+  automatic formatting; lintr's settings are in `.lintr`. Both are installed by
+  `make setup-r`.
+- `make lint`: Run Python, shell and R linting/formatting.
 - `make report` / `make presentation` / `make speaker-notes` / `make review`: Compile
   the LaTeX report, the presentation, its speaker notes, or the peer review; see
   [Build the LaTeX documents](#build-the-latex-documents).
