@@ -10,6 +10,7 @@
 # Optional development tools:
 #   Python:      ruff and black (installed via uv)
 #   Shell:       shellcheck and shfmt
+#   R:           lintr (installed via renv)
 #   LaTeX:       latexmk and a LaTeX distribution (including pdflatex, BibTeX and Biber)
 #   Analysis:    R 4.6.1 or 4.6.2 (packages via renv); EDA also needs Quarto and pdflatex
 # =============================================================================
@@ -50,7 +51,7 @@ endif
 .PHONY: all help setup setup-r download-demos
 .PHONY: analysis eda check-eda
 .PHONY: parse parse-all parse-dust2 parse-mirage
-.PHONY: pylint shlint lint
+.PHONY: pylint shlint rlint lint
 .PHONY: overleaf-import report presentation speaker-notes review latex clean-report
 .PHONY: clean-report-aux
 .PHONY: clean check-env smoke-test
@@ -79,7 +80,8 @@ help:
 	@echo "  make check-eda                Verify Quarto and LaTeX availability"
 	@echo "  make pylint                   Lint & format Python code"
 	@echo "  make shlint                   Lint & format shell scripts"
-	@echo "  make lint                     Run pylint & shlint"
+	@echo "  make rlint                    Lint R code"
+	@echo "  make lint                     Run pylint, shlint & rlint"
 	@echo "  make check-env                Verify Python environment and baseline datasets"
 	@echo "  make smoke-test               Verify demos and compare parser output"
 	@echo "  make overleaf-import ZIP=...  Replace reports/ with an Overleaf export," \
@@ -206,6 +208,12 @@ shlint:
 		-type f -name '*.sh' \
 		-exec shfmt -ln=bash -s -i 2 -bn -ci -sr -w {} +
 
+# --- Lint R code --------------------------------------------------------------
+# Settings and excluded folders are in .lintr.
+rlint:
+	@echo "==> Linting R code"
+	@$(RSCRIPT) -e 'lintr::lint_dir(".", pattern = "(?i)[.](r|rmd|qmd)$$")'
+
 # --- Grouped dev tasks ---------------------------------------------------------
 check-env:
 	uv run --no-sync python -B scripts/verify.py check-env
@@ -214,7 +222,7 @@ smoke-test:
 	uv run --no-sync python -B scripts/verify.py smoke-test
 
 # Lint and also format (!) all supported languages (modifies files).
-lint: pylint shlint
+lint: pylint shlint rlint
 	@echo "==> Linting and formatting complete"
 
 # --- Overleaf import ----------------------------------------------------------

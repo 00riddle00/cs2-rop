@@ -1,0 +1,13 @@
+linters: linters_with_defaults(
+    line_length_linter = line_length_linter(100L),
+    # Short capitalized names for matrices (X, W, B_stab) and camelCase for
+    # arguments that caret and base R fix (classProbs, FUN).
+    object_name_linter = object_name_linter(
+      styles = c("snake_case", "symbols", "camelCase", "UPPERCASE"),
+      regexes = c(math = "^\\.?[A-Za-z][A-Za-z0-9]*(_[A-Za-z0-9]+)*$")
+    ),
+    # Flags every dplyr column name as an undefined global variable.
+    object_usage_linter = NULL
+  )
+exclusions: list("renv", "data", "notebooks")
+encoding: "UTF-8"
