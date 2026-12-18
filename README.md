@@ -641,9 +641,13 @@ To add a package, install it from an R session started in the repository root
 (`install.packages("name")`), use it in a script, then record it and commit the
 updated lockfile:
 
-```r
-renv::snapshot()
+```text
+make snapshot-r
 ```
+
+This runs `renv::snapshot()` and then `renv::status()`, each in a fresh R session. In an
+R session that has been running a while, `renv::snapshot()` can miss a package added
+since the session started.
 
 `.renvignore` keeps renv from scanning `data/`, `.venv/`, `notebooks/` and other
 non-R folders when it looks for packages used by the project.
@@ -733,6 +737,7 @@ Use `make help` for the full target list:
 
 - `make setup`: Install the Python environment with `uv sync`.
 - `make setup-r`: Install the R packages from `renv.lock` with `renv::restore()`.
+- `make snapshot-r`: Record the project's R packages in `renv.lock` and check it.
 - `make download-demos`: Verify and download all manifest recordings into the two
   raw directories.
 - `make check-env`: Verify Python, imports, demo headers, and baseline tables.

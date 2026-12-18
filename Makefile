@@ -48,7 +48,7 @@ ifneq (,$(wildcard .env))
 endif
 
 # --- Phony targets --------------------------------------------------------------
-.PHONY: all help setup setup-r download-demos
+.PHONY: all help setup setup-r snapshot-r download-demos
 .PHONY: analysis eda check-eda
 .PHONY: parse parse-all parse-dust2 parse-mirage
 .PHONY: pylint shlint rlint lint
@@ -68,6 +68,7 @@ help:
 	@echo "  make all                      Run setup and extract missing baseline matches"
 	@echo "  make setup                    Install Python dependencies"
 	@echo "  make setup-r                  Restore R packages and check Zstandard support"
+	@echo "  make snapshot-r               Record the R packages in renv.lock"
 	@echo "  make download-demos           Download and verify all manifest demos"
 	@echo "  make parse                    Extract baseline demos, skipping existing matches"
 	@echo "  make parse-all                Extract missing normal matches," \
@@ -110,6 +111,12 @@ setup-r:
 	$(RSCRIPT) \
 		-e 'zstd <- arrow::codec_is_available("zstd")' \
 		-e 'if (!zstd) stop("Arrow lacks Zstandard support; see README.md")'
+
+# Each Rscript call is a fresh R session, so status() reads the new renv.lock.
+snapshot-r:
+	@echo "==> Recording R packages in renv.lock"
+	$(RSCRIPT) -e 'renv::snapshot(prompt = FALSE)'
+	$(RSCRIPT) -e 'renv::status()'
 
 download-demos:
 	uv run --no-sync python -B scripts/download_demos.py
