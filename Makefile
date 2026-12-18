@@ -48,7 +48,7 @@ ifneq (,$(wildcard .env))
 endif
 
 # --- Phony targets --------------------------------------------------------------
-.PHONY: all help setup setup-r snapshot-r download-demos
+.PHONY: all help setup setup-r snapshot-r prune-r download-demos
 .PHONY: analysis eda check-eda
 .PHONY: parse parse-all parse-dust2 parse-mirage
 .PHONY: pylint shlint rlint lint
@@ -69,6 +69,8 @@ help:
 	@echo "  make setup                    Install Python dependencies"
 	@echo "  make setup-r                  Restore R packages and check Zstandard support"
 	@echo "  make snapshot-r               Record the R packages in renv.lock"
+	@echo "  make prune-r                  Sync the R packages with renv.lock, removing"
+	@echo "                                unrecorded ones"
 	@echo "  make download-demos           Download and verify all manifest demos"
 	@echo "  make parse                    Extract baseline demos, skipping existing matches"
 	@echo "  make parse-all                Extract missing normal matches," \
@@ -117,6 +119,14 @@ snapshot-r:
 	@echo "==> Recording R packages in renv.lock"
 	$(RSCRIPT) -e 'renv::snapshot(prompt = FALSE)'
 	$(RSCRIPT) -e 'renv::status()'
+
+# renv never prompts under Rscript, so the confirmation is asked here.
+prune-r:
+	@echo "==> Project library compared with renv.lock"
+	@$(RSCRIPT) -e 'renv::status()'
+	@printf 'Remove the packages not in renv.lock? [y/N] '; read ans; \
+		[ "$$ans" = y ] || { echo "Aborted."; exit 1; }
+	$(RSCRIPT) -e 'renv::restore(clean = TRUE, prompt = FALSE)'
 
 download-demos:
 	uv run --no-sync python -B scripts/download_demos.py

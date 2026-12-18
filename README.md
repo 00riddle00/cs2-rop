@@ -738,6 +738,8 @@ Use `make help` for the full target list:
 - `make setup`: Install the Python environment with `uv sync`.
 - `make setup-r`: Install the R packages from `renv.lock` with `renv::restore()`.
 - `make snapshot-r`: Record the project's R packages in `renv.lock` and check it.
+- `make prune-r`: Sync the R packages with `renv.lock`, removing the ones it doesn't
+  record; asks for confirmation first.
 - `make download-demos`: Verify and download all manifest recordings into the two
   raw directories.
 - `make check-env`: Verify Python, imports, demo headers, and baseline tables.
