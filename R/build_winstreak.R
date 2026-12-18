@@ -54,9 +54,13 @@ ws_root <- if (exists("project_dir") && dir.exists(file.path(project_dir, "data/
 # CS2_SUFFIX=_test, or a variable ws_suffix in the calling environment).
 ws_suffix <- local({
   arg <- grep("^--suffix=", commandArgs(trailingOnly = TRUE), value = TRUE)
-  if (length(arg)) sub("^--suffix=", "", arg[1]) else
-    if (exists("ws_suffix", inherits = TRUE)) get("ws_suffix", inherits = TRUE) else
-      Sys.getenv("CS2_SUFFIX", "")
+  if (length(arg)) {
+    sub("^--suffix=", "", arg[1])
+  } else if (exists("ws_suffix", inherits = TRUE)) {
+    get("ws_suffix", inherits = TRUE)
+  } else {
+    Sys.getenv("CS2_SUFFIX", "")
+  }
 })
 ws_dir <- file.path(ws_root, paste0("data/analysis", ws_suffix))
 if (!dir.exists(ws_dir)) stop(ws_dir, " not found (suffix '", ws_suffix, "').", call. = FALSE)
@@ -77,36 +81,44 @@ add_winstreaks <- function(rounds) {
       # a "half" starts whenever the teams switch sides
       half         = cumsum(row_number() == 1 | coalesce(ct_team != lag(ct_team), TRUE)),
       new_run_half = new_run | half != lag(half, default = 0L),
-      run_half     = cumsum(new_run_half)) |>
+      run_half     = cumsum(new_run_half)
+    ) |>
     group_by(match_id, run) |>
-    mutate(streak_after = row_number()) |>                 # streak of this round's winner, incl. this round
+    mutate(streak_after = row_number()) |> # streak of this round's winner, incl. this round
     group_by(match_id, run_half) |>
     mutate(streak_after_half = row_number()) |>
     group_by(match_id) |>
     mutate(
-      prev_winner   = lag(winner_team),
-      prev_streak   = lag(streak_after, default = 0L),
-      ct_streak     = ifelse(coalesce(prev_winner == ct_team, FALSE), prev_streak, 0L),
-      t_streak      = ifelse(coalesce(prev_winner == t_team, FALSE), prev_streak, 0L),
-      streak_diff   = ct_streak - t_streak,
-      start_t_team  = first(t_team),
-      t_start_streak  = ifelse(winner_team == start_t_team, streak_after, 0L),
-      ct_start_streak = ifelse(winner_team != start_t_team, streak_after, 0L)) |>
+      prev_winner = lag(winner_team),
+      prev_streak = lag(streak_after, default = 0L),
+      ct_streak = ifelse(coalesce(prev_winner == ct_team, FALSE), prev_streak, 0L),
+      t_streak = ifelse(coalesce(prev_winner == t_team, FALSE), prev_streak, 0L),
+      streak_diff = ct_streak - t_streak,
+      start_t_team = first(t_team),
+      t_start_streak = ifelse(winner_team == start_t_team, streak_after, 0L),
+      ct_start_streak = ifelse(winner_team != start_t_team, streak_after, 0L)
+    ) |>
     group_by(match_id, half) |>
     mutate(
       prev_winner_h  = lag(winner_team),
       prev_streak_h  = lag(streak_after_half, default = 0L),
       ct_streak_half = ifelse(coalesce(prev_winner_h == ct_team, FALSE), prev_streak_h, 0L),
-      t_streak_half  = ifelse(coalesce(prev_winner_h == t_team, FALSE), prev_streak_h, 0L)) |>
+      t_streak_half  = ifelse(coalesce(prev_winner_h == t_team, FALSE), prev_streak_h, 0L)
+    ) |>
     ungroup() |>
-    transmute(match_id, round_num, ct_streak, t_streak, streak_diff, ct_streak_half, t_streak_half,
-              t_start_streak, ct_start_streak) |>
+    transmute(
+      match_id, round_num, ct_streak, t_streak, streak_diff, ct_streak_half, t_streak_half,
+      t_start_streak, ct_start_streak
+    ) |>
     mutate(across(-c(match_id, round_num), as.integer))
 }
 
 write_csv_fast <- function(df, file) {
-  if (requireNamespace("readr", quietly = TRUE)) readr::write_csv(df, file) else
+  if (requireNamespace("readr", quietly = TRUE)) {
+    readr::write_csv(df, file)
+  } else {
     utils::write.csv(df, file, row.names = FALSE)
+  }
 }
 
 rounds <- read_parquet(ws_path("rounds", ".parquet"), mmap = FALSE) |> as_tibble()
@@ -137,7 +149,10 @@ if (file.exists(rse_file)) {
 write_csv_fast(
   rounds |> select(match_id, round_num, ct_team, t_team) |>
     left_join(streaks, by = c("match_id", "round_num")),
-  ws_path("winstreaks_winstreak", ".csv"))
+  ws_path("winstreaks_winstreak", ".csv")
+)
 
-message("Win streaks written for ", nrow(rounds), " rounds in ", n_distinct(rounds$match_id),
-        " matches (", basename(ws_dir), "/*_winstreak", ws_suffix, ".*)")
+message(
+  "Win streaks written for ", nrow(rounds), " rounds in ", n_distinct(rounds$match_id),
+  " matches (", basename(ws_dir), "/*_winstreak", ws_suffix, ".*)"
+)

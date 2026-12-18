@@ -80,7 +80,6 @@ dim(round_states)
 ```
 
 ```{r}
-
 unique_round_count <- round_states %>%
   group_by(match_id) %>%
   summarise(unique_rounds = n_distinct(round_num)) %>%
@@ -91,8 +90,6 @@ unique_round_count |> summary()
 
 unique_round_count %>%
   summarise(skew = skewness(unique_rounds))
-
-
 ```
 
 ## unique round filter (GLOBAL)
@@ -204,7 +201,6 @@ ggplot(round_end_health_long, aes(x = map, y = health, fill = team)) +
 ```
 
 ```{r}
-
 round_end_alive <- filtered_rounds_map %>%
   group_by(match_id, round_num, map) %>%
   filter(tick <= end_tick) %>%
@@ -240,8 +236,10 @@ ggplot(round_end_alive_long, aes(x = map, y = count, fill = team)) +
 ```{r}
 round_end_alive_long %>%
   count(map, team, count, name = "rounds") %>%
-  ggplot(aes(x = factor(count, levels = 0:5),
-             y = rounds, fill = team)) +
+  ggplot(aes(
+    x = factor(count, levels = 0:5),
+    y = rounds, fill = team
+  )) +
   geom_col(position = "dodge") +
   facet_wrap(~map) +
   labs(
@@ -284,7 +282,6 @@ round_end_diffs %>%
 ## using unique Rounds
 
 ```{r}
-
 ```
 
 ```{r}
@@ -306,8 +303,10 @@ win_distributions_map <- filtered_rounds_map %>%
   ungroup() %>%
   collect()
 
-ggplot(win_distributions_map,
-       aes(x = map, y = win_percentage, fill = winner_side)) +
+ggplot(
+  win_distributions_map,
+  aes(x = map, y = win_percentage, fill = winner_side)
+) +
   geom_col(position = "stack") +
   geom_text(
     aes(label = sprintf("%.1f%%", win_percentage)),
@@ -327,7 +326,6 @@ ggplot(win_distributions_map,
 ```
 
 ```{r}
-
 win_distributions_win_con_map <- filtered_rounds_map %>%
   group_by(match_id, round_num, map) %>%
   filter(tick <= end_tick) %>%
@@ -341,8 +339,10 @@ win_distributions_win_con_map <- filtered_rounds_map %>%
   ) %>%
   collect()
 
-ggplot(win_distributions_win_con_map,
-       aes(x = map, y = rounds_won, fill = reason_name)) +
+ggplot(
+  win_distributions_win_con_map,
+  aes(x = map, y = rounds_won, fill = reason_name)
+) +
   geom_col(position = "dodge") +
   labs(
     title = "Round Wins by Map and Win Condition",
@@ -417,9 +417,9 @@ unique_rounds_bomb <- filtered_rounds_map %>%
 bomb_plant_summary <- unique_rounds_bomb %>%
   mutate(
     bomb_status = case_when(
-      bomb_planted == TRUE  ~ "Planted",
+      bomb_planted == TRUE ~ "Planted",
       bomb_planted == FALSE ~ "Not planted",
-      TRUE                  ~ "Unknown"
+      TRUE ~ "Unknown"
     )
   ) %>%
   count(bomb_status, name = "rounds") %>%
@@ -464,7 +464,6 @@ planted_bomb_outcomes <- round_states_enriched %>%
       median(seconds_since_plant, na.rm = TRUE),
     sd_seconds_after_plant =
       sd(seconds_since_plant, na.rm = TRUE),
-
     .groups = "drop"
   ) %>%
   collect()
@@ -578,18 +577,15 @@ planted_bomb_outcomes <- plant_timing %>%
   group_by(map, outcome) %>%
   summarise(
     rounds = n(),
-
     mean_seconds_until_plant = mean(seconds, na.rm = TRUE),
     median_seconds_until_plant = median(seconds, na.rm = TRUE),
     sd_seconds_until_plant = sd(seconds, na.rm = TRUE),
-
     mean_seconds_after_plant =
       mean(seconds_since_plant, na.rm = TRUE),
     median_seconds_after_plant =
       median(seconds_since_plant, na.rm = TRUE),
     sd_seconds_after_plant =
       sd(seconds_since_plant, na.rm = TRUE),
-
     .groups = "drop"
   ) %>%
   collect()

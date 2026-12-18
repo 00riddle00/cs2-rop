@@ -24,8 +24,9 @@
 pdf(NULL)
 knitr::opts_chunk$set(fig.path = file.path(tempdir(), "figure/"))
 invisible(knitr::knit("R/cs2_part4_boosting_ensembles_winstreak.qmd",
-                      output = file.path(tempdir(), "p4.md"), quiet = TRUE,
-                      envir = globalenv()))
+  output = file.path(tempdir(), "p4.md"), quiet = TRUE,
+  envir = globalenv()
+))
 
 out_dir <- "data/analysis/part4_tables"
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
@@ -33,20 +34,26 @@ dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 econ_vars <- c("ct_equipment_freeze_end", "t_equipment_freeze_end")
 econ <- list()
 base_rate <- list()
-for (m in maps) for (tt in checkpoints) {
-  df  <- time_frame(m, tt)$df
-  idx <- index_from_folds(df$match_id, match_folds[[m]])
-  x   <- make_matrix(df, econ_vars)
-  s   <- fit_slim(x, df$outcome, idx, "glmnet",
-                  part4_specs(ncol(x), colnames(x)), seed = seed)
-  econ[[paste(m, tt)]] <- metrics_of(list(map = m, t = tt),
-                                     list(`economy|glmnet` = s))
-  y <- as.integer(df$outcome == "CT_win")
-  base_rate[[paste(m, tt)]] <- purrr::imap_dfr(idx, \(tr, r) {
-    te <- setdiff(seq_along(y), tr)
-    mt <- binary_metrics(rep(mean(y[tr]), length(te)), y[te])
-    tibble(Resample = r, metric = names(mt), value = unname(mt))
-  }) |> mutate(map = map_label[[m]], t = tt)
+for (m in maps) {
+  for (tt in checkpoints) {
+    df <- time_frame(m, tt)$df
+    idx <- index_from_folds(df$match_id, match_folds[[m]])
+    x <- make_matrix(df, econ_vars)
+    s <- fit_slim(x, df$outcome, idx, "glmnet",
+      part4_specs(ncol(x), colnames(x)),
+      seed = seed
+    )
+    econ[[paste(m, tt)]] <- metrics_of(
+      list(map = m, t = tt),
+      list(`economy|glmnet` = s)
+    )
+    y <- as.integer(df$outcome == "CT_win")
+    base_rate[[paste(m, tt)]] <- purrr::imap_dfr(idx, \(tr, r) {
+      te <- setdiff(seq_along(y), tr)
+      mt <- binary_metrics(rep(mean(y[tr]), length(te)), y[te])
+      tibble(Resample = r, metric = names(mt), value = unname(mt))
+    }) |> mutate(map = map_label[[m]], t = tt)
+  }
 }
 
 lvl <- bind_rows(

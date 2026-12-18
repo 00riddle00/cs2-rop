@@ -44,11 +44,13 @@ On that basis the notebook looks at opening kills by location, the value of the 
 
 ```{r}
 #| label: setup
-if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org")   # needed to find the repo root before the helpers load
-source(here::here("R", "cs2_helpers.R"))   # folds, caret models (incl. XGBoost / LightGBM), ensembles, metrics, cache
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org") # needed to find the repo root before the helpers load
+source(here::here("R", "cs2_helpers.R")) # folds, caret models (incl. XGBoost / LightGBM), ensembles, metrics, cache
 
-need(c("here", "arrow", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble", "caret", "glmnet",
-       "xgboost", "lightgbm", "dbscan", "foreach", "doParallel", "scales"))
+need(c(
+  "here", "arrow", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble", "caret", "glmnet",
+  "xgboost", "lightgbm", "dbscan", "foreach", "doParallel", "scales"
+))
 library(dplyr)
 library(tidyr)
 library(purrr)
@@ -57,25 +59,25 @@ library(knitr)
 library(tibble)
 library(caret)
 
-project_dir <- here::here()   # repository root (found from cs2-rop.Rproj): the notebook runs from any folder of the repo
-maps        <- c("de_dust2", "de_mirage")
-map_label   <- c(de_dust2 = "Dust2", de_mirage = "Mirage")
-nav_root    <- file.path(project_dir, "data/analysis/nav")
+project_dir <- here::here() # repository root (found from cs2-rop.Rproj): the notebook runs from any folder of the repo
+maps <- c("de_dust2", "de_mirage")
+map_label <- c(de_dust2 = "Dust2", de_mirage = "Mirage")
+nav_root <- file.path(project_dir, "data/analysis/nav")
 feature_root <- file.path(project_dir, "data/analysis/features")
-cache_dir   <- file.path(project_dir, "data/analysis/part5_cache")
+cache_dir <- file.path(project_dir, "data/analysis/part5_cache")
 rounds_file <- file.path(project_dir, "data/analysis/rounds.parquet")
 round_states_file <- file.path(project_dir, "data/analysis/round_states.parquet")
 
-tick_rate      <- 64
-seed           <- 2026
-cv_folds       <- 5
-cv_repeats     <- 5
-min_pts        <- 30       # HDBSCAN minimum cluster size (as in Part 3)
-min_kills      <- 25       # locations with fewer kills are not reported separately
-n_boot         <- 2000     # match-bootstrap replicates for intervals
-run_kill_step  <- TRUE     # run scripts/cs2_kill_areas.py when its output is missing
-run_ml         <- TRUE     # section 8: machine-learning models on kill events
-cache_version  <- "p5-v1"
+tick_rate <- 64
+seed <- 2026
+cv_folds <- 5
+cv_repeats <- 5
+min_pts <- 30 # HDBSCAN minimum cluster size (as in Part 3)
+min_kills <- 25 # locations with fewer kills are not reported separately
+n_boot <- 2000 # match-bootstrap replicates for intervals
+run_kill_step <- TRUE # run scripts/cs2_kill_areas.py when its output is missing
+run_ml <- TRUE # section 8: machine-learning models on kill events
+cache_version <- "p5-v1"
 
 n_workers <- start_parallel()
 theme_set(theme_minimal())
@@ -108,40 +110,52 @@ run_uv_script <- function(cmd_args, script, log_name, what) {
   }
   if (is.na(uv) || !nzchar(uv)) {
     stop("`uv` was not found from R. Run in a terminal:\n  cd ", project_dir, "\n  uv ",
-         paste(cmd_args, collapse = " "), call. = FALSE)
+      paste(cmd_args, collapse = " "),
+      call. = FALSE
+    )
   }
   log_file <- file.path(project_dir, "data", "analysis", log_name)
   message(what, ": running ", script, ". Progress: ", log_file)
-  owd <- setwd(project_dir); on.exit(setwd(owd), add = TRUE)
+  owd <- setwd(project_dir)
+  on.exit(setwd(owd), add = TRUE)
   Sys.setenv(PYTHONUNBUFFERED = "1")
   run <- function(args) {
     st <- suppressWarnings(system2(uv, args, stdout = log_file, stderr = log_file))
-    list(status = if (identical(as.integer(st), 0L)) NULL else st,
-         log = if (file.exists(log_file)) readLines(log_file, warn = FALSE) else character())
+    list(
+      status = if (identical(as.integer(st), 0L)) NULL else st,
+      log = if (file.exists(log_file)) readLines(log_file, warn = FALSE) else character()
+    )
   }
   res <- run(c("--offline", cmd_args))
   if (!is.null(res$status) &&
-      any(grepl("offline|not found in the cache|No solution found", res$log, ignore.case = TRUE))) {
+    any(grepl("offline|not found in the cache|No solution found", res$log, ignore.case = TRUE))) {
     res <- run(cmd_args)
   }
   if (!is.null(res$status)) {
     stop(script, " failed (exit ", res$status, "). Last lines of ", log_file, ":\n",
-         paste(tail(res$log, 15), collapse = "\n"), call. = FALSE)
+      paste(tail(res$log, 15), collapse = "\n"),
+      call. = FALSE
+    )
   }
   invisible(res$log)
 }
 
 kill_file <- \(m) file.path(nav_root, m, "kill_areas.parquet")
 for (m in maps) {
-  if (!file.exists(file.path(nav_root, m, "nav_areas.parquet")))
+  if (!file.exists(file.path(nav_root, m, "nav_areas.parquet"))) {
     stop("No nav outputs for ", m, ": render Part 3 for this map first.", call. = FALSE)
+  }
   ver_file <- file.path(nav_root, m, "kill_areas_version.txt")
   outdated <- !file.exists(kill_file(m)) || !file.exists(ver_file) ||
     !identical(trimws(readLines(ver_file, warn = FALSE)[1]), "1")
   if (outdated && run_kill_step) {
-    run_uv_script(c("run", "--with", "scipy", "--with", "scikit-learn", "python",
-                    "scripts/cs2_kill_areas.py", "--map", m),
-                  "cs2_kill_areas.py", paste0("kill_areas_", m, ".log"), "Kill positions")
+    run_uv_script(
+      c(
+        "run", "--with", "scipy", "--with", "scikit-learn", "python",
+        "scripts/cs2_kill_areas.py", "--map", m
+      ),
+      "cs2_kill_areas.py", paste0("kill_areas_", m, ".log"), "Kill positions"
+    )
   }
   if (!file.exists(kill_file(m))) stop("kill_areas.parquet missing for ", m, call. = FALSE)
 }
@@ -153,18 +167,23 @@ for (m in maps) {
 #| label: load
 rounds <- arrow::read_parquet(rounds_file, mmap = FALSE) |>
   as_tibble() |>
-  filter(map %in% maps, !is.na(reason_name), !is.na(ct_win),
-         !(is_pistol_round %in% TRUE), !(is_overtime %in% TRUE)) |>   # regulation rounds, as everywhere
+  filter(
+    map %in% maps, !is.na(reason_name), !is.na(ct_win),
+    !(is_pistol_round %in% TRUE), !(is_overtime %in% TRUE)
+  ) |> # regulation rounds, as everywhere
   transmute(map, match_id, part, round_num, freeze_end_tick, end_tick, plant_tick,
-            plant_site = as.character(plant_site), ct_win = as.integer(ct_win),
-            ct_equipment_freeze_end, t_equipment_freeze_end, round_duration_s)
+    plant_site = as.character(plant_site), ct_win = as.integer(ct_win),
+    ct_equipment_freeze_end, t_equipment_freeze_end, round_duration_s
+  )
 
 # Team state at every snapshot (1 s) of every regulation round.
 states <- arrow::read_parquet(round_states_file, mmap = FALSE) |>
   as_tibble() |>
-  select(match_id, map, part, round_num, tick, seconds, bomb_planted, seconds_since_plant, plant_site,
-         ct_alive, t_alive, ct_hp, t_hp, ct_armor, t_armor, ct_helmets, t_helmets, ct_defusers,
-         ct_equipment, t_equipment, ct_money, t_money) |>
+  select(
+    match_id, map, part, round_num, tick, seconds, bomb_planted, seconds_since_plant, plant_site,
+    ct_alive, t_alive, ct_hp, t_hp, ct_armor, t_armor, ct_helmets, t_helmets, ct_defusers,
+    ct_equipment, t_equipment, ct_money, t_money
+  ) |>
   rename(plant_site_state = plant_site) |>
   inner_join(rounds, by = c("map", "match_id", "part", "round_num")) |>
   filter(tick >= freeze_end_tick, tick <= end_tick)
@@ -172,14 +191,19 @@ states <- arrow::read_parquet(round_states_file, mmap = FALSE) |>
 regions_of <- function(m) {
   f <- file.path(nav_root, m, "place_regions.csv")
   areas <- arrow::read_parquet(file.path(nav_root, m, "nav_areas.parquet"), mmap = FALSE)
-  if (!file.exists(f)) return(tibble(place = unique(areas$place), region = place))
-  read.csv(f, stringsAsFactors = FALSE) |> as_tibble() |>
+  if (!file.exists(f)) {
+    return(tibble(place = unique(areas$place), region = place))
+  }
+  read.csv(f, stringsAsFactors = FALSE) |>
+    as_tibble() |>
     transmute(place, region = ifelse(is.na(region) | region == "", place, region))
 }
 
 # Per-player state at each snapshot, for the victim's contribution to the team state.
-player_cols <- c("match_id", "round_num", "tick", "steamid", "side", "health", "armor",
-                 "has_helmet", "has_defuser", "equipment_value")
+player_cols <- c(
+  "match_id", "round_num", "tick", "steamid", "side", "health", "armor",
+  "has_helmet", "has_defuser", "equipment_value"
+)
 players <- purrr::map_dfr(maps, \(m) {
   sa_file <- file.path(nav_root, m, "snapshot_areas.parquet")
   have <- names(arrow::open_dataset(sa_file))
@@ -189,9 +213,11 @@ players <- purrr::map_dfr(maps, \(m) {
 })
 for (v in setdiff(player_cols, names(players))) players[[v]] <- NA
 players <- players |>
-  mutate(health = as.numeric(health), armor = as.numeric(armor),
-         has_helmet = as.numeric(as.logical(has_helmet)), has_defuser = as.numeric(as.logical(has_defuser)),
-         equipment_value = as.numeric(equipment_value)) |>
+  mutate(
+    health = as.numeric(health), armor = as.numeric(armor),
+    has_helmet = as.numeric(as.logical(has_helmet)), has_defuser = as.numeric(as.logical(has_defuser)),
+    equipment_value = as.numeric(equipment_value)
+  ) |>
   filter(health > 0)
 invisible(gc())
 ```
@@ -211,21 +237,28 @@ weapon_class <- function(w) {
     w %in% c("nova", "xm1014", "sawedoff", "mag7", "m249", "negev") ~ "heavy",
     grepl("knife|bayonet", w) ~ "knife",
     w %in% c("hegrenade", "inferno", "molotov", "incgrenade") ~ "utility",
-    w %in% c("glock", "usp_silencer", "hkp2000", "p250", "deagle", "fiveseven", "tec9", "cz75a",
-             "elite", "revolver") ~ "pistol",
-    TRUE ~ "other")
+    w %in% c(
+      "glock", "usp_silencer", "hkp2000", "p250", "deagle", "fiveseven", "tec9", "cz75a",
+      "elite", "revolver"
+    ) ~ "pistol",
+    TRUE ~ "other"
+  )
 }
 
 kills_all <- purrr::map_dfr(maps, \(m) {
   reg <- regions_of(m)
   arrow::read_parquet(kill_file(m), mmap = FALSE) |>
     as_tibble() |>
-    mutate(map = m, victim_steamid = as.character(victim_steamid),
-           attacker_steamid = as.character(attacker_steamid)) |>
+    mutate(
+      map = m, victim_steamid = as.character(victim_steamid),
+      attacker_steamid = as.character(attacker_steamid)
+    ) |>
     left_join(reg |> rename(victim_place = place, victim_region = region), by = "victim_place") |>
     left_join(reg |> rename(attacker_place = place, attacker_region = region), by = "attacker_place") |>
-    mutate(victim_region = coalesce(victim_region, victim_place, "off mesh"),
-           attacker_region = coalesce(attacker_region, attacker_place, "off mesh"))
+    mutate(
+      victim_region = coalesce(victim_region, victim_place, "off mesh"),
+      attacker_region = coalesce(attacker_region, attacker_place, "off mesh")
+    )
 }) |>
   inner_join(rounds, by = c("map", "match_id", "round_num")) |>
   filter(tick >= freeze_end_tick, tick <= end_tick) |>
@@ -233,17 +266,21 @@ kills_all <- purrr::map_dfr(maps, \(m) {
   group_by(map, match_id, round_num) |>
   mutate(order = row_number()) |>
   ungroup() |>
-  mutate(t = (tick - freeze_end_tick) / tick_rate,
-         kill_type = case_when(is.na(attacker_side) | is.na(victim_side) ~ "other",
-                               attacker_side == victim_side ~ "team",
-                               TRUE ~ "enemy"),
-         killer_side = ifelse(kill_type == "enemy", attacker_side, NA_character_),
-         killer_won = case_when(killer_side == "CT" ~ ct_win, killer_side == "T" ~ 1L - ct_win),
-         weapon_class = weapon_class(weapon),
-         headshot = as.numeric(as.logical(headshot)),
-         is_trade = as.numeric(as.logical(is_trade)),
-         planted_before = as.numeric(!is.na(plant_tick) & plant_tick <= tick),
-         kill_id = row_number())
+  mutate(
+    t = (tick - freeze_end_tick) / tick_rate,
+    kill_type = case_when(
+      is.na(attacker_side) | is.na(victim_side) ~ "other",
+      attacker_side == victim_side ~ "team",
+      TRUE ~ "enemy"
+    ),
+    killer_side = ifelse(kill_type == "enemy", attacker_side, NA_character_),
+    killer_won = case_when(killer_side == "CT" ~ ct_win, killer_side == "T" ~ 1L - ct_win),
+    weapon_class = weapon_class(weapon),
+    headshot = as.numeric(as.logical(headshot)),
+    is_trade = as.numeric(as.logical(is_trade)),
+    planted_before = as.numeric(!is.na(plant_tick) & plant_tick <= tick),
+    kill_id = row_number()
+  )
 
 kills_all |>
   count(map = map_label[map], kill_type) |>
@@ -253,7 +290,9 @@ kills_all |>
 kills_all |>
   filter(kill_type == "enemy") |>
   count(map = map_label[map], victim_assigned_by) |>
-  group_by(map) |> mutate(share = n / sum(n)) |> ungroup() |>
+  group_by(map) |>
+  mutate(share = n / sum(n)) |>
+  ungroup() |>
   pivot_wider(names_from = map, values_from = c(n, share)) |>
   kable(digits = 3, caption = "How victim positions were placed on the nav mesh (inside a polygon, snapped from just outside, or not placed)")
 ```
@@ -288,10 +327,13 @@ kills_all <- kills_all |>
   mutate(hotspot = ifelse(!is.na(hotspot_id) & hotspot_id == 0, "noise", hotspot))
 
 corners_all <- purrr::map_dfr(maps, \(m)
-  arrow::read_parquet(file.path(nav_root, m, "nav_area_corners.parquet"), mmap = FALSE) |>
-    as_tibble() |> mutate(map = m))
-hs_levels <- kills_all |> filter(!is.na(hotspot), hotspot != "noise") |>
-  distinct(victim_side, hotspot) |> arrange(victim_side, hotspot)
+arrow::read_parquet(file.path(nav_root, m, "nav_area_corners.parquet"), mmap = FALSE) |>
+  as_tibble() |>
+  mutate(map = m))
+hs_levels <- kills_all |>
+  filter(!is.na(hotspot), hotspot != "noise") |>
+  distinct(victim_side, hotspot) |>
+  arrange(victim_side, hotspot)
 hs_cols <- c(unlist(purrr::map(c("CT", "T"), \(sd_) {
   h <- hs_levels$hotspot[hs_levels$victim_side == sd_]
   setNames(side_shades(length(h), sd_)[seq_along(h)], h)
@@ -299,15 +341,19 @@ hs_cols <- c(unlist(purrr::map(c("CT", "T"), \(sd_) {
 kills_all |>
   filter(kill_type == "enemy", !is.na(hotspot)) |>
   ggplot(aes(victim_x, victim_y)) +
-  geom_polygon(data = corners_all, aes(x, y, group = area_id), inherit.aes = FALSE,
-               fill = "grey92", colour = "grey85", linewidth = 0.05) +
+  geom_polygon(
+    data = corners_all, aes(x, y, group = area_id), inherit.aes = FALSE,
+    fill = "grey92", colour = "grey85", linewidth = 0.05
+  ) +
   geom_point(aes(colour = hotspot), size = 0.5, alpha = 0.7) +
   scale_colour_manual(values = hs_cols) +
   facet_grid(victim_side ~ map, labeller = labeller(map = map_label)) +
   coord_equal() +
   guides(colour = "none") +
-  labs(title = "Death hotspots (HDBSCAN on kill positions; grey points = noise)",
-       subtitle = "Rows: side of the victim", x = NULL, y = NULL)
+  labs(
+    title = "Death hotspots (HDBSCAN on kill positions; grey points = noise)",
+    subtitle = "Rows: side of the victim", x = NULL, y = NULL
+  )
 ```
 
 # A win-probability model for the state
@@ -318,10 +364,12 @@ The value of a kill is measured against a model of the round state that knows no
 
 ```{r}
 #| label: state-model
-state_vars <- c("ct_alive", "t_alive", "ct_hp", "t_hp", "ct_armor", "t_armor", "ct_helmets",
-                "t_helmets", "ct_defusers", "ct_equipment", "t_equipment", "ct_money", "t_money",
-                "ct_equipment_freeze_end", "t_equipment_freeze_end", "bomb_planted", "plant_B",
-                "since_plant")
+state_vars <- c(
+  "ct_alive", "t_alive", "ct_hp", "t_hp", "ct_armor", "t_armor", "ct_helmets",
+  "t_helmets", "ct_defusers", "ct_equipment", "t_equipment", "ct_money", "t_money",
+  "ct_equipment_freeze_end", "t_equipment_freeze_end", "bomb_planted", "plant_B",
+  "since_plant"
+)
 
 state_matrix <- function(d) {
   X <- as.matrix(d[, state_vars])
@@ -331,55 +379,71 @@ state_matrix <- function(d) {
   out
 }
 prep_state <- function(d) {
-  d |> mutate(ct_money = sign(ct_money) * sqrt(abs(ct_money)),
-              t_money  = sign(t_money)  * sqrt(abs(t_money)))
+  d |> mutate(
+    ct_money = sign(ct_money) * sqrt(abs(ct_money)),
+    t_money = sign(t_money) * sqrt(abs(t_money))
+  )
 }
 
 train_states <- states |>
-  transmute(map, match_id, round_num, ct_win, t = (tick - freeze_end_tick) / tick_rate,
-            across(c(ct_alive, t_alive, ct_hp, t_hp, ct_armor, t_armor, ct_helmets, t_helmets,
-                     ct_defusers, ct_equipment, t_equipment, ct_money, t_money,
-                     ct_equipment_freeze_end, t_equipment_freeze_end), as.numeric),
-            bomb_planted = as.numeric(as.logical(bomb_planted) %in% TRUE),
-            plant_B = bomb_planted * grepl("B$", coalesce(plant_site_state, "")),
-            since_plant = ifelse(bomb_planted == 1, coalesce(as.numeric(seconds_since_plant), 0), 0)) |>
+  transmute(map, match_id, round_num, ct_win,
+    t = (tick - freeze_end_tick) / tick_rate,
+    across(c(
+      ct_alive, t_alive, ct_hp, t_hp, ct_armor, t_armor, ct_helmets, t_helmets,
+      ct_defusers, ct_equipment, t_equipment, ct_money, t_money,
+      ct_equipment_freeze_end, t_equipment_freeze_end
+    ), as.numeric),
+    bomb_planted = as.numeric(as.logical(bomb_planted) %in% TRUE),
+    plant_B = bomb_planted * grepl("B$", coalesce(plant_site_state, "")),
+    since_plant = ifelse(bomb_planted == 1, coalesce(as.numeric(seconds_since_plant), 0), 0)
+  ) |>
   prep_state() |>
   filter(if_all(all_of(state_vars), is.finite))
 
 # One fold assignment per map (whole matches), shared with section 8.
 match_folds <- purrr::map(setNames(maps, maps), \(m)
-  make_match_folds(unique(rounds$match_id[rounds$map == m]), cv_folds, cv_repeats, seed))
+make_match_folds(unique(rounds$match_id[rounds$map == m]), cv_folds, cv_repeats, seed))
 
 fit_state_models <- function(m) {
   d <- filter(train_states, map == m)
   F <- match_folds[[m]]
-  fold <- F[as.character(d$match_id), 1]                 # first repeat: 5 folds of whole matches
+  fold <- F[as.character(d$match_id), 1] # first repeat: 5 folds of whole matches
   X <- state_matrix(d)
   fits <- purrr::map(sort(unique(fold)), \(k) {
     tr <- fold != k
-    inner <- as.integer(factor(F[as.character(d$match_id[tr]), 2]))   # inner folds by match
-    glmnet::cv.glmnet(X[tr, ], d$ct_win[tr], family = "binomial", alpha = 0.5,
-                      foldid = inner, type.measure = "deviance")
+    inner <- as.integer(factor(F[as.character(d$match_id[tr]), 2])) # inner folds by match
+    glmnet::cv.glmnet(X[tr, ], d$ct_win[tr],
+      family = "binomial", alpha = 0.5,
+      foldid = inner, type.measure = "deviance"
+    )
   })
-  list(map = m, folds = setNames(fits, sort(unique(fold))),
-       fold_of_match = setNames(F[, 1], rownames(F)))
+  list(
+    map = m, folds = setNames(fits, sort(unique(fold))),
+    fold_of_match = setNames(F[, 1], rownames(F))
+  )
 }
 state_models <- purrr::map(setNames(maps, maps), \(m)
-  cached(file.path(cache_dir, paste0("state_model_", m, ".rds")),
-         inputs = c(rounds_file, round_states_file),
-         key = list(cache_version, seed, cv_folds), fit_state_models(m)))
+cached(file.path(cache_dir, paste0("state_model_", m, ".rds")),
+  inputs = c(rounds_file, round_states_file),
+  key = list(cache_version, seed, cv_folds), fit_state_models(m)
+))
 
 # Out-of-match prediction of P(CT win) for any table of states of one map.
 predict_state <- function(m, d) {
   sm <- state_models[[m]]
   k <- sm$fold_of_match[as.character(d$match_id)]
   p <- rep(NA_real_, nrow(d))
-  if (!nrow(d)) return(p)
+  if (!nrow(d)) {
+    return(p)
+  }
   X <- state_matrix(d)
   for (f in names(sm$folds)) {
     i <- which(as.character(k) == f)
-    if (length(i)) p[i] <- as.numeric(stats::predict(sm$folds[[f]], X[i, , drop = FALSE],
-                                                      s = "lambda.min", type = "response"))
+    if (length(i)) {
+      p[i] <- as.numeric(stats::predict(sm$folds[[f]], X[i, , drop = FALSE],
+        s = "lambda.min", type = "response"
+      ))
+    }
   }
   p
 }
@@ -403,47 +467,67 @@ kable(state_check, digits = 3, caption = "State model, out of match: AUC, log-lo
 # Victim's own values at the latest snapshot before the kill.
 victim_stats <- kills_all |>
   select(kill_id, map, match_id, round_num, tick, victim_steamid) |>
-  left_join(players |> select(map, match_id, round_num, snap_tick = tick, steamid, health, armor,
-                              has_helmet, has_defuser, equipment_value),
-            by = join_by(map, match_id, round_num, victim_steamid == steamid, closest(tick > snap_tick))) |>
-  select(kill_id, v_hp = health, v_armor = armor, v_helmet = has_helmet, v_kit = has_defuser,
-         v_equip = equipment_value)
+  left_join(
+    players |> select(map, match_id, round_num,
+      snap_tick = tick, steamid, health, armor,
+      has_helmet, has_defuser, equipment_value
+    ),
+    by = join_by(map, match_id, round_num, victim_steamid == steamid, closest(tick > snap_tick))
+  ) |>
+  select(kill_id,
+    v_hp = health, v_armor = armor, v_helmet = has_helmet, v_kit = has_defuser,
+    v_equip = equipment_value
+  )
 
 kills_all <- kills_all |>
   left_join(victim_stats, by = "kill_id") |>
-  left_join(states |> select(map, match_id, round_num, snap_tick = tick, ct_alive, t_alive, ct_hp, t_hp,
-                             ct_armor, t_armor, ct_helmets, t_helmets, ct_defusers, ct_equipment,
-                             t_equipment, ct_money, t_money),
-            by = join_by(map, match_id, round_num, closest(tick > snap_tick)))
+  left_join(
+    states |> select(map, match_id, round_num,
+      snap_tick = tick, ct_alive, t_alive, ct_hp, t_hp,
+      ct_armor, t_armor, ct_helmets, t_helmets, ct_defusers, ct_equipment,
+      t_equipment, ct_money, t_money
+    ),
+    by = join_by(map, match_id, round_num, closest(tick > snap_tick))
+  )
 
 # Team totals of a side, per alive player, as a fallback when the victim's own values are missing.
 kills_all <- kills_all |>
-  mutate(v_side_ct = victim_side == "CT",
-         across(c(v_hp, v_armor, v_helmet, v_kit, v_equip), as.numeric),
-         v_hp     = coalesce(v_hp, ifelse(v_side_ct, ct_hp / pmax(ct_alive, 1), t_hp / pmax(t_alive, 1))),
-         v_armor  = coalesce(v_armor, ifelse(v_side_ct, ct_armor / pmax(ct_alive, 1), t_armor / pmax(t_alive, 1))),
-         v_helmet = coalesce(v_helmet, 0), v_kit = coalesce(v_kit, 0),
-         v_equip  = coalesce(v_equip, ifelse(v_side_ct, ct_equipment / pmax(ct_alive, 1), t_equipment / pmax(t_alive, 1))))
+  mutate(
+    v_side_ct = victim_side == "CT",
+    across(c(v_hp, v_armor, v_helmet, v_kit, v_equip), as.numeric),
+    v_hp = coalesce(v_hp, ifelse(v_side_ct, ct_hp / pmax(ct_alive, 1), t_hp / pmax(t_alive, 1))),
+    v_armor = coalesce(v_armor, ifelse(v_side_ct, ct_armor / pmax(ct_alive, 1), t_armor / pmax(t_alive, 1))),
+    v_helmet = coalesce(v_helmet, 0), v_kit = coalesce(v_kit, 0),
+    v_equip = coalesce(v_equip, ifelse(v_side_ct, ct_equipment / pmax(ct_alive, 1), t_equipment / pmax(t_alive, 1)))
+  )
 
 # Deaths between a kill's snapshot and the kill itself (earlier in the round, later than the snapshot).
 between <- kills_all |>
   select(map, match_id, round_num, kill_id, order, snap_tick) |>
-  inner_join(kills_all |> select(map, match_id, round_num, order_j = order, tick_j = tick,
-                                 side_j = victim_side, v_hp, v_armor, v_helmet, v_kit, v_equip),
-             by = c("map", "match_id", "round_num"), relationship = "many-to-many") |>
+  inner_join(
+    kills_all |> select(map, match_id, round_num,
+      order_j = order, tick_j = tick,
+      side_j = victim_side, v_hp, v_armor, v_helmet, v_kit, v_equip
+    ),
+    by = c("map", "match_id", "round_num"), relationship = "many-to-many"
+  ) |>
   filter(order_j < order, tick_j > snap_tick) |>
   group_by(kill_id) |>
-  summarise(across(c(v_hp, v_armor, v_helmet, v_kit, v_equip),
-                   list(ct = \(v) sum(v[side_j %in% "CT"]), t = \(v) sum(v[side_j %in% "T"]))),
-            n_ct = sum(side_j %in% "CT"), n_t = sum(side_j %in% "T"), .groups = "drop")
+  summarise(
+    across(
+      c(v_hp, v_armor, v_helmet, v_kit, v_equip),
+      list(ct = \(v) sum(v[side_j %in% "CT"]), t = \(v) sum(v[side_j %in% "T"]))
+    ),
+    n_ct = sum(side_j %in% "CT"), n_t = sum(side_j %in% "T"), .groups = "drop"
+  )
 
 remove_side <- function(d, ct, prefix_n, hp, armor, helmet, kit, equip) {
   # subtract players from one side of a state table
   s <- if (ct) "ct_" else "t_"
-  d[[paste0(s, "alive")]]     <- pmax(d[[paste0(s, "alive")]] - prefix_n, 0)
-  d[[paste0(s, "hp")]]        <- pmax(d[[paste0(s, "hp")]] - hp, 0)
-  d[[paste0(s, "armor")]]     <- pmax(d[[paste0(s, "armor")]] - armor, 0)
-  d[[paste0(s, "helmets")]]   <- pmax(d[[paste0(s, "helmets")]] - helmet, 0)
+  d[[paste0(s, "alive")]] <- pmax(d[[paste0(s, "alive")]] - prefix_n, 0)
+  d[[paste0(s, "hp")]] <- pmax(d[[paste0(s, "hp")]] - hp, 0)
+  d[[paste0(s, "armor")]] <- pmax(d[[paste0(s, "armor")]] - armor, 0)
+  d[[paste0(s, "helmets")]] <- pmax(d[[paste0(s, "helmets")]] - helmet, 0)
   d[[paste0(s, "equipment")]] <- pmax(d[[paste0(s, "equipment")]] - equip, 0)
   if (ct) d$ct_defusers <- pmax(d$ct_defusers - kit, 0)
   d
@@ -451,56 +535,77 @@ remove_side <- function(d, ct, prefix_n, hp, armor, helmet, kit, equip) {
 
 pre <- kills_all |>
   left_join(between, by = "kill_id") |>
-  mutate(across(c(n_ct, n_t, starts_with("v_hp_"), starts_with("v_armor_"), starts_with("v_helmet_"),
-                  starts_with("v_kit_"), starts_with("v_equip_")), \(v) coalesce(v, 0)),
-         across(c(ct_alive, t_alive, ct_hp, t_hp, ct_armor, t_armor, ct_helmets, t_helmets,
-                  ct_defusers, ct_equipment, t_equipment, ct_money, t_money), as.numeric))
+  mutate(
+    across(c(
+      n_ct, n_t, starts_with("v_hp_"), starts_with("v_armor_"), starts_with("v_helmet_"),
+      starts_with("v_kit_"), starts_with("v_equip_")
+    ), \(v) coalesce(v, 0)),
+    across(c(
+      ct_alive, t_alive, ct_hp, t_hp, ct_armor, t_armor, ct_helmets, t_helmets,
+      ct_defusers, ct_equipment, t_equipment, ct_money, t_money
+    ), as.numeric)
+  )
 pre <- remove_side(pre, TRUE, pre$n_ct, pre$v_hp_ct, pre$v_armor_ct, pre$v_helmet_ct, pre$v_kit_ct, pre$v_equip_ct)
 pre <- remove_side(pre, FALSE, pre$n_t, pre$v_hp_t, pre$v_armor_t, pre$v_helmet_t, pre$v_kit_t, pre$v_equip_t)
 pre <- pre |>
-  mutate(bomb_planted = planted_before,
-         plant_B = bomb_planted * grepl("B$", coalesce(plant_site, "")),
-         since_plant = ifelse(bomb_planted == 1, (tick - plant_tick) / tick_rate, 0),
-         ct_equipment_freeze_end = as.numeric(ct_equipment_freeze_end),
-         t_equipment_freeze_end = as.numeric(t_equipment_freeze_end)) |>
+  mutate(
+    bomb_planted = planted_before,
+    plant_B = bomb_planted * grepl("B$", coalesce(plant_site, "")),
+    since_plant = ifelse(bomb_planted == 1, (tick - plant_tick) / tick_rate, 0),
+    ct_equipment_freeze_end = as.numeric(ct_equipment_freeze_end),
+    t_equipment_freeze_end = as.numeric(t_equipment_freeze_end)
+  ) |>
   prep_state()
 
 post <- pre
 is_ct <- post$victim_side %in% "CT"
-post_ct <- remove_side(post[is_ct, ], TRUE, 1, post$v_hp[is_ct], post$v_armor[is_ct], post$v_helmet[is_ct],
-                       post$v_kit[is_ct], post$v_equip[is_ct])
-post_t  <- remove_side(post[!is_ct, ], FALSE, 1, post$v_hp[!is_ct], post$v_armor[!is_ct], post$v_helmet[!is_ct],
-                       0, post$v_equip[!is_ct])
+post_ct <- remove_side(
+  post[is_ct, ], TRUE, 1, post$v_hp[is_ct], post$v_armor[is_ct], post$v_helmet[is_ct],
+  post$v_kit[is_ct], post$v_equip[is_ct]
+)
+post_t <- remove_side(
+  post[!is_ct, ], FALSE, 1, post$v_hp[!is_ct], post$v_armor[!is_ct], post$v_helmet[!is_ct],
+  0, post$v_equip[!is_ct]
+)
 post <- bind_rows(post_ct, post_t) |> arrange(kill_id)
-pre  <- arrange(pre, kill_id)
+pre <- arrange(pre, kill_id)
 
-ok <- pre |> select(all_of(state_vars)) |> as.matrix() |> is.finite() |> apply(1, all)
+ok <- pre |>
+  select(all_of(state_vars)) |>
+  as.matrix() |>
+  is.finite() |>
+  apply(1, all)
 pre_p <- post_p <- rep(NA_real_, nrow(pre))
 for (m in maps) {
   i <- which(pre$map == m & ok)
-  pre_p[i]  <- predict_state(m, pre[i, ])
+  pre_p[i] <- predict_state(m, pre[i, ])
   post_p[i] <- predict_state(m, post[i, ])
 }
 
 ev <- pre |>
-  mutate(p_ct_pre = pre_p, p_ct_post = post_p,
-         ct_alive_after = post$ct_alive, t_alive_after = post$t_alive,
-         man_state = paste0(ct_alive, "v", t_alive),
-         p_killer_pre  = ifelse(killer_side == "CT", p_ct_pre, 1 - p_ct_pre),
-         p_killer_post = ifelse(killer_side == "CT", p_ct_post, 1 - p_ct_post),
-         wpa    = p_killer_post - p_killer_pre,
-         excess = killer_won - p_killer_post,
-         phase  = cut(t, c(-1, 20, 45, 75, 115, Inf),
-                      labels = c("0-20 s", "20-45 s", "45-75 s", "75-115 s", "post 115 s")),
-         order_bin = factor(pmin(order, 6), levels = 1:6, labels = c(as.character(1:5), "6+")),
-         opening = order == 1)
+  mutate(
+    p_ct_pre = pre_p, p_ct_post = post_p,
+    ct_alive_after = post$ct_alive, t_alive_after = post$t_alive,
+    man_state = paste0(ct_alive, "v", t_alive),
+    p_killer_pre = ifelse(killer_side == "CT", p_ct_pre, 1 - p_ct_pre),
+    p_killer_post = ifelse(killer_side == "CT", p_ct_post, 1 - p_ct_post),
+    wpa = p_killer_post - p_killer_pre,
+    excess = killer_won - p_killer_post,
+    phase = cut(t, c(-1, 20, 45, 75, 115, Inf),
+      labels = c("0-20 s", "20-45 s", "45-75 s", "75-115 s", "post 115 s")
+    ),
+    order_bin = factor(pmin(order, 6), levels = 1:6, labels = c(as.character(1:5), "6+")),
+    opening = order == 1
+  )
 
 enemy_ev <- ev |> filter(kill_type == "enemy", !is.na(wpa))
 enemy_ev |>
   group_by(map = map_label[map], killer_side) |>
-  summarise(kills = n(), killer_win_rate = mean(killer_won), mean_p_before = mean(p_killer_pre),
-            mean_p_after = mean(p_killer_post), mean_wpa = mean(wpa), mean_excess = mean(excess),
-            .groups = "drop") |>
+  summarise(
+    kills = n(), killer_win_rate = mean(killer_won), mean_p_before = mean(p_killer_pre),
+    mean_p_after = mean(p_killer_post), mean_wpa = mean(wpa), mean_excess = mean(excess),
+    .groups = "drop"
+  ) |>
   kable(digits = 3, caption = "Enemy kills: win rate of the killer's side, win probability before and after the kill (state model), WPA and excess")
 ```
 
@@ -515,15 +620,19 @@ match_boot <- function(d, value, by, B = n_boot) {
     summarise(s = sum(.data[[value]]), n = n(), .groups = "drop")
   mids <- sort(unique(d$match_id))
   set.seed(seed)
-  W <- matrix(stats::rmultinom(B, length(mids), rep(1, length(mids))), nrow = length(mids),
-              dimnames = list(mids, NULL))
+  W <- matrix(stats::rmultinom(B, length(mids), rep(1, length(mids))),
+    nrow = length(mids),
+    dimnames = list(mids, NULL)
+  )
   per |>
     group_by(across(all_of(by))) |>
     group_modify(\(g, key) {
       w <- W[g$match_id, , drop = FALSE]
       est <- colSums(w * g$s) / pmax(colSums(w * g$n), 1)
-      tibble(n = sum(g$n), mean = sum(g$s) / sum(g$n),
-             lo = stats::quantile(est, 0.025, names = FALSE), hi = stats::quantile(est, 0.975, names = FALSE))
+      tibble(
+        n = sum(g$n), mean = sum(g$s) / sum(g$n),
+        lo = stats::quantile(est, 0.025, names = FALSE), hi = stats::quantile(est, 0.975, names = FALSE)
+      )
     }) |>
     ungroup()
 }
@@ -543,7 +652,8 @@ The last column is the reference for everything that follows. The state model is
 ord <- bind_rows(
   match_boot(enemy_ev, "killer_won", c("map", "killer_side", "order_bin")) |> mutate(measure = "round win rate of the killer's side"),
   match_boot(enemy_ev, "wpa", c("map", "killer_side", "order_bin")) |> mutate(measure = "WPA (state model)"),
-  match_boot(enemy_ev, "excess", c("map", "killer_side", "order_bin")) |> mutate(measure = "excess (outcome - p after)"))
+  match_boot(enemy_ev, "excess", c("map", "killer_side", "order_bin")) |> mutate(measure = "excess (outcome - p after)")
+)
 ord |>
   mutate(map = map_label[map]) |>
   ggplot(aes(order_bin, mean, colour = killer_side)) +
@@ -551,15 +661,19 @@ ord |>
   geom_pointrange(aes(ymin = lo, ymax = hi), position = position_dodge(width = 0.4), size = 0.3) +
   facet_grid(measure ~ map, scales = "free_y") +
   scale_side_colour() +
-  labs(title = "Value of the n-th kill of the round (match-bootstrap 95% intervals)",
-       x = "kill number in the round", y = NULL, colour = "killer")
+  labs(
+    title = "Value of the n-th kill of the round (match-bootstrap 95% intervals)",
+    x = "kill number in the round", y = NULL, colour = "killer"
+  )
 
 enemy_ev |>
   filter(order <= 3) |>
   mutate(transition = paste(man_state, "->", paste0(ct_alive_after, "v", t_alive_after))) |>
   group_by(map = map_label[map], transition) |>
-  summarise(kills = n(), ct_win_rate = mean(ct_win), p_ct_before = mean(p_ct_pre),
-            p_ct_after = mean(p_ct_post), .groups = "drop") |>
+  summarise(
+    kills = n(), ct_win_rate = mean(ct_win), p_ct_before = mean(p_ct_pre),
+    p_ct_after = mean(p_ct_post), .groups = "drop"
+  ) |>
   filter(kills >= min_kills) |>
   arrange(map, desc(kills)) |>
   kable(digits = 3, caption = "First three kills: man-count transitions, the CT win rate after them and the state model's CT win probability before and after")
@@ -582,9 +696,12 @@ op <- enemy_ev |> filter(opening)
 op_tbl <- bind_rows(
   match_boot(op, "killer_won", c("map", "killer_side", "victim_region")) |> mutate(measure = "win_rate"),
   match_boot(op, "wpa", c("map", "killer_side", "victim_region")) |> mutate(measure = "wpa"),
-  match_boot(op, "excess", c("map", "killer_side", "victim_region")) |> mutate(measure = "excess")) |>
+  match_boot(op, "excess", c("map", "killer_side", "victim_region")) |> mutate(measure = "excess")
+) |>
   filter(n >= min_kills)
-op_side <- op |> group_by(map, killer_side) |> summarise(side_win_rate = mean(killer_won), .groups = "drop")
+op_side <- op |>
+  group_by(map, killer_side) |>
+  summarise(side_win_rate = mean(killer_won), .groups = "drop")
 
 op_tbl |>
   filter(measure == "win_rate") |>
@@ -594,24 +711,33 @@ op_tbl |>
   geom_vline(aes(xintercept = side_win_rate, colour = killer_side), linetype = 2) +
   geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.5), size = 0.3) +
   geom_text(aes(label = n), nudge_y = 0.3, size = 2.3, show.legend = FALSE) +
-  facet_wrap(~ map, scales = "free_y", ncol = 1) +
+  facet_wrap(~map, scales = "free_y", ncol = 1) +
   scale_side_colour() +
-  labs(title = "Opening kills: round win rate of the side that got the first kill, by where the victim died",
-       subtitle = paste0("95% match-bootstrap intervals; dashed = that side's win rate after any opening kill; regions with at least ",
-                         min_kills, " opening kills; number = opening kills"),
-       x = "round win rate of the killer's side", y = "region of the victim", colour = "first kill by")
+  labs(
+    title = "Opening kills: round win rate of the side that got the first kill, by where the victim died",
+    subtitle = paste0(
+      "95% match-bootstrap intervals; dashed = that side's win rate after any opening kill; regions with at least ",
+      min_kills, " opening kills; number = opening kills"
+    ),
+    x = "round win rate of the killer's side", y = "region of the victim", colour = "first kill by"
+  )
 
 op_tbl |>
   select(map, killer_side, victim_region, n, measure, mean, lo, hi) |>
   pivot_wider(names_from = measure, values_from = c(mean, lo, hi)) |>
-  transmute(map = map_label[map], killer_side, victim_region, opening_kills = n,
-            win_rate = mean_win_rate, wpa = mean_wpa,
-            excess = mean_excess, excess_lo = lo_excess, excess_hi = hi_excess) |>
+  transmute(
+    map = map_label[map], killer_side, victim_region, opening_kills = n,
+    win_rate = mean_win_rate, wpa = mean_wpa,
+    excess = mean_excess, excess_lo = lo_excess, excess_hi = hi_excess
+  ) |>
   arrange(map, killer_side, desc(excess)) |>
   kable(digits = 3, caption = "Opening kills by region of the victim: win rate, WPA and excess (outcome minus post-kill win probability) with its 95% match-bootstrap interval")
 
-op_best <- op_tbl |> filter(measure == "excess") |> group_by(map, killer_side) |>
-  slice_max(mean, n = 1, with_ties = FALSE) |> ungroup()
+op_best <- op_tbl |>
+  filter(measure == "excess") |>
+  group_by(map, killer_side) |>
+  slice_max(mean, n = 1, with_ties = FALSE) |>
+  ungroup()
 op_sig <- op_tbl |> filter(measure == "excess", lo > 0 | hi < 0)
 ```
 
@@ -622,8 +748,10 @@ The opening kill moves the round mostly through the man count (the WPA, nearly t
 ```{r}
 #| label: region-order
 #| fig-height: 8
-ro <- match_boot(enemy_ev |> mutate(order3 = factor(pmin(order, 3), levels = 1:3, labels = c("1st", "2nd", "3rd+"))),
-                 "excess", c("map", "killer_side", "victim_region", "order3")) |>
+ro <- match_boot(
+  enemy_ev |> mutate(order3 = factor(pmin(order, 3), levels = 1:3, labels = c("1st", "2nd", "3rd+"))),
+  "excess", c("map", "killer_side", "victim_region", "order3")
+) |>
   filter(n >= min_kills)
 ro |>
   mutate(map = map_label[map], sig = lo > 0 | hi < 0) |>
@@ -632,9 +760,11 @@ ro |>
   geom_text(aes(label = paste0(sprintf("%+.0f", 100 * mean), ifelse(sig, "*", ""), "\n", n)), size = 2.2) +
   scale_signed_fill(limits = c(-15, 15), oob = scales::squish) +
   facet_grid(map ~ killer_side, scales = "free_y", space = "free_y", labeller = labeller(killer_side = \(s) paste("kills by", s))) +
-  labs(title = "Excess win probability of a kill by region of the victim and kill number",
-       subtitle = "Percentage points: round outcome minus post-kill win probability for the killer's side; * = 95% interval excludes 0; second line = kills",
-       x = "kill number", y = "region of the victim", fill = "excess (pp)")
+  labs(
+    title = "Excess win probability of a kill by region of the victim and kill number",
+    subtitle = "Percentage points: round outcome minus post-kill win probability for the killer's side; * = 95% interval excludes 0; second line = kills",
+    x = "kill number", y = "region of the victim", fill = "excess (pp)"
+  )
 ```
 
 ## Death hotspots
@@ -643,13 +773,16 @@ ro |>
 #| label: hotspot-value
 hv <- bind_rows(
   match_boot(enemy_ev |> filter(!is.na(hotspot)), "excess", c("map", "victim_side", "hotspot")) |> mutate(measure = "excess"),
-  match_boot(enemy_ev |> filter(!is.na(hotspot)), "wpa", c("map", "victim_side", "hotspot")) |> mutate(measure = "wpa")) |>
+  match_boot(enemy_ev |> filter(!is.na(hotspot)), "wpa", c("map", "victim_side", "hotspot")) |> mutate(measure = "wpa")
+) |>
   filter(n >= min_kills) |>
   select(map, victim_side, hotspot, n, measure, mean, lo, hi) |>
   pivot_wider(names_from = measure, values_from = c(mean, lo, hi))
 hv |>
-  transmute(map = map_label[map], victim_side, hotspot, deaths = n,
-            killer_wpa = mean_wpa, killer_excess = mean_excess, lo = lo_excess, hi = hi_excess) |>
+  transmute(
+    map = map_label[map], victim_side, hotspot, deaths = n,
+    killer_wpa = mean_wpa, killer_excess = mean_excess, lo = lo_excess, hi = hi_excess
+  ) |>
   arrange(map, victim_side, desc(killer_excess)) |>
   kable(digits = 3, caption = "Death hotspots: WPA and excess for the side that made the kill (victim side = side that died there)")
 ```
@@ -663,29 +796,41 @@ Part 3 assigned every alive player at 30 s to a position slot (k-means, five per
 labels_ok <- all(file.exists(file.path(feature_root, maps, "player_setup_labels.parquet")))
 if (labels_ok) {
   pl_lab <- purrr::map_dfr(maps, \(m)
-    arrow::read_parquet(file.path(feature_root, m, "player_setup_labels.parquet"), mmap = FALSE) |>
-      as_tibble() |>
-      transmute(map = m, match_id, round_num, victim_steamid = as.character(player_id), slot_30s, setup_T))
+  arrow::read_parquet(file.path(feature_root, m, "player_setup_labels.parquet"), mmap = FALSE) |>
+    as_tibble() |>
+    transmute(map = m, match_id, round_num, victim_steamid = as.character(player_id), slot_30s, setup_T))
   ev_lab <- enemy_ev |> left_join(pl_lab, by = c("map", "match_id", "round_num", "victim_steamid"))
 
-  slot_tbl <- match_boot(ev_lab |> filter(t > 30, !is.na(slot_30s)), "excess",
-                         c("map", "victim_side", "slot_30s")) |>
-    left_join(match_boot(ev_lab |> filter(t > 30, !is.na(slot_30s)), "wpa",
-                         c("map", "victim_side", "slot_30s")) |> select(map, victim_side, slot_30s, wpa = mean),
-              by = c("map", "victim_side", "slot_30s")) |>
+  slot_tbl <- match_boot(
+    ev_lab |> filter(t > 30, !is.na(slot_30s)), "excess",
+    c("map", "victim_side", "slot_30s")
+  ) |>
+    left_join(
+      match_boot(
+        ev_lab |> filter(t > 30, !is.na(slot_30s)), "wpa",
+        c("map", "victim_side", "slot_30s")
+      ) |> select(map, victim_side, slot_30s, wpa = mean),
+      by = c("map", "victim_side", "slot_30s")
+    ) |>
     filter(n >= min_kills)
   slot_tbl |>
-    transmute(map = map_label[map], victim_side, victim_slot_30s = slot_30s, deaths_after_30s = n,
-              killer_wpa = wpa, killer_excess = mean, lo, hi) |>
+    transmute(
+      map = map_label[map], victim_side, victim_slot_30s = slot_30s, deaths_after_30s = n,
+      killer_wpa = wpa, killer_excess = mean, lo, hi
+    ) |>
     arrange(map, victim_side, desc(killer_excess)) |>
     kable(digits = 3, caption = "Deaths after 30 s by the victim's position slot at 30 s: WPA and excess for the killer's side")
 
-  setup_tbl <- match_boot(ev_lab |> filter(opening, !is.na(setup_T)) |> mutate(setup_T = factor(setup_T)),
-                          "killer_won", c("map", "setup_T", "killer_side")) |>
+  setup_tbl <- match_boot(
+    ev_lab |> filter(opening, !is.na(setup_T)) |> mutate(setup_T = factor(setup_T)),
+    "killer_won", c("map", "setup_T", "killer_side")
+  ) |>
     filter(n >= 10)
   setup_tbl |>
-    transmute(map = map_label[map], T_setup = setup_T, opening_kill_by = killer_side,
-              rounds = n, killer_win_rate = mean, lo, hi) |>
+    transmute(
+      map = map_label[map], T_setup = setup_T, opening_kill_by = killer_side,
+      rounds = n, killer_win_rate = mean, lo, hi
+    ) |>
     arrange(map, T_setup, opening_kill_by) |>
     kable(digits = 3, caption = "Rounds with a T setup at 30 s: win rate of the side that got the opening kill, by setup")
 } else {
@@ -712,65 +857,91 @@ The learners are the elastic net, XGBoost and LightGBM (the caret models of Part
 #| label: ml-data
 #| eval: !expr run_ml
 ml_frame <- function(m) {
-  d <- enemy_ev |> filter(map == m) |> arrange(match_id, round_num, order)
-  post_m <- post |> filter(kill_id %in% d$kill_id) |> arrange(match(kill_id, d$kill_id))
+  d <- enemy_ev |>
+    filter(map == m) |>
+    arrange(match_id, round_num, order)
+  post_m <- post |>
+    filter(kill_id %in% d$kill_id) |>
+    arrange(match(kill_id, d$kill_id))
   X_state <- state_matrix(post_m |> mutate(t = d$t))
   kill <- tibble(
     killer_ct = as.numeric(d$killer_side == "CT"), kill_no = d$order, is_trade = coalesce(d$is_trade, 0),
-    headshot = coalesce(d$headshot, 0)) |>
+    headshot = coalesce(d$headshot, 0)
+  ) |>
     bind_cols(as_tibble(model.matrix(~ weapon_class - 1, data = d)))
   # Location: victim and attacker region by killer side, victim walking distance to the sites,
   # and the region of the round's opening kill (known from the first kill on).
   side <- d$killer_side
   reg_v <- paste0("vict_", ifelse(side == "CT", "CTkill_", "Tkill_"), make.names(d$victim_region))
   reg_a <- paste0("att_", ifelse(side == "CT", "CTkill_", "Tkill_"), make.names(d$attacker_region))
-  ind <- function(lab) { u <- sort(unique(lab)); M <- outer(lab, u, `==`) * 1; colnames(M) <- u; M }
-  open <- d |> group_by(match_id, round_num) |>
+  ind <- function(lab) {
+    u <- sort(unique(lab))
+    M <- outer(lab, u, `==`) * 1
+    colnames(M) <- u
+    M
+  }
+  open <- d |>
+    group_by(match_id, round_num) |>
     mutate(open_lab = paste0("open_", first(killer_side), "kill_", make.names(first(victim_region)))) |>
-    ungroup() |> pull(open_lab)
+    ungroup() |>
+    pull(open_lab)
   dist_cols <- grep("^victim_dist_to_", names(d), value = TRUE)
-  dists <- as.matrix(d[, dist_cols]); dists[!is.finite(dists)] <- NA
+  dists <- as.matrix(d[, dist_cols])
+  dists[!is.finite(dists)] <- NA
   dists <- dists[, colSums(!is.na(dists)) > 0, drop = FALSE]
   dist_cols <- colnames(dists)
   dists <- apply(dists, 2, \(v) ifelse(is.na(v), max(v, na.rm = TRUE), v))
   loc <- cbind(ind(reg_v), ind(reg_a), ind(open), dists)
   loc <- loc[, colSums(loc != 0) >= 10 | colnames(loc) %in% dist_cols, drop = FALSE]
   colnames(loc) <- make.names(colnames(loc), unique = TRUE)
-  list(d = d, y = factor(ifelse(d$ct_win == 1, "CT_win", "T_win"), levels = c("CT_win", "T_win")),
-       X_state = X_state, kill = as.matrix(kill), loc = loc)
+  list(
+    d = d, y = factor(ifelse(d$ct_win == 1, "CT_win", "T_win"), levels = c("CT_win", "T_win")),
+    X_state = X_state, kill = as.matrix(kill), loc = loc
+  )
 }
 
 fit_ml <- function(m) {
   f <- ml_frame(m)
   idx <- index_from_folds(f$d$match_id, match_folds[[m]])
   set.seed(seed + 5)
-  loc_pl <- f$loc[sample(nrow(f$loc)), , drop = FALSE]; colnames(loc_pl) <- paste0("pl_", colnames(f$loc))
-  sets <- list(state = f$X_state,
-               `state+kill` = cbind(f$X_state, f$kill),
-               `state+kill+location` = cbind(f$X_state, f$kill, f$loc),
-               placebo = cbind(f$X_state, f$kill, loc_pl))
+  loc_pl <- f$loc[sample(nrow(f$loc)), , drop = FALSE]
+  colnames(loc_pl) <- paste0("pl_", colnames(f$loc))
+  sets <- list(
+    state = f$X_state,
+    `state+kill` = cbind(f$X_state, f$kill),
+    `state+kill+location` = cbind(f$X_state, f$kill, f$loc),
+    placebo = cbind(f$X_state, f$kill, loc_pl)
+  )
   slims <- list()
   for (st in names(sets)) {
     x <- sets[[st]]
     x <- x[, apply(x, 2, \(v) stats::sd(v) > 0), drop = FALSE]
     # Trees use the plain state and time, not the tau products (they can split on time).
     x_tree <- x[, !grepl("_x_t$|^tau2$", colnames(x)), drop = FALSE]
-    specs_lin  <- part4_specs(ncol(x), colnames(x))
+    specs_lin <- part4_specs(ncol(x), colnames(x))
     specs_tree <- part4_specs(ncol(x_tree), colnames(x_tree))
-    slims[[paste(st, "glmnet", sep = "|")]] <- fit_slim(as.data.frame(x), f$y, idx, "glmnet", specs_lin, seed = seed,
-                                                       importance = st == "state+kill+location")
-    for (lr in c("xgb", "lgbm"))
-      slims[[paste(st, lr, sep = "|")]] <- fit_slim(as.data.frame(x_tree), f$y, idx, lr, specs_tree, seed = seed,
-                                                   importance = st == "state+kill+location" && lr == "xgb")
+    slims[[paste(st, "glmnet", sep = "|")]] <- fit_slim(as.data.frame(x), f$y, idx, "glmnet", specs_lin,
+      seed = seed,
+      importance = st == "state+kill+location"
+    )
+    for (lr in c("xgb", "lgbm")) {
+      slims[[paste(st, lr, sep = "|")]] <- fit_slim(as.data.frame(x_tree), f$y, idx, lr, specs_tree,
+        seed = seed,
+        importance = st == "state+kill+location" && lr == "xgb"
+      )
+    }
   }
-  list(map = m, n = nrow(f$d), rounds = n_distinct(paste(f$d$match_id, f$d$round_num)),
-       loc_cols = colnames(f$loc), slims = slims)
+  list(
+    map = m, n = nrow(f$d), rounds = n_distinct(paste(f$d$match_id, f$d$round_num)),
+    loc_cols = colnames(f$loc), slims = slims
+  )
 }
 
 ml <- purrr::map(setNames(maps, maps), \(m)
-  cached(file.path(cache_dir, paste0("ml_", m, ".rds")),
-         inputs = c(kill_file(m), rounds_file, round_states_file),
-         key = list(cache_version, seed, cv_folds, cv_repeats), fit_ml(m)))
+cached(file.path(cache_dir, paste0("ml_", m, ".rds")),
+  inputs = c(kill_file(m), rounds_file, round_states_file),
+  key = list(cache_version, seed, cv_folds, cv_repeats), fit_ml(m)
+))
 
 ml_met <- purrr::imap_dfr(ml, \(res, m) {
   base <- purrr::imap_dfr(res$slims, \(s, nm) pred_metrics(s$pred) |> mutate(model = nm))
@@ -786,8 +957,10 @@ ml_met <- purrr::imap_dfr(ml, \(res, m) {
     mutate(map = map_label[[m]])
 })
 
-purrr::imap_dfr(ml, \(res, m) tibble(map = map_label[[m]], kills = res$n, rounds = res$rounds,
-                                     location_columns = length(res$loc_cols))) |>
+purrr::imap_dfr(ml, \(res, m) tibble(
+  map = map_label[[m]], kills = res$n, rounds = res$rounds,
+  location_columns = length(res$loc_cols)
+)) |>
   kable(caption = "Kill-event data for the models")
 ```
 
@@ -804,7 +977,8 @@ ml_met |>
   kable(digits = 4, caption = "Kill events, out of match: mean log-loss and AUC per feature set and learner")
 
 ml_gain <- paired_gain(ml_met |> mutate(model = set) |> filter(metric == "logLoss"),
-                       reference = "state", by = c("map", "learner"))
+  reference = "state", by = c("map", "learner")
+)
 ml_gain |>
   select(map, learner, set = model, mean_gain, lo, hi, share_better) |>
   arrange(map, learner, set) |>
@@ -815,14 +989,18 @@ ml_gain |>
   ggplot(aes(set, mean_gain, colour = learner)) +
   geom_hline(yintercept = 0, linetype = 2) +
   geom_pointrange(aes(ymin = lo, ymax = hi), position = position_dodge(width = 0.5)) +
-  facet_wrap(~ map) +
-  labs(title = "What the kill and its location add to the post-kill state (log-loss, paired)",
-       subtitle = "Below 0 helps. Bars: 10-90 % over the 25 resamples. Placebo = location block permuted",
-       x = NULL, y = "set minus state only", colour = NULL)
+  facet_wrap(~map) +
+  labs(
+    title = "What the kill and its location add to the post-kill state (log-loss, paired)",
+    subtitle = "Below 0 helps. Bars: 10-90 % over the 25 resamples. Placebo = location block permuted",
+    x = NULL, y = "set minus state only", colour = NULL
+  )
 
-loc_vs_placebo <- paired_gain(ml_met |> mutate(model = set) |>
-                                filter(metric == "logLoss", set %in% c("state+kill+location", "placebo")),
-                              reference = "placebo", by = c("map", "learner"))
+loc_vs_placebo <- paired_gain(
+  ml_met |> mutate(model = set) |>
+    filter(metric == "logLoss", set %in% c("state+kill+location", "placebo")),
+  reference = "placebo", by = c("map", "learner")
+)
 loc_vs_placebo |>
   select(map, learner, mean_gain, lo, hi, share_better) |>
   kable(digits = 4, caption = "Real location columns minus the permuted copy (negative = the location carries information)")
@@ -833,29 +1011,37 @@ loc_vs_placebo |>
 #| eval: !expr run_ml
 purrr::imap_dfr(ml, \(res, m) {
   im <- res$slims[["state+kill+location|glmnet"]]$imp
-  if (is.null(im)) return(NULL)
-  im |> filter(feature %in% res$loc_cols, value != 0) |>
+  if (is.null(im)) {
+    return(NULL)
+  }
+  im |>
+    filter(feature %in% res$loc_cols, value != 0) |>
     slice_max(abs(value), n = 10, with_ties = FALSE) |>
     transmute(map = map_label[[m]], feature, coef_favours_ct = value)
 }) |>
   kable(digits = 3, caption = "Elastic net (state + kill + location): the largest location coefficients (standardised, favouring a CT win); vict_/att_ = region of victim/attacker by killer side, open_ = region of the round's opening kill")
 
-ml_best <- ml_gain |> filter(model == "state+kill+location") |> slice_min(mean_gain, n = 1, with_ties = FALSE)
-ml_glm  <- ml_gain |> filter(model == "state+kill+location", learner == "glmnet")
+ml_best <- ml_gain |>
+  filter(model == "state+kill+location") |>
+  slice_min(mean_gain, n = 1, with_ties = FALSE)
+ml_glm <- ml_gain |> filter(model == "state+kill+location", learner == "glmnet")
 ```
 
 ```{r}
 #| label: ml-text
 #| results: asis
 #| eval: !expr run_ml
-cat(sprintf(paste(
-  "For the elastic net, adding the kill and its location to the post-kill state changes the out-of-match log-loss by %s (Dust2 / Mirage),",
-  "and the real location columns beat their permuted copy by %s. The best combination over learners is %s on %s (%+.4f).",
-  "A change of a few thousandths is the size of the per-time position effects of Part 4; a clearly negative value with the placebo at zero",
-  "means that where a kill happens tells something about the round that the man count does not.\n"),
+cat(sprintf(
+  paste(
+    "For the elastic net, adding the kill and its location to the post-kill state changes the out-of-match log-loss by %s (Dust2 / Mirage),",
+    "and the real location columns beat their permuted copy by %s. The best combination over learners is %s on %s (%+.4f).",
+    "A change of a few thousandths is the size of the per-time position effects of Part 4; a clearly negative value with the placebo at zero",
+    "means that where a kill happens tells something about the round that the man count does not.\n"
+  ),
   paste(sprintf("%+.4f", ml_glm$mean_gain[order(ml_glm$map)]), collapse = " / "),
   paste(sprintf("%+.4f", (loc_vs_placebo |> filter(learner == "glmnet") |> arrange(map))$mean_gain), collapse = " / "),
-  ml_best$learner, ml_best$map, ml_best$mean_gain))
+  ml_best$learner, ml_best$map, ml_best$mean_gain
+))
 ```
 
 # Conclusions and limitations {#conclusions}
@@ -863,19 +1049,25 @@ cat(sprintf(paste(
 ```{r}
 #| label: conclusions
 #| results: asis
-exc_all <- enemy_ev |> group_by(map) |> summarise(excess = mean(excess), .groups = "drop")
-sig_list <- op_tbl |> filter(measure == "excess", lo > 0 | hi < 0) |>
+exc_all <- enemy_ev |>
+  group_by(map) |>
+  summarise(excess = mean(excess), .groups = "drop")
+sig_list <- op_tbl |>
+  filter(measure == "excess", lo > 0 | hi < 0) |>
   mutate(txt = sprintf("%s %s opening kills in %s (%+.0f pp)", map_label[map], killer_side, victim_region, 100 * mean))
-cat(sprintf(paste(
-  "* **A kill is worth a little less than the man count says.** Over all enemy kills the excess (outcome minus post-kill win probability) is %s (Dust2 / Mirage):",
-  "right after a kill the killer's side wins less often than an ordinary state with that man count, most likely because the killer is exposed and often traded.\n",
-  "* **The opening kill** is worth %s percentage points of win probability for the side that makes it. %d region x side combinations of opening kills have an excess whose 95%% match-bootstrap interval excludes zero.\n",
-  "* **Kill number** matters through the man count: the n-th kill's value follows the transition it causes (see the order plot); the excess by region and kill number shows where location adds to that.\n",
-  "* **Where location matters, it matters in specific situations:** %s. These are early kills that reveal the kind of round being played (an opening kill on a bomb site during an early execute), not a general bonus for killing in a given place.\n",
-  "* **For prediction, the location of kills adds nothing reliable.** Added to the post-kill state, the location columns do not improve the out-of-match log-loss for the elastic net or the ensemble and do not beat their permuted copy consistently (section 6): the few strong situations are too rare, and dozens of region indicators mostly add variance.\n"),
+cat(sprintf(
+  paste(
+    "* **A kill is worth a little less than the man count says.** Over all enemy kills the excess (outcome minus post-kill win probability) is %s (Dust2 / Mirage):",
+    "right after a kill the killer's side wins less often than an ordinary state with that man count, most likely because the killer is exposed and often traded.\n",
+    "* **The opening kill** is worth %s percentage points of win probability for the side that makes it. %d region x side combinations of opening kills have an excess whose 95%% match-bootstrap interval excludes zero.\n",
+    "* **Kill number** matters through the man count: the n-th kill's value follows the transition it causes (see the order plot); the excess by region and kill number shows where location adds to that.\n",
+    "* **Where location matters, it matters in specific situations:** %s. These are early kills that reveal the kind of round being played (an opening kill on a bomb site during an early execute), not a general bonus for killing in a given place.\n",
+    "* **For prediction, the location of kills adds nothing reliable.** Added to the post-kill state, the location columns do not improve the out-of-match log-loss for the elastic net or the ensemble and do not beat their permuted copy consistently (section 6): the few strong situations are too rare, and dozens of region indicators mostly add variance.\n"
+  ),
   paste(sprintf("%+.3f", exc_all$excess[order(exc_all$map)]), collapse = " / "),
   paste(sprintf("%+.1f", 100 * range(o1$mean)), collapse = " to "), nrow(op_sig),
-  if (nrow(sig_list)) paste(sig_list$txt, collapse = "; ") else "none of the region x side combinations reaches significance"))
+  if (nrow(sig_list)) paste(sig_list$txt, collapse = "; ") else "none of the region x side combinations reaches significance"
+))
 ```
 
 **Limitations.**

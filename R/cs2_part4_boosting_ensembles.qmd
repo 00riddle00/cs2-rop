@@ -40,44 +40,48 @@ Everything is evaluated at the nine checkpoints of Part 3 (0, 15, 30, 45, 60, 75
 
 ```{r}
 #| label: setup
-if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org")   # needed to find the repo root before the helpers load
-source(here::here("R", "cs2_helpers.R"))   # folds, caret models (incl. XGBoost / LightGBM), ensembles, metrics
+if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org") # needed to find the repo root before the helpers load
+source(here::here("R", "cs2_helpers.R")) # folds, caret models (incl. XGBoost / LightGBM), ensembles, metrics
 
-need(c("here", "arrow", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble", "caret", "glmnet",
-       "randomForest", "xgboost", "lightgbm", "foreach", "doParallel", "scales"))
+need(c(
+  "here", "arrow", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble", "caret", "glmnet",
+  "randomForest", "xgboost", "lightgbm", "foreach", "doParallel", "scales"
+))
 library(dplyr)
 library(tidyr)
 library(purrr)
 library(ggplot2)
 library(knitr)
 library(tibble)
-library(caret)    # attached, not only loaded: caret's built-in "knn" model calls knn3() unqualified
+library(caret) # attached, not only loaded: caret's built-in "knn" model calls knn3() unqualified
 
-project_dir  <- here::here()   # repository root (found from cs2-rop.Rproj): the notebook runs from any folder of the repo
-maps         <- c("de_dust2", "de_mirage")
+project_dir <- here::here() # repository root (found from cs2-rop.Rproj): the notebook runs from any folder of the repo
+maps <- c("de_dust2", "de_mirage")
 feature_root <- file.path(project_dir, "data/analysis/features")
-cache_dir    <- file.path(project_dir, "data/analysis/part4_cache")
-use_cache    <- TRUE
+cache_dir <- file.path(project_dir, "data/analysis/part4_cache")
+use_cache <- TRUE
 
-seed        <- 2026
-cv_folds    <- 5
-cv_repeats  <- 5
+seed <- 2026
+cv_folds <- 5
+cv_repeats <- 5
 checkpoints <- c(0, 15, 30, 45, 60, 75, 90, 105, 115)
-run_grid    <- TRUE                                   # fine time grid (section 8)
-grid_times  <- c(0, 15, seq(30, 115, by = 5))
+run_grid <- TRUE # fine time grid (section 8)
+grid_times <- c(0, 15, seq(30, 115, by = 5))
 new_families <- c("retake", "race", "carrier", "isolation", "firepower", "movement", "mc_objective")
-run_pooled  <- TRUE                                   # one model for the whole round (section 9)
-pool_step   <- 1                                      # training snapshot every pool_step s
-cache_version <- "p4-v2"                              # bump to force a refit
+run_pooled <- TRUE # one model for the whole round (section 9)
+pool_step <- 1 # training snapshot every pool_step s
+cache_version <- "p4-v2" # bump to force a refit
 
 n_workers <- start_parallel()
 theme_set(theme_minimal())
 # Orange and blue are reserved for the sides (Ts salmon / orange, CTs turquoise / blue, as in
 # Parts 3 and 5); signed differences use purple (worse) to green (better).
 side_cols <- c(CT = "#1b9aaa", T = "#f0805a")
-cat("xgboost", as.character(packageVersion("xgboost")),
-    "| lightgbm", as.character(packageVersion("lightgbm")),
-    "| parallel workers:", n_workers, "\n")
+cat(
+  "xgboost", as.character(packageVersion("xgboost")),
+  "| lightgbm", as.character(packageVersion("lightgbm")),
+  "| parallel workers:", n_workers, "\n"
+)
 ```
 
 # Data
@@ -85,18 +89,20 @@ cat("xgboost", as.character(packageVersion("xgboost")),
 ```{r}
 #| label: data
 feature_files <- setNames(file.path(feature_root, maps, "round_features.parquet"), maps)
-group_files   <- setNames(file.path(feature_root, maps, "feature_groups.csv"), maps)
-missing_maps  <- maps[!file.exists(feature_files) | !file.exists(group_files)]
+group_files <- setNames(file.path(feature_root, maps, "feature_groups.csv"), maps)
+missing_maps <- maps[!file.exists(feature_files) | !file.exists(group_files)]
 if (length(missing_maps)) {
   stop("Feature files missing for ", paste(missing_maps, collapse = ", "), " in ", feature_root,
-       ".\nRender Part 3 for these maps first (cs2_spatial_callouts_<map>.qmd); its last ",
-       "section writes data/analysis/features/<map>/.", call. = FALSE)
+    ".\nRender Part 3 for these maps first (cs2_spatial_callouts_<map>.qmd); its last ",
+    "section writes data/analysis/features/<map>/.",
+    call. = FALSE
+  )
 }
 
 features <- purrr::map(feature_files, \(f)
-  arrow::read_parquet(f, mmap = FALSE) |>
-    as_tibble() |>
-    mutate(outcome = factor(as.character(outcome), levels = c("CT_win", "T_win"))))
+arrow::read_parquet(f, mmap = FALSE) |>
+  as_tibble() |>
+  mutate(outcome = factor(as.character(outcome), levels = c("CT_win", "T_win"))))
 groups_tbl <- purrr::map_dfr(group_files, \(f) read.csv(f, stringsAsFactors = FALSE), .id = "map") |>
   as_tibble()
 map_label <- c(de_dust2 = "Dust2", de_mirage = "Mirage")
@@ -104,19 +110,22 @@ map_label <- c(de_dust2 = "Dust2", de_mirage = "Mirage")
 # Times present for both maps (Part 3 may have been rendered without the grid).
 times_avail <- Reduce(intersect, purrr::map(features, \(d) unique(d$snapshot_s)))
 checkpoints <- intersect(checkpoints, times_avail)
-grid_times  <- intersect(grid_times, times_avail)
+grid_times <- intersect(grid_times, times_avail)
 
 purrr::imap_dfr(features, \(d, m) d |>
   filter(snapshot_s %in% checkpoints) |>
   group_by(snapshot_s) |>
-  summarise(rounds = n(), matches = n_distinct(match_id),
-            ct_win_rate = mean(outcome == "CT_win"), planted = mean(bomb_planted),
-            .groups = "drop") |>
+  summarise(
+    rounds = n(), matches = n_distinct(match_id),
+    ct_win_rate = mean(outcome == "CT_win"), planted = mean(bomb_planted),
+    .groups = "drop"
+  ) |>
   mutate(map = map_label[[m]], .before = 1)) |>
   pivot_wider(names_from = map, values_from = c(rounds, matches, ct_win_rate, planted)) |>
   kable(digits = 3, caption = "Rounds still live at each checkpoint, CT win rate and share with the bomb planted")
 
-groups_tbl |> count(map, group) |>
+groups_tbl |>
+  count(map, group) |>
   pivot_wider(names_from = map, values_from = n) |>
   kable(caption = "Features per family (as exported by Part 3)")
 ```
@@ -149,13 +158,15 @@ The protocol is the one of Parts 2 and 3, with one change that makes comparisons
 # One prediction time of one map: the rows, and the usable features of each family.
 time_frame <- function(m, t) {
   d <- features[[m]] |> filter(snapshot_s == t)
-  d <- d[, vapply(d, \(v) !anyNA(v), logical(1))]          # features that do not exist at t
+  d <- d[, vapply(d, \(v) !anyNA(v), logical(1))] # features that do not exist at t
   g <- groups_tbl |> filter(map == m, feature %in% names(d))
   fam <- split(g$feature, g$group)
   # Only columns constant over all rounds of this time are dropped (no information in any
   # fold). Raw positions are kept whole: the slots are built from them inside each fold.
   usable <- function(vars, nm) {
-    if (!length(vars) || nm == "slots") return(vars)
+    if (!length(vars) || nm == "slots") {
+      return(vars)
+    }
     vars[vapply(d[vars], \(v) isTRUE(stats::sd(v) > 0), logical(1))]
   }
   list(df = d, fam = purrr::imap(fam, usable))
@@ -163,16 +174,18 @@ time_frame <- function(m, t) {
 
 make_sets <- function(fam) {
   g <- \(nm) if (is.null(fam[[nm]])) character() else fam[[nm]]
-  base      <- c(g("numeric"), g("bomb"))
-  target    <- unique(c(base, g("compact"), g("target")))
+  base <- c(g("numeric"), g("bomb"))
+  target <- unique(c(base, g("compact"), g("target")))
   objective <- unique(c(target, unlist(lapply(new_families, g))))
-  sets <- list(numeric = g("numeric"), baseline = base,
-               compact = unique(c(base, g("compact"))), target = target)
+  sets <- list(
+    numeric = g("numeric"), baseline = base,
+    compact = unique(c(base, g("compact"))), target = target
+  )
   for (f in new_families) if (length(g(f))) sets[[paste0("target+", f)]] <- unique(c(target, g(f)))
   sets$objective <- objective
-  sets$slots     <- unique(c(base, g("slots")))
-  sets$all       <- unique(c(objective, g("slots"), g("regions"), g("distances"), g("map_control")))
-  sets$placebo   <- c(base, paste0("pl_", setdiff(objective, base)))
+  sets$slots <- unique(c(base, g("slots")))
+  sets$all <- unique(c(objective, g("slots"), g("regions"), g("distances"), g("map_control")))
+  sets$placebo <- c(base, paste0("pl_", setdiff(objective, base)))
   sets
 }
 
@@ -185,7 +198,7 @@ add_placebo <- function(df, cols, seed) {
 match_folds <- purrr::map(features, \(d) make_match_folds(d$match_id, cv_folds, cv_repeats, seed))
 
 set_sizes <- purrr::map_dfr(maps, \(m) purrr::map_dfr(checkpoints, \(t)
-  tibble(map = map_label[[m]], t = t, !!!as.list(lengths(make_sets(time_frame(m, t)$fam))))))
+tibble(map = map_label[[m]], t = t, !!!as.list(lengths(make_sets(time_frame(m, t)$fam))))))
 set_sizes |> kable(caption = "Number of features in each set (constant columns removed; the slots sets count the raw position columns)")
 ```
 
@@ -229,31 +242,40 @@ fit_time <- function(m, t, mode = "full") {
   idx <- index_from_folds(df$match_id, match_folds[[m]])
   core <- c("baseline", "objective")
   plan <- if (mode == "full") {
-    list(glmnet = names(sets), knn = c(core, "placebo"), rf = c(core, "placebo"),
-         xgb = c(core, "placebo"), lgbm = c(core, "placebo"), xgb_mono = core, lgbm_mono = core)
+    list(
+      glmnet = names(sets), knn = c(core, "placebo"), rf = c(core, "placebo"),
+      xgb = c(core, "placebo"), lgbm = c(core, "placebo"), xgb_mono = core, lgbm_mono = core
+    )
   } else {
     list(glmnet = core, xgb = core, lgbm = core)
   }
   slims <- list()
-  for (lr in names(plan)) for (st in plan[[lr]]) {
-    # Sets with raw positions (slots, all) are fitted with the elastic net whose slots are
-    # built inside each training fold; the positions are kept as exported (no column dropped).
-    with_pos <- any(grepl("^pos_", sets[[st]]))
-    if (with_pos && lr != "glmnet") next
-    x <- make_matrix(df, sets[[st]], drop_constant = !with_pos)
-    specs <- part4_specs(ncol(x), colnames(x))
-    slims[[paste(st, lr, sep = "|")]] <-
-      fit_slim(x, df$outcome, idx, if (with_pos) "glmnet_slots" else lr, specs,
-               seed = seed, importance = st %in% core)
+  for (lr in names(plan)) {
+    for (st in plan[[lr]]) {
+      # Sets with raw positions (slots, all) are fitted with the elastic net whose slots are
+      # built inside each training fold; the positions are kept as exported (no column dropped).
+      with_pos <- any(grepl("^pos_", sets[[st]]))
+      if (with_pos && lr != "glmnet") next
+      x <- make_matrix(df, sets[[st]], drop_constant = !with_pos)
+      specs <- part4_specs(ncol(x), colnames(x))
+      slims[[paste(st, lr, sep = "|")]] <-
+        fit_slim(x, df$outcome, idx, if (with_pos) "glmnet_slots" else lr, specs,
+          seed = seed, importance = st %in% core
+        )
+    }
   }
-  list(map = m, t = t, n = nrow(df), planted = mean(df$bomb_planted),
-       sets = sets, y = as.integer(df$outcome == "CT_win"), slims = slims)
+  list(
+    map = m, t = t, n = nrow(df), planted = mean(df$bomb_planted),
+    sets = sets, y = as.integer(df$outcome == "CT_win"), slims = slims
+  )
 }
 
 run_cached <- function(m, t, mode) {
   f <- file.path(cache_dir, sprintf("%s_t%03d_%s.rds", m, t, mode))
   key <- list(cache_version, mode, seed, cv_folds, cv_repeats)
-  if (!use_cache) return(fit_time(m, t, mode))
+  if (!use_cache) {
+    return(fit_time(m, t, mode))
+  }
   cached(f, inputs = c(feature_files[[m]], group_files[[m]]), key = key, fit_time(m, t, mode))
 }
 
@@ -277,7 +299,9 @@ The gain of each set over the baseline is paired by resample. For log-loss and B
 ```{r}
 #| label: en-sets
 #| fig-height: 8
-en <- met |> filter(learner == "glmnet") |> mutate(model = set)
+en <- met |>
+  filter(learner == "glmnet") |>
+  mutate(model = set)
 en_gain <- paired_gain(en, reference = "baseline", by = c("map", "t"))
 
 show_sets <- c("numeric", "compact", "target", "objective", "slots", "all", "placebo")
@@ -290,13 +314,16 @@ en_gain |>
   geom_pointrange(aes(ymin = lo, ymax = hi), size = 0.2, position = position_dodge(width = 4)) +
   facet_grid(metric ~ map, scales = "free_y") +
   scale_x_continuous(breaks = checkpoints) +
-  labs(title = "Elastic net: gain of each feature set over numeric + bomb",
-       subtitle = "logLoss: below 0 helps; ROC: above 0 helps. Bars: 10-90 % over the 25 resamples",
-       x = "seconds after freeze end", y = "set minus baseline (paired)", colour = NULL)
+  labs(
+    title = "Elastic net: gain of each feature set over numeric + bomb",
+    subtitle = "logLoss: below 0 helps; ROC: above 0 helps. Bars: 10-90 % over the 25 resamples",
+    x = "seconds after freeze end", y = "set minus baseline (paired)", colour = NULL
+  )
 
 en |>
   filter(metric == "logLoss", set %in% c("baseline", show_sets)) |>
-  group_by(map, t, set) |> summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop") |>
+  group_by(map, t, set) |>
+  summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop") |>
   pivot_wider(names_from = set, values_from = logLoss) |>
   relocate(map, t, baseline) |>
   kable(digits = 3, caption = "Elastic net: mean out-of-match log-loss per set (lower is better)")
@@ -304,7 +331,9 @@ en |>
 position_sets <- setdiff(unique(en$set), c("baseline", "numeric", "placebo"))
 best_en <- en_gain |>
   filter(metric == "logLoss", model %in% position_sets) |>
-  group_by(map) |> slice_min(mean_gain, n = 1, with_ties = FALSE) |> ungroup()
+  group_by(map) |>
+  slice_min(mean_gain, n = 1, with_ties = FALSE) |>
+  ungroup()
 placebo_en <- en_gain |> filter(metric == "logLoss", model == "placebo")
 big_sets <- en_gain |> filter(metric == "logLoss", model %in% c("slots", "all"))
 big_worse <- sum(big_sets$mean_gain > 0)
@@ -320,7 +349,8 @@ Each new family is added on its own to the `target` set, the best set of the ear
 #| label: en-families
 #| fig-height: 6
 fam_gain <- paired_gain(en |> filter(set == "target" | startsWith(set, "target+")),
-                        reference = "target", by = c("map", "t")) |>
+  reference = "target", by = c("map", "t")
+) |>
   mutate(family = sub("^target\\+", "", model))
 
 fam_gain |>
@@ -329,17 +359,24 @@ fam_gain |>
   ggplot(aes(factor(t), family, fill = mean_gain)) +
   geom_tile() +
   geom_text(aes(label = sprintf("%+.3f\n%.0f%%", mean_gain, 100 * share_better)), size = 2.2) +
-  scale_fill_gradient2(low = "#1a9641", mid = "white", high = "#7b3294", midpoint = 0,
-                       limits = c(-0.02, 0.02), oob = scales::squish) +
-  facet_wrap(~ map) +
-  labs(title = "Log-loss change from adding one family to the target set (elastic net)",
-       subtitle = "Green = better, purple = worse. Second line: share of resamples in which the family helps. Empty: family constant at that time",
-       x = "seconds after freeze end", y = NULL, fill = "gain")
+  scale_fill_gradient2(
+    low = "#1a9641", mid = "white", high = "#7b3294", midpoint = 0,
+    limits = c(-0.02, 0.02), oob = scales::squish
+  ) +
+  facet_wrap(~map) +
+  labs(
+    title = "Log-loss change from adding one family to the target set (elastic net)",
+    subtitle = "Green = better, purple = worse. Second line: share of resamples in which the family helps. Empty: family constant at that time",
+    x = "seconds after freeze end", y = NULL, fill = "gain"
+  )
 
 best_fam <- fam_gain |>
   filter(metric == "logLoss") |>
-  group_by(map) |> slice_min(mean_gain, n = 3, with_ties = FALSE) |> ungroup()
-best_fam |> select(map, family, t, mean_gain, share_better, p_value) |>
+  group_by(map) |>
+  slice_min(mean_gain, n = 3, with_ties = FALSE) |>
+  ungroup()
+best_fam |>
+  select(map, family, t, mean_gain, share_better, p_value) |>
   kable(digits = 3, caption = "The three largest log-loss improvements from one family, per map")
 ```
 
@@ -354,13 +391,17 @@ The elastic net on the `objective` set, refitted on all rounds of the time with 
 coef_times <- intersect(c(60, 90, 115), checkpoints)
 purrr::map_dfr(maps, \(m) purrr::map_dfr(coef_times, \(t) {
   s <- fits[[paste(m, t)]]$slims[["objective|glmnet"]]
-  if (is.null(s$imp)) return(NULL)
+  if (is.null(s$imp)) {
+    return(NULL)
+  }
   s$imp |>
     left_join(groups_tbl |> filter(map == m) |> select(feature, group), by = "feature") |>
     filter(value != 0) |>
     slice_max(abs(value), n = 8, with_ties = FALSE) |>
-    transmute(map = map_label[[m]], t, feature, family = coalesce(group, "?"),
-              coef_favours_ct = value, alpha = s$best$alpha)
+    transmute(
+      map = map_label[[m]], t, feature, family = coalesce(group, "?"),
+      coef_favours_ct = value, alpha = s$best$alpha
+    )
 })) |>
   kable(digits = 3, caption = "Elastic net on the objective set: largest standardised coefficients")
 ```
@@ -379,7 +420,8 @@ purrr::map_dfr(maps, \(m) purrr::map_dfr(coef_times, \(t) {
 #| label: learners
 #| fig-height: 8
 learner_levels <- c("glmnet", "knn", "rf", "xgb", "lgbm", "xgb_mono", "lgbm_mono")
-lr <- met |> filter(set %in% c("baseline", "objective")) |>
+lr <- met |>
+  filter(set %in% c("baseline", "objective")) |>
   mutate(learner = factor(learner, levels = learner_levels))
 
 lr |>
@@ -387,14 +429,18 @@ lr |>
   group_by(map, t, set, learner, metric) |>
   summarise(mean = mean(value, na.rm = TRUE), .groups = "drop") |>
   ggplot(aes(t, mean, colour = learner)) +
-  geom_line() + geom_point(size = 0.8) +
+  geom_line() +
+  geom_point(size = 0.8) +
   facet_grid(metric ~ map + set, scales = "free_y") +
   scale_x_continuous(breaks = checkpoints) +
-  labs(title = "Out-of-match performance by learner, feature set and time",
-       x = "seconds after freeze end", y = NULL, colour = NULL)
+  labs(
+    title = "Out-of-match performance by learner, feature set and time",
+    x = "seconds after freeze end", y = NULL, colour = NULL
+  )
 
 lr_gain <- paired_gain(lr |> filter(set == "objective") |> mutate(model = as.character(learner)),
-                       reference = "glmnet", by = c("map", "t"))
+  reference = "glmnet", by = c("map", "t")
+)
 lr_gain |>
   filter(metric == "logLoss") |>
   select(map, t, model, mean_gain) |>
@@ -403,8 +449,11 @@ lr_gain |>
 
 best_single <- lr |>
   filter(metric == "logLoss") |>
-  group_by(map, t, set, learner) |> summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop") |>
-  group_by(map, t) |> slice_min(logLoss, n = 1, with_ties = FALSE) |> ungroup()
+  group_by(map, t, set, learner) |>
+  summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop") |>
+  group_by(map, t) |>
+  slice_min(logLoss, n = 1, with_ties = FALSE) |>
+  ungroup()
 best_single |> kable(digits = 3, caption = "Best single learner x set at each time (lowest mean log-loss)")
 n_glmnet_best <- sum(best_single$learner == "glmnet")
 ```
@@ -416,23 +465,27 @@ The elastic net is the best single model at `r n_glmnet_best` of the `r nrow(bes
 ```{r}
 #| label: placebo
 #| fig-height: 5
-pl <- met |> filter(set %in% c("baseline", "objective", "placebo"), metric == "logLoss") |>
+pl <- met |>
+  filter(set %in% c("baseline", "objective", "placebo"), metric == "logLoss") |>
   mutate(model = set)
 pl_gain <- purrr::map_dfr(c("glmnet", "knn", "rf", "xgb", "lgbm"), \(l)
-  paired_gain(pl |> filter(learner == l), reference = "baseline", by = c("map", "t")) |>
-    mutate(learner = l))
+paired_gain(pl |> filter(learner == l), reference = "baseline", by = c("map", "t")) |>
+  mutate(learner = l))
 
 pl_gain |>
   mutate(learner = factor(learner, levels = learner_levels)) |>
   ggplot(aes(t, mean_gain, colour = model)) +
   geom_hline(yintercept = 0, linetype = 2) +
-  geom_line() + geom_point(size = 0.8) +
+  geom_line() +
+  geom_point(size = 0.8) +
   facet_grid(map ~ learner) +
   scale_x_continuous(breaks = c(0, 30, 60, 90, 115)) +
   scale_colour_manual(values = c(objective = "black", placebo = "grey60")) +
-  labs(title = "Log-loss change over the baseline: real position features vs. permuted copy",
-       subtitle = "Below 0 helps. A real effect is the distance between the black and the grey line",
-       x = "seconds after freeze end", y = "set minus baseline (paired)", colour = NULL)
+  labs(
+    title = "Log-loss change over the baseline: real position features vs. permuted copy",
+    subtitle = "Below 0 helps. A real effect is the distance between the black and the grey line",
+    x = "seconds after freeze end", y = "set minus baseline (paired)", colour = NULL
+  )
 
 excess <- pl_gain |>
   select(map, t, learner, model, mean_gain) |>
@@ -440,9 +493,11 @@ excess <- pl_gain |>
   mutate(excess = objective - placebo)
 pl_summary <- excess |>
   group_by(learner) |>
-  summarise(placebo_mean = mean(placebo), objective_mean = mean(objective),
-            excess_mean = mean(excess), times_excess_below_minus_0.005 = sum(excess < -0.005),
-            .groups = "drop")
+  summarise(
+    placebo_mean = mean(placebo), objective_mean = mean(objective),
+    excess_mean = mean(excess), times_excess_below_minus_0.005 = sum(excess < -0.005),
+    .groups = "drop"
+  )
 pl_summary |>
   kable(digits = 4, caption = "Average over maps and times: placebo gain, real gain and real minus placebo (log-loss)")
 pl_neg <- pl_summary |> filter(placebo_mean < 0)
@@ -456,14 +511,17 @@ A learner whose placebo line falls below zero "improves" from columns that carry
 #| label: monotone
 mono <- met |> filter(learner %in% c("xgb", "lgbm", "xgb_mono", "lgbm_mono"), set %in% c("baseline", "objective"))
 mono_gain <- purrr::map_dfr(c("xgb", "lgbm"), \(l)
-  paired_gain(mono |> filter(learner %in% c(l, paste0(l, "_mono"))) |> mutate(model = learner),
-              reference = l, by = c("map", "t", "set")) |>
-    mutate(booster = l))
+paired_gain(mono |> filter(learner %in% c(l, paste0(l, "_mono"))) |> mutate(model = learner),
+  reference = l, by = c("map", "t", "set")
+) |>
+  mutate(booster = l))
 mono_gain |>
   filter(metric %in% c("logLoss", "ROC")) |>
   group_by(booster, set, metric) |>
-  summarise(mean_gain = mean(mean_gain), times_better = sum(share_better > 0.5), times = n(),
-            .groups = "drop") |>
+  summarise(
+    mean_gain = mean(mean_gain), times_better = sum(share_better > 0.5), times = n(),
+    .groups = "drop"
+  ) |>
   kable(digits = 4, caption = "Constrained minus unconstrained booster, averaged over maps and times (logLoss: negative = constraint helps)")
 ```
 
@@ -476,7 +534,9 @@ For XGBoost the contribution of each feature to each prediction is available exa
 #| fig-height: 5
 shap <- purrr::map_dfr(fits, \(res) {
   s <- res$slims[["objective|xgb"]]
-  if (is.null(s$imp)) return(NULL)
+  if (is.null(s$imp)) {
+    return(NULL)
+  }
   s$imp |>
     left_join(groups_tbl |> filter(map == res$map) |> select(feature, group), by = "feature") |>
     group_by(family = coalesce(group, "other")) |>
@@ -488,14 +548,17 @@ shap |>
   mutate(family = factor(family, levels = intersect(fam_levels, unique(family)))) |>
   ggplot(aes(t, share, fill = family)) +
   geom_area(colour = "white", linewidth = 0.2) +
-  facet_wrap(~ map) +
+  facet_wrap(~map) +
   scale_x_continuous(breaks = checkpoints) +
-  labs(title = "XGBoost (objective set): share of mean |SHAP| by feature family",
-       x = "seconds after freeze end", y = "share of total |SHAP|", fill = NULL)
+  labs(
+    title = "XGBoost (objective set): share of mean |SHAP| by feature family",
+    x = "seconds after freeze end", y = "share of total |SHAP|", fill = NULL
+  )
 
 shap_pos <- shap |>
   filter(!family %in% c("numeric", "bomb")) |>
-  group_by(map, t) |> summarise(position_share = sum(share), .groups = "drop")
+  group_by(map, t) |>
+  summarise(position_share = sum(share), .groups = "drop")
 ```
 
 Position features account for between `r sprintf("%.0f", 100 * min(shap_pos$position_share))` % and `r sprintf("%.0f", 100 * max(shap_pos$position_share))` % of XGBoost's total |SHAP|, depending on map and time. A large share does not mean a large gain: the booster also spreads weight onto position features that duplicate information in the numeric state (Ts on the site and the bomb being planted), which the elastic net's penalty does not reward.
@@ -519,28 +582,36 @@ Plain averages have no parameters, so they cannot overfit; the fitted ensembles 
 #| label: ensembles
 #| fig-height: 8
 members <- c("glmnet", "rf", "xgb", "lgbm")
-ens_averages <- list(hybrid_boost = c("xgb", "lgbm"), linear_lgbm = c("glmnet", "lgbm"),
-                     linear_boost = c("glmnet", "xgb", "lgbm"), all4 = members)
+ens_averages <- list(
+  hybrid_boost = c("xgb", "lgbm"), linear_lgbm = c("glmnet", "lgbm"),
+  linear_boost = c("glmnet", "xgb", "lgbm"), all4 = members
+)
 make_ens <- function(res, set, members, averages) {
   sl <- res$slims[paste(set, members, sep = "|")]
   names(sl) <- members
-  if (any(vapply(sl, is.null, logical(1)))) return(NULL)
+  if (any(vapply(sl, is.null, logical(1)))) {
+    return(NULL)
+  }
   e <- build_ensembles(sl, averages = averages, learn_from = members)
   out <- c(purrr::map(sl, \(s) list(pred = s$pred)), e)
   names(out) <- paste(set, names(out), sep = "|")
   attr(out, "weights") <- attr(e, "weights")
   out
 }
-ens <- purrr::map(fits, \(res) purrr::map(setNames(c("baseline", "objective"), c("baseline", "objective")),
-                                          \(st) make_ens(res, st, members, ens_averages)))
+ens <- purrr::map(fits, \(res) purrr::map(
+  setNames(c("baseline", "objective"), c("baseline", "objective")),
+  \(st) make_ens(res, st, members, ens_averages)
+))
 ens_met <- purrr::imap_dfr(ens, \(e, key) {
   res <- fits[[key]]
   purrr::map_dfr(e, \(sl) if (is.null(sl)) NULL else metrics_of(res, sl))
 })
 ens_levels <- c(members, names(ens_averages), "weighted", "stacked")
 
-ens_gain <- paired_gain(ens_met |> mutate(model = learner), reference = "glmnet",
-                        by = c("map", "t", "set")) |>
+ens_gain <- paired_gain(ens_met |> mutate(model = learner),
+  reference = "glmnet",
+  by = c("map", "t", "set")
+) |>
   mutate(model = factor(model, levels = ens_levels))
 
 ens_gain |>
@@ -551,15 +622,19 @@ ens_gain |>
   geom_pointrange(aes(ymin = lo, ymax = hi), size = 0.2, position = position_dodge(width = 4)) +
   facet_grid(set ~ map) +
   scale_x_continuous(breaks = checkpoints) +
-  labs(title = "Ensembles: log-loss minus the elastic net on the same feature set (paired)",
-       subtitle = "Below 0: the ensemble beats the elastic net. Bars: 10-90 % over resamples",
-       x = "seconds after freeze end", y = "ensemble minus elastic net", colour = NULL)
+  labs(
+    title = "Ensembles: log-loss minus the elastic net on the same feature set (paired)",
+    subtitle = "Below 0: the ensemble beats the elastic net. Bars: 10-90 % over resamples",
+    x = "seconds after freeze end", y = "ensemble minus elastic net", colour = NULL
+  )
 
 ens_summary <- ens_gain |>
   filter(metric %in% c("logLoss", "ROC")) |>
   group_by(set, model, metric) |>
-  summarise(mean_gain = mean(mean_gain), times_better = sum(share_better > 0.5), times = n(),
-            .groups = "drop") |>
+  summarise(
+    mean_gain = mean(mean_gain), times_better = sum(share_better > 0.5), times = n(),
+    .groups = "drop"
+  ) |>
   pivot_wider(names_from = metric, values_from = c(mean_gain, times_better)) |>
   arrange(set, mean_gain_logLoss)
 ens_summary |>
@@ -571,24 +646,34 @@ ens_summary |>
 #| fig-height: 4
 w_tbl <- purrr::imap_dfr(ens, \(e, key) {
   w <- attr(e$objective, "weights")
-  if (is.null(w)) return(NULL)
-  w |> group_by(member) |> summarise(weight = mean(weight), .groups = "drop") |>
+  if (is.null(w)) {
+    return(NULL)
+  }
+  w |>
+    group_by(member) |>
+    summarise(weight = mean(weight), .groups = "drop") |>
     mutate(map = map_label[[fits[[key]]$map]], t = fits[[key]]$t)
 })
 w_tbl |>
   mutate(member = factor(member, levels = members)) |>
   ggplot(aes(t, weight, fill = member)) +
   geom_area(colour = "white", linewidth = 0.2) +
-  facet_wrap(~ map) +
+  facet_wrap(~map) +
   scale_x_continuous(breaks = checkpoints) +
-  labs(title = "Weights chosen by the weighted ensemble (objective set, mean over resamples)",
-       x = "seconds after freeze end", y = "weight", fill = NULL)
+  labs(
+    title = "Weights chosen by the weighted ensemble (objective set, mean over resamples)",
+    x = "seconds after freeze end", y = "weight", fill = NULL
+  )
 
-best_ens <- ens_summary |> filter(set == "objective", !model %in% members) |>
+best_ens <- ens_summary |>
+  filter(set == "objective", !model %in% members) |>
   slice_min(mean_gain_logLoss, n = 1, with_ties = FALSE)
 stk <- ens_summary |> filter(set == "objective", model == "stacked")
 hyb <- ens_summary |> filter(set == "objective", model == "hybrid_boost")
-w_glm <- w_tbl |> filter(member == "glmnet") |> summarise(w = mean(weight)) |> pull(w)
+w_glm <- w_tbl |>
+  filter(member == "glmnet") |>
+  summarise(w = mean(weight)) |>
+  pull(w)
 ```
 
 On average over maps and times, the best ensemble on the objective set is `r best_ens$model` (log-loss `r sprintf("%+.4f", best_ens$mean_gain_logLoss)` against the elastic net, better in `r best_ens$times_better_logLoss` of `r best_ens$times` map × time cells). The XGBoost + LightGBM hybrid changes the log-loss by `r sprintf("%+.4f", hyb$mean_gain_logLoss)`: when the two boosters make similar errors, averaging them cannot remove their shared weakness against the elastic net. The weighted ensemble gives the elastic net `r sprintf("%.0f", 100 * w_glm)` % of the weight on average; a tree model only pays off where it captures something the linear model misses, such as an interaction between the man advantage and the bomb, and that happens in `r best_ens$times_better_logLoss` of `r best_ens$times` cells here.
@@ -600,14 +685,21 @@ AUC only ranks rounds; a win-probability model must also be calibrated: of the r
 ```{r}
 #| label: calibration
 #| fig-height: 8
-oof_avg <- function(pred) pred |> group_by(rowIndex) |> summarise(p = mean(p), y = first(y), .groups = "drop")
+oof_avg <- function(pred) {
+  pred |>
+    group_by(rowIndex) |>
+    summarise(p = mean(p), y = first(y), .groups = "drop")
+}
 cal_models <- c("baseline|glmnet", "objective|glmnet", "objective|lgbm", "objective|weighted")
 calib <- purrr::imap_dfr(fits, \(res, key) {
   pool <- c(res$slims, ens[[key]]$objective)
   purrr::map_dfr(intersect(cal_models, names(pool)), \(nm)
-    oof_avg(pool[[nm]]$pred) |> mutate(model = nm, map = map_label[[res$map]], t = res$t))
+  oof_avg(pool[[nm]]$pred) |> mutate(model = nm, map = map_label[[res$map]], t = res$t))
 })
-ece <- function(p, y) { b <- dplyr::ntile(p, 10); sum(tapply(seq_along(b), b, \(i) length(i) * abs(mean(p[i]) - mean(y[i])))) / length(b) }
+ece <- function(p, y) {
+  b <- dplyr::ntile(p, 10)
+  sum(tapply(seq_along(b), b, \(i) length(i) * abs(mean(p[i]) - mean(y[i])))) / length(b)
+}
 calib |>
   group_by(map, t, model) |>
   summarise(brier = mean((p - y)^2), ece = ece(p, y), .groups = "drop") |>
@@ -617,16 +709,21 @@ calib |>
 cal_times <- intersect(c(30, 75, 105), checkpoints)
 calib |>
   filter(t %in% cal_times) |>
-  group_by(map, t, model) |> mutate(bin = dplyr::ntile(p, 10)) |>
+  group_by(map, t, model) |>
+  mutate(bin = dplyr::ntile(p, 10)) |>
   group_by(map, t, model, bin) |>
   summarise(pred = mean(p), obs = mean(y), n = n(), .groups = "drop") |>
   ggplot(aes(pred, obs, colour = model)) +
   geom_abline(linetype = 2, colour = "grey50") +
-  geom_line() + geom_point(aes(size = n)) +
-  facet_grid(map ~ paste(t, "s")) + coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+  geom_line() +
+  geom_point(aes(size = n)) +
+  facet_grid(map ~ paste(t, "s")) +
+  coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
   scale_size_area(max_size = 2, guide = "none") +
-  labs(title = "Calibration of out-of-fold CT win probabilities",
-       x = "predicted P(CT win), decile mean", y = "observed CT win rate", colour = NULL)
+  labs(
+    title = "Calibration of out-of-fold CT win probabilities",
+    x = "predicted P(CT win), decile mean", y = "observed CT win rate", colour = NULL
+  )
 ```
 
 # When do positions start to matter? A finer time grid {#time-grid}
@@ -638,56 +735,73 @@ The checkpoints are 15 s apart. Here the baseline and the objective set are comp
 #| eval: !expr run_grid
 #| fig-height: 7
 grid_members <- c("glmnet", "xgb", "lgbm")
-grid_averages <- list(hybrid_boost = c("xgb", "lgbm"), linear_lgbm = c("glmnet", "lgbm"),
-                      linear_boost = grid_members)
+grid_averages <- list(
+  hybrid_boost = c("xgb", "lgbm"), linear_lgbm = c("glmnet", "lgbm"),
+  linear_boost = grid_members
+)
 grid_met <- list()
-for (m in maps) for (t in grid_times) {
-  res <- if (t %in% checkpoints) fits[[paste(m, t)]] else run_cached(m, t, "grid")
-  for (st in c("baseline", "objective")) {
-    sl <- res$slims[paste(st, grid_members, sep = "|")]; names(sl) <- grid_members
-    e <- build_ensembles(sl, averages = grid_averages, learn_from = grid_members)
-    all_sl <- c(purrr::map(sl, \(s) list(pred = s$pred)), e)
-    names(all_sl) <- paste(st, names(all_sl), sep = "|")
-    grid_met[[paste(m, t, st)]] <- metrics_of(res, all_sl) |> mutate(n = res$n, planted = res$planted)
+for (m in maps) {
+  for (t in grid_times) {
+    res <- if (t %in% checkpoints) fits[[paste(m, t)]] else run_cached(m, t, "grid")
+    for (st in c("baseline", "objective")) {
+      sl <- res$slims[paste(st, grid_members, sep = "|")]
+      names(sl) <- grid_members
+      e <- build_ensembles(sl, averages = grid_averages, learn_from = grid_members)
+      all_sl <- c(purrr::map(sl, \(s) list(pred = s$pred)), e)
+      names(all_sl) <- paste(st, names(all_sl), sep = "|")
+      grid_met[[paste(m, t, st)]] <- metrics_of(res, all_sl) |> mutate(n = res$n, planted = res$planted)
+    }
   }
 }
 grid_met <- bind_rows(grid_met)
 
 # Each learner (or ensemble) is compared with its own baseline-set version.
 grid_gain <- paired_gain(grid_met |> select(-n, -planted) |> mutate(model = set),
-                         reference = "baseline", by = c("map", "t", "learner"))
+  reference = "baseline", by = c("map", "t", "learner")
+)
 grid_gain |>
   filter(metric == "logLoss") |>
   mutate(learner = factor(learner, levels = c(grid_members, names(grid_averages), "weighted", "stacked"))) |>
   ggplot(aes(t, mean_gain, colour = learner, fill = learner)) +
   geom_hline(yintercept = 0, linetype = 2) +
   geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.08, colour = NA) +
-  geom_line() + geom_point(size = 0.7) +
-  facet_wrap(~ map, ncol = 1) +
+  geom_line() +
+  geom_point(size = 0.7) +
+  facet_wrap(~map, ncol = 1) +
   scale_x_continuous(breaks = checkpoints) +
-  labs(title = "Log-loss change from the position features (objective minus baseline), by learner",
-       subtitle = "Below 0 helps. Band: 10-90 % over resamples",
-       x = "seconds after freeze end", y = "objective minus baseline (paired)", colour = NULL, fill = NULL)
+  labs(
+    title = "Log-loss change from the position features (objective minus baseline), by learner",
+    subtitle = "Below 0 helps. Band: 10-90 % over resamples",
+    x = "seconds after freeze end", y = "objective minus baseline (paired)", colour = NULL, fill = NULL
+  )
 
 grid_level <- grid_met |>
   filter(metric == "logLoss") |>
-  group_by(map, t, set, learner) |> summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop")
+  group_by(map, t, set, learner) |>
+  summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop")
 grid_level |>
   filter(learner %in% c("glmnet", "lgbm", "weighted")) |>
   ggplot(aes(t, logLoss, colour = learner, linetype = set)) +
   geom_line() +
-  facet_wrap(~ map) +
+  facet_wrap(~map) +
   scale_x_continuous(breaks = checkpoints) +
-  labs(title = "Log-loss by time: elastic net, LightGBM and the weighted ensemble",
-       subtitle = "Each time has its own rounds (still live at t); compare within a time",
-       x = "seconds after freeze end", y = "mean log-loss", colour = NULL, linetype = NULL)
+  labs(
+    title = "Log-loss by time: elastic net, LightGBM and the weighted ensemble",
+    subtitle = "Each time has its own rounds (still live at t); compare within a time",
+    x = "seconds after freeze end", y = "mean log-loss", colour = NULL, linetype = NULL
+  )
 
 onset <- grid_gain |>
   filter(metric == "logLoss", learner == "glmnet", t >= 30) |>
   arrange(map, t) |>
   group_by(map) |>
-  summarise(first_gain_s = { i <- which(mean_gain < -0.003 & share_better >= 0.6); if (length(i)) t[min(i)] else NA_real_ },
-            best_s = t[which.min(mean_gain)], best_gain = min(mean_gain), .groups = "drop")
+  summarise(
+    first_gain_s = {
+      i <- which(mean_gain < -0.003 & share_better >= 0.6)
+      if (length(i)) t[min(i)] else NA_real_
+    },
+    best_s = t[which.min(mean_gain)], best_gain = min(mean_gain), .groups = "drop"
+  )
 onset |> kable(digits = 3, caption = "Elastic net: first time with a log-loss gain below -0.003 in at least 60 % of resamples, and the largest gain")
 ```
 
@@ -705,10 +819,19 @@ The boosters get larger trees and more data per leaf than in the per-time models
 #| label: pooled-check
 dense_files <- setNames(file.path(feature_root, maps, "round_features_dense.parquet"), maps)
 pooled_ok <- run_pooled && all(file.exists(dense_files))
-if (!pooled_ok) cat("Pooled model skipped:",
-                    if (!run_pooled) "run_pooled = FALSE." else
-                      paste("no dense feature file for", paste(maps[!file.exists(dense_files)], collapse = ", "),
-                            "- render Part 3 with export_dense = TRUE."), "\n")
+if (!pooled_ok) {
+  cat(
+    "Pooled model skipped:",
+    if (!run_pooled) {
+      "run_pooled = FALSE."
+    } else {
+      paste(
+        "no dense feature file for", paste(maps[!file.exists(dense_files)], collapse = ", "),
+        "- render Part 3 with export_dense = TRUE."
+      )
+    }, "\n"
+  )
+}
 ```
 
 ```{r}
@@ -729,11 +852,15 @@ pooled_frame <- function(m) {
 pool_specs <- function(p, vars) {
   s <- part4_specs(p, vars)
   s$glmnet$tuneGrid <- expand.grid(alpha = c(0, 0.5, 1), lambda = 10^seq(-5, -1, length.out = 15))
-  s$xgb$tuneGrid  <- expand.grid(nrounds = c(200, 500), max_depth = c(3, 4), eta = 0.05,
-                                 min_child_weight = 50, subsample = 0.8, colsample_bytree = 0.8, lambda = 1)
-  s$lgbm$tuneGrid <- expand.grid(nrounds = c(200, 500), num_leaves = c(8, 16), learning_rate = 0.05,
-                                 min_data_in_leaf = 200, feature_fraction = 0.8, bagging_fraction = 0.8,
-                                 lambda_l2 = 1)
+  s$xgb$tuneGrid <- expand.grid(
+    nrounds = c(200, 500), max_depth = c(3, 4), eta = 0.05,
+    min_child_weight = 50, subsample = 0.8, colsample_bytree = 0.8, lambda = 1
+  )
+  s$lgbm$tuneGrid <- expand.grid(
+    nrounds = c(200, 500), num_leaves = c(8, 16), learning_rate = 0.05,
+    min_data_in_leaf = 200, feature_fraction = 0.8, bagging_fraction = 0.8,
+    lambda_l2 = 1
+  )
   s
 }
 
@@ -743,31 +870,41 @@ fit_pooled <- function(m, set = "objective") {
   pf <- pooled_frame(m)
   d <- pf$df
   feats <- pf$feats
-  if (set == "baseline")
+  if (set == "baseline") {
     feats <- intersect(feats, groups_tbl |> filter(map == m, group %in% c("numeric", "bomb")) |> pull(feature))
+  }
   idx <- index_from_folds(d$match_id, match_folds[[m]])
   X0 <- make_matrix(d, feats)
   tau <- d$snapshot_s / 115
   X_lin <- cbind(X0, sweep(X0, 1, tau, "*"), tau = tau, tau2 = tau^2)
   colnames(X_lin)[ncol(X0) + seq_len(ncol(X0))] <- paste0(colnames(X0), "_x_t")
   X_tree <- cbind(X0, snapshot_s = d$snapshot_s)
-  sp_lin  <- pool_specs(ncol(X_lin), colnames(X_lin))
+  sp_lin <- pool_specs(ncol(X_lin), colnames(X_lin))
   sp_tree <- pool_specs(ncol(X_tree), colnames(X_tree))
-  list(map = m, set = set, n = nrow(d), feats = colnames(X0),
-       keys = d |> select(match_id, round_num, snapshot_s),
-       slims = list(
-         glmnet = fit_slim(X_lin, d$outcome, idx, "glmnet", sp_lin, seed = seed),
-         xgb    = fit_slim(X_tree, d$outcome, idx, "xgb", sp_tree, seed = seed,
-                           importance = set == "objective"),
-         lgbm   = fit_slim(X_tree, d$outcome, idx, "lgbm", sp_tree, seed = seed)))
+  list(
+    map = m, set = set, n = nrow(d), feats = colnames(X0),
+    keys = d |> select(match_id, round_num, snapshot_s),
+    slims = list(
+      glmnet = fit_slim(X_lin, d$outcome, idx, "glmnet", sp_lin, seed = seed),
+      xgb = fit_slim(X_tree, d$outcome, idx, "xgb", sp_tree,
+        seed = seed,
+        importance = set == "objective"
+      ),
+      lgbm = fit_slim(X_tree, d$outcome, idx, "lgbm", sp_tree, seed = seed)
+    )
+  )
 }
 
 pooled <- purrr::map(setNames(maps, maps), \(m) {
   f <- file.path(cache_dir, sprintf("%s_pooled_step%d.rds", m, pool_step))
-  if (!use_cache) return(fit_pooled(m))
-  cached(f, inputs = c(dense_files[[m]], group_files[[m]]),
-         key = list(cache_version, "pooled", pool_step, seed, cv_folds, cv_repeats, checkpoints),
-         fit_pooled(m))
+  if (!use_cache) {
+    return(fit_pooled(m))
+  }
+  cached(f,
+    inputs = c(dense_files[[m]], group_files[[m]]),
+    key = list(cache_version, "pooled", pool_step, seed, cv_folds, cv_repeats, checkpoints),
+    fit_pooled(m)
+  )
 })
 
 # Per-second metrics of the pooled models (and their plain average), per resample.
@@ -789,10 +926,14 @@ pooled_met <- purrr::map_dfr(pooled, \(pr) {
 # The same three pooled learners on the baseline set only (own cache file).
 pooled_base <- purrr::map(setNames(maps, maps), \(m) {
   f <- file.path(cache_dir, sprintf("%s_pooled_base_step%d.rds", m, pool_step))
-  if (!use_cache) return(fit_pooled(m, "baseline"))
-  cached(f, inputs = c(dense_files[[m]], group_files[[m]]),
-         key = list(cache_version, "pooled_base", pool_step, seed, cv_folds, cv_repeats, checkpoints),
-         fit_pooled(m, "baseline"))
+  if (!use_cache) {
+    return(fit_pooled(m, "baseline"))
+  }
+  cached(f,
+    inputs = c(dense_files[[m]], group_files[[m]]),
+    key = list(cache_version, "pooled_base", pool_step, seed, cv_folds, cv_repeats, checkpoints),
+    fit_pooled(m, "baseline")
+  )
 })
 pooled_base_met <- purrr::map_dfr(pooled_base, \(pr) {
   purrr::imap_dfr(pr$slims, \(s, nm) s$pred |> mutate(learner = paste0("pooled_base_", nm))) |>
@@ -804,18 +945,22 @@ pooled_base_met <- purrr::map_dfr(pooled_base, \(pr) {
     mutate(map = map_label[[pr$map]])
 })
 
-purrr::map_dfr(pooled, \(pr) tibble(map = map_label[[pr$map]], training_rows = pr$n,
-                                    rounds = n_distinct(paste(pr$keys$match_id, pr$keys$round_num)),
-                                    features = length(pr$feats),
-                                    glmnet_alpha = pr$slims$glmnet$best$alpha,
-                                    xgb = paste(pr$slims$xgb$best$nrounds, "trees, depth", pr$slims$xgb$best$max_depth),
-                                    lgbm = paste(pr$slims$lgbm$best$nrounds, "trees,", pr$slims$lgbm$best$num_leaves, "leaves"))) |>
+purrr::map_dfr(pooled, \(pr) tibble(
+  map = map_label[[pr$map]], training_rows = pr$n,
+  rounds = n_distinct(paste(pr$keys$match_id, pr$keys$round_num)),
+  features = length(pr$feats),
+  glmnet_alpha = pr$slims$glmnet$best$alpha,
+  xgb = paste(pr$slims$xgb$best$nrounds, "trees, depth", pr$slims$xgb$best$max_depth),
+  lgbm = paste(pr$slims$lgbm$best$nrounds, "trees,", pr$slims$lgbm$best$num_leaves, "leaves")
+)) |>
   kable(caption = "Pooled models: training rows, features and tuned settings")
 
-purrr::map_dfr(pooled_base, \(pr) tibble(map = map_label[[pr$map]], features = length(pr$feats),
-                                         glmnet_alpha = pr$slims$glmnet$best$alpha,
-                                         xgb = paste(pr$slims$xgb$best$nrounds, "trees, depth", pr$slims$xgb$best$max_depth),
-                                         lgbm = paste(pr$slims$lgbm$best$nrounds, "trees,", pr$slims$lgbm$best$num_leaves, "leaves"))) |>
+purrr::map_dfr(pooled_base, \(pr) tibble(
+  map = map_label[[pr$map]], features = length(pr$feats),
+  glmnet_alpha = pr$slims$glmnet$best$alpha,
+  xgb = paste(pr$slims$xgb$best$nrounds, "trees, depth", pr$slims$xgb$best$max_depth),
+  lgbm = paste(pr$slims$lgbm$best$nrounds, "trees,", pr$slims$lgbm$best$num_leaves, "leaves")
+)) |>
   kable(caption = "Pooled baseline models (numeric state + bomb only): features and tuned settings")
 ```
 
@@ -835,8 +980,10 @@ mix_met <- purrr::map_dfr(maps, \(m) purrr::map_dfr(checkpoints, \(tt) {
     select(Resample, match_id, round_num, y, p_lin = p)
   pr <- pooled[[m]]
   boo <- pr$slims$lgbm$pred |>
-    mutate(t = pr$keys$snapshot_s[rowIndex], match_id = pr$keys$match_id[rowIndex],
-           round_num = pr$keys$round_num[rowIndex]) |>
+    mutate(
+      t = pr$keys$snapshot_s[rowIndex], match_id = pr$keys$match_id[rowIndex],
+      round_num = pr$keys$round_num[rowIndex]
+    ) |>
     filter(t == tt) |>
     select(Resample, match_id, round_num, p_boost = p)
   inner_join(lin, boo, by = c("Resample", "match_id", "round_num")) |>
@@ -849,7 +996,8 @@ mix_met <- purrr::map_dfr(maps, \(m) purrr::map_dfr(checkpoints, \(tt) {
 
 per_time <- bind_rows(
   met |> filter(set == "objective", learner %in% c("glmnet", "xgb", "lgbm")),
-  ens_met |> filter(set == "objective", learner == "weighted")) |>
+  ens_met |> filter(set == "objective", learner == "weighted")
+) |>
   transmute(map, t, Resample, metric, value, learner = paste0("per_time_", learner))
 cmp <- bind_rows(per_time, pooled_met |> filter(t %in% checkpoints), mix_met)
 
@@ -866,11 +1014,13 @@ pool_gain |>
   geom_hline(yintercept = 0, linetype = 2) +
   geom_line(position = position_dodge(width = 4)) +
   geom_pointrange(aes(ymin = lo, ymax = hi), size = 0.2, position = position_dodge(width = 4)) +
-  facet_wrap(~ map, ncol = 1) +
+  facet_wrap(~map, ncol = 1) +
   scale_x_continuous(breaks = checkpoints) +
-  labs(title = "Pooled models against the per-time elastic net (objective features)",
-       subtitle = "Log-loss difference, paired by resample; below 0 = better. Bars: 10-90 % over resamples",
-       x = "seconds after freeze end", y = "model minus per-time elastic net", colour = NULL)
+  labs(
+    title = "Pooled models against the per-time elastic net (objective features)",
+    subtitle = "Log-loss difference, paired by resample; below 0 = better. Bars: 10-90 % over resamples",
+    x = "seconds after freeze end", y = "model minus per-time elastic net", colour = NULL
+  )
 
 pool_avg <- pool_gain |>
   filter(metric == "logLoss") |>
@@ -900,27 +1050,37 @@ four <- bind_rows(
   met |> filter(set %in% c("baseline", "objective"), learner %in% pb_learners) |>
     transmute(map, t, Resample, metric, value, learner, model = paste0("per_time_", set)),
   pooled_met |> filter(t %in% checkpoints, learner %in% paste0("pooled_", pb_learners)) |>
-    transmute(map, t, Resample, metric, value, learner = sub("^pooled_", "", learner),
-              model = "pooled_objective"),
+    transmute(map, t, Resample, metric, value,
+      learner = sub("^pooled_", "", learner),
+      model = "pooled_objective"
+    ),
   pooled_base_met |> filter(t %in% checkpoints) |>
-    transmute(map, t, Resample, metric, value, learner = sub("^pooled_base_", "", learner),
-              model = "pooled_baseline"))
+    transmute(map, t, Resample, metric, value,
+      learner = sub("^pooled_base_", "", learner),
+      model = "pooled_baseline"
+    )
+)
 
 four_gain <- paired_gain(four, reference = "per_time_baseline", by = c("map", "t", "learner"))
 four_avg <- four_gain |>
   filter(metric == "logLoss") |>
   group_by(learner, model) |>
-  summarise(mean_gain = mean(mean_gain), cells_better = sum(share_better > 0.5), cells = n(),
-            .groups = "drop") |>
+  summarise(
+    mean_gain = mean(mean_gain), cells_better = sum(share_better > 0.5), cells = n(),
+    .groups = "drop"
+  ) |>
   mutate(model = factor(model, levels = c("per_time_objective", "pooled_baseline", "pooled_objective")))
 
 four_avg |>
   arrange(learner, model) |>
-  transmute(learner, comparison = recode(as.character(model),
-                                         per_time_objective = "positions (per-time objective)",
-                                         pooled_baseline = "pooling (pooled baseline)",
-                                         pooled_objective = "both (pooled objective)"),
-            mean_gain, better_in = paste(cells_better, "of", cells)) |>
+  transmute(learner,
+    comparison = recode(as.character(model),
+      per_time_objective = "positions (per-time objective)",
+      pooled_baseline = "pooling (pooled baseline)",
+      pooled_objective = "both (pooled objective)"
+    ),
+    mean_gain, better_in = paste(cells_better, "of", cells)
+  ) |>
   kable(digits = 4, caption = "Log-loss minus the per-time baseline of the same learner, averaged over maps and checkpoints (paired; negative = better)")
 
 four_gain |>
@@ -938,21 +1098,28 @@ four_gain |>
   geom_pointrange(aes(ymin = lo, ymax = hi), size = 0.15, position = position_dodge(width = 4)) +
   facet_grid(learner ~ map) +
   scale_x_continuous(breaks = checkpoints) +
-  scale_colour_manual(values = c(per_time_objective = "#7b3294", pooled_baseline = "grey45",
-                                 pooled_objective = "#1a9641")) +
-  labs(title = "Pooling and positions, each against the per-time baseline of the same learner",
-       subtitle = "Log-loss difference, paired by resample; below 0 = better. Bars: 10-90 % over resamples",
-       x = "seconds after freeze end", y = "model minus per-time baseline", colour = NULL)
+  scale_colour_manual(values = c(
+    per_time_objective = "#7b3294", pooled_baseline = "grey45",
+    pooled_objective = "#1a9641"
+  )) +
+  labs(
+    title = "Pooling and positions, each against the per-time baseline of the same learner",
+    subtitle = "Log-loss difference, paired by resample; below 0 = better. Bars: 10-90 % over resamples",
+    x = "seconds after freeze end", y = "model minus per-time baseline", colour = NULL
+  )
 
 # Positions inside the pooled model: pooled objective minus pooled baseline.
 pos_in_pool <- paired_gain(four |> filter(model %in% c("pooled_baseline", "pooled_objective")),
-                           reference = "pooled_baseline", by = c("map", "t", "learner")) |>
+  reference = "pooled_baseline", by = c("map", "t", "learner")
+) |>
   filter(metric == "logLoss")
 pos_in_pool |>
   group_by(learner, map) |>
-  summarise(best_t = t[which.min(mean_gain)], best_gain = min(mean_gain),
-            mean_gain = mean(mean_gain), cells_better = sum(share_better > 0.5), cells = n(),
-            .groups = "drop") |>
+  summarise(
+    best_t = t[which.min(mean_gain)], best_gain = min(mean_gain),
+    mean_gain = mean(mean_gain), cells_better = sum(share_better > 0.5), cells = n(),
+    .groups = "drop"
+  ) |>
   relocate(best_t, best_gain, .after = cells) |>
   kable(digits = 4, caption = "Position features inside the pooled model: pooled objective minus pooled baseline (log-loss; negative = positions help)")
 
@@ -964,16 +1131,19 @@ pip_glm <- pos_in_pool |> filter(learner == "glmnet")
 #| label: pooled-baseline-text
 #| results: asis
 if (pooled_ok) {
-  cat(sprintf(paste(
-    "For the elastic net, pooling alone changes the log-loss by %+.4f against the per-time baseline (better in %d of %d cells),",
-    "positions alone by %+.4f (%d of %d) and both together by %+.4f (%d of %d).",
-    "Inside the pooled model the positions change the log-loss by %+.4f on average and are better in %d of %d cells.",
-    "For LightGBM the three numbers are %+.4f (pooling), %+.4f (positions) and %+.4f (both).\n"),
+  cat(sprintf(
+    paste(
+      "For the elastic net, pooling alone changes the log-loss by %+.4f against the per-time baseline (better in %d of %d cells),",
+      "positions alone by %+.4f (%d of %d) and both together by %+.4f (%d of %d).",
+      "Inside the pooled model the positions change the log-loss by %+.4f on average and are better in %d of %d cells.",
+      "For LightGBM the three numbers are %+.4f (pooling), %+.4f (positions) and %+.4f (both).\n"
+    ),
     pb("glmnet", "pooled_baseline")$mean_gain, pb("glmnet", "pooled_baseline")$cells_better, pb("glmnet", "pooled_baseline")$cells,
     pb("glmnet", "per_time_objective")$mean_gain, pb("glmnet", "per_time_objective")$cells_better, pb("glmnet", "per_time_objective")$cells,
     pb("glmnet", "pooled_objective")$mean_gain, pb("glmnet", "pooled_objective")$cells_better, pb("glmnet", "pooled_objective")$cells,
     mean(pip_glm$mean_gain), sum(pip_glm$share_better > 0.5), nrow(pip_glm),
-    pb("lgbm", "pooled_baseline")$mean_gain, pb("lgbm", "per_time_objective")$mean_gain, pb("lgbm", "pooled_objective")$mean_gain))
+    pb("lgbm", "pooled_baseline")$mean_gain, pb("lgbm", "per_time_objective")$mean_gain, pb("lgbm", "pooled_objective")$mean_gain
+  ))
 }
 ```
 
@@ -987,25 +1157,33 @@ The pooled models predict every second, so their out-of-match log-loss can be dr
 #| fig-height: 7
 bind_rows(pooled_met, pooled_base_met |> filter(learner == "pooled_base_glmnet")) |>
   filter(metric == "logLoss") |>
-  group_by(map, t, learner) |> summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop") |>
+  group_by(map, t, learner) |>
+  summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop") |>
   ggplot(aes(t, logLoss, colour = learner)) +
   geom_line(linewidth = 0.4) +
-  geom_point(data = per_time |> filter(metric == "logLoss", learner == "per_time_glmnet") |>
-               group_by(map, t) |> summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop"),
-             aes(t, logLoss), inherit.aes = FALSE, size = 2) +
-  facet_wrap(~ map, ncol = 1) +
+  geom_point(
+    data = per_time |> filter(metric == "logLoss", learner == "per_time_glmnet") |>
+      group_by(map, t) |> summarise(logLoss = mean(value, na.rm = TRUE), .groups = "drop"),
+    aes(t, logLoss), inherit.aes = FALSE, size = 2
+  ) +
+  facet_wrap(~map, ncol = 1) +
   scale_x_continuous(breaks = checkpoints) +
-  labs(title = "Out-of-match log-loss at every second (pooled models, incl. the pooled baseline elastic net; points = per-time elastic net)",
-       x = "seconds after freeze end", y = "mean log-loss", colour = NULL)
+  labs(
+    title = "Out-of-match log-loss at every second (pooled models, incl. the pooled baseline elastic net; points = per-time elastic net)",
+    x = "seconds after freeze end", y = "mean log-loss", colour = NULL
+  )
 
 # Pooled XGBoost: share of mean |SHAP| by family, including the time feature.
 purrr::map_dfr(pooled, \(pr) {
   im <- pr$slims$xgb$imp
-  if (is.null(im)) return(NULL)
+  if (is.null(im)) {
+    return(NULL)
+  }
   im |>
     left_join(groups_tbl |> filter(map == pr$map) |> select(feature, group), by = "feature") |>
     mutate(group = case_when(feature == "snapshot_s" ~ "time", is.na(group) ~ "other", TRUE ~ group)) |>
-    group_by(family = group) |> summarise(value = sum(value), .groups = "drop") |>
+    group_by(family = group) |>
+    summarise(value = sum(value), .groups = "drop") |>
     mutate(share = value / sum(value), map = map_label[[pr$map]])
 }) |>
   select(map, family, share) |>
@@ -1013,9 +1191,11 @@ purrr::map_dfr(pooled, \(pr) {
   arrange(desc(.data[[map_label[[maps[1]]]]])) |>
   kable(digits = 3, caption = "Pooled XGBoost: share of mean |SHAP| by family (time = seconds since freeze end)")
 
-best_pool <- pool_avg |> filter(model != "per_time_weighted") |> slice_min(mean_gain, n = 1, with_ties = FALSE)
+best_pool <- pool_avg |>
+  filter(model != "per_time_weighted") |>
+  slice_min(mean_gain, n = 1, with_ties = FALSE)
 pl_lgbm <- pool_avg |> filter(model == "pooled_lgbm")
-pl_glm  <- pool_avg |> filter(model == "pooled_glmnet")
+pl_glm <- pool_avg |> filter(model == "pooled_glmnet")
 ```
 
 ```{r}
@@ -1023,12 +1203,15 @@ pl_glm  <- pool_avg |> filter(model == "pooled_glmnet")
 #| results: asis
 # Written only when the pooled models were fitted (pooled_ok); otherwise the section ends with the note above.
 if (pooled_ok) {
-  cat(sprintf(paste(
-    "Against the per-time elastic net, the pooled LightGBM changes the log-loss by %+.4f on average over maps and checkpoints",
-    "(better in %d of %d cells) and the pooled elastic net by %+.4f. The best pooled or mixed model is %s (%+.4f).",
-    "Pooling gives the boosters what they lacked at a single time, many rows; whether that is enough depends on how much",
-    "of the signal is shared across times, which is what the curve and the table show.\n"),
-    pl_lgbm$mean_gain, pl_lgbm$cells_better, pl_lgbm$cells, pl_glm$mean_gain, best_pool$model, best_pool$mean_gain))
+  cat(sprintf(
+    paste(
+      "Against the per-time elastic net, the pooled LightGBM changes the log-loss by %+.4f on average over maps and checkpoints",
+      "(better in %d of %d cells) and the pooled elastic net by %+.4f. The best pooled or mixed model is %s (%+.4f).",
+      "Pooling gives the boosters what they lacked at a single time, many rows; whether that is enough depends on how much",
+      "of the signal is shared across times, which is what the curve and the table show.\n"
+    ),
+    pl_lgbm$mean_gain, pl_lgbm$cells_better, pl_lgbm$cells, pl_glm$mean_gain, best_pool$model, best_pool$mean_gain
+  ))
 }
 ```
 
@@ -1037,21 +1220,30 @@ if (pooled_ok) {
 ```{r}
 #| label: headline
 headline <- best_single |>
-  left_join(en |> filter(set == "baseline", metric == "logLoss") |>
-              group_by(map, t) |> summarise(baseline_glmnet = mean(value), .groups = "drop"),
-            by = c("map", "t")) |>
-  left_join(ens_met |> filter(set == "objective", learner == "weighted", metric == "logLoss") |>
-              group_by(map, t) |> summarise(weighted_ens = mean(value), .groups = "drop"),
-            by = c("map", "t")) |>
-  transmute(map, t, baseline_glmnet, best_single = paste(learner, set, sep = " / "),
-            best_single_logLoss = logLoss, weighted_ens)
+  left_join(
+    en |> filter(set == "baseline", metric == "logLoss") |>
+      group_by(map, t) |> summarise(baseline_glmnet = mean(value), .groups = "drop"),
+    by = c("map", "t")
+  ) |>
+  left_join(
+    ens_met |> filter(set == "objective", learner == "weighted", metric == "logLoss") |>
+      group_by(map, t) |> summarise(weighted_ens = mean(value), .groups = "drop"),
+    by = c("map", "t")
+  ) |>
+  transmute(map, t, baseline_glmnet,
+    best_single = paste(learner, set, sep = " / "),
+    best_single_logLoss = logLoss, weighted_ens
+  )
 headline |> kable(digits = 3, caption = "Headline: baseline elastic net, best single model and the weighted ensemble (objective set), mean log-loss")
 ```
 
 ```{r}
 #| label: headline-numbers
-fam_best <- fam_gain |> filter(metric == "logLoss") |>
-  group_by(family) |> summarise(best = min(mean_gain), .groups = "drop") |> arrange(best)
+fam_best <- fam_gain |>
+  filter(metric == "logLoss") |>
+  group_by(family) |>
+  summarise(best = min(mean_gain), .groups = "drop") |>
+  arrange(best)
 n_boost_better <- nrow(best_single) - n_glmnet_best
 ```
 
@@ -1064,10 +1256,12 @@ n_boost_better <- nrow(best_single) - n_glmnet_best
 ```{r}
 #| label: headline-pooled
 #| eval: !expr pooled_ok
-pool_line <- sprintf("**One model for the whole round.** Trained on every second of every round, the best pooled or mixed model (%s) changes the log-loss by %+.4f against the per-time elastic net on average over maps and checkpoints, and the pooled LightGBM by %+.4f. The pooled baseline separates the two ingredients: for the elastic net, pooling without positions gives %+.4f against the per-time baseline, positions without pooling %+.4f, and both %+.4f.",
-                     best_pool$model, best_pool$mean_gain, pl_lgbm$mean_gain,
-                     pb("glmnet", "pooled_baseline")$mean_gain, pb("glmnet", "per_time_objective")$mean_gain,
-                     pb("glmnet", "pooled_objective")$mean_gain)
+pool_line <- sprintf(
+  "**One model for the whole round.** Trained on every second of every round, the best pooled or mixed model (%s) changes the log-loss by %+.4f against the per-time elastic net on average over maps and checkpoints, and the pooled LightGBM by %+.4f. The pooled baseline separates the two ingredients: for the elastic net, pooling without positions gives %+.4f against the per-time baseline, positions without pooling %+.4f, and both %+.4f.",
+  best_pool$model, best_pool$mean_gain, pl_lgbm$mean_gain,
+  pb("glmnet", "pooled_baseline")$mean_gain, pb("glmnet", "per_time_objective")$mean_gain,
+  pb("glmnet", "pooled_objective")$mean_gain
+)
 ```
 
 `r if (exists("pool_line")) pool_line else ""`

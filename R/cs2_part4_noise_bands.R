@@ -29,8 +29,9 @@
 pdf(NULL)
 knitr::opts_chunk$set(fig.path = file.path(tempdir(), "figure/"))
 invisible(knitr::knit("R/cs2_part4_boosting_ensembles_winstreak.qmd",
-                      output = file.path(tempdir(), "p4.md"), quiet = TRUE,
-                      envir = globalenv()))
+  output = file.path(tempdir(), "p4.md"), quiet = TRUE,
+  envir = globalenv()
+))
 
 out_dir <- "data/analysis/part4_tables"
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
@@ -45,20 +46,28 @@ nb <- function(d, ref, by) {
     mutate(diff = value - ref_v) |>
     group_by(across(all_of(c(by, "model", "metric")))) |>
     summarise(n = n(), mean = mean(diff), sd = sd(diff), .groups = "drop") |>
-    mutate(se_corr = sd * sqrt(1 / n + 1 / 4), hw95 = 1.96 * se_corr,
-           t_corr = mean / se_corr)
+    mutate(
+      se_corr = sd * sqrt(1 / n + 1 / 4), hw95 = 1.96 * se_corr,
+      t_corr = mean / se_corr
+    )
 }
 
 res <- list(
-  nb_en   = nb(en, "baseline", c("map", "t")),
-  nb_fam  = nb(en |> filter(set == "target" | startsWith(set, "target+")),
-               "target", c("map", "t")),
-  nb_lr   = nb(lr |> filter(set == "objective") |>
-                 mutate(model = as.character(learner)), "glmnet", c("map", "t")),
-  nb_ens  = nb(ens_met |> mutate(model = as.character(learner)), "glmnet",
-               c("map", "t", "set")),
-  nb_grid = nb(grid_met |> select(-n, -planted) |> mutate(model = set),
-               "baseline", c("map", "t", "learner")),
+  nb_en = nb(en, "baseline", c("map", "t")),
+  nb_fam = nb(
+    en |> filter(set == "target" | startsWith(set, "target+")),
+    "target", c("map", "t")
+  ),
+  nb_lr = nb(lr |> filter(set == "objective") |>
+    mutate(model = as.character(learner)), "glmnet", c("map", "t")),
+  nb_ens = nb(
+    ens_met |> mutate(model = as.character(learner)), "glmnet",
+    c("map", "t", "set")
+  ),
+  nb_grid = nb(
+    grid_met |> select(-n, -planted) |> mutate(model = set),
+    "baseline", c("map", "t", "learner")
+  ),
   nb_pool = nb(cmp |> mutate(model = learner), "per_time_glmnet", c("map", "t"))
 )
 for (nm in names(res)) {

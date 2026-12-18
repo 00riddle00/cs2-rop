@@ -16,13 +16,18 @@
 # family_selection_summary.csv (means over the 9 checkpoints).
 #   Rscript R/family_selection_check.R          (from the project root)
 # =============================================================================
-suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(glmnet) })
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(tidyr)
+  library(glmnet)
+})
 root <- Sys.getenv("CS2_ROOT", unset = ".")
 frozen_file <- Sys.getenv("CS2_FROZEN", unset = file.path(root, "data/analysis/test_eval/frozen_models.rds"))
 out_dir <- Sys.getenv("CS2_CHECK_OUT", unset = file.path(root, "data/analysis/reviewer_checks"))
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 cache <- file.path(root, "data/analysis/part4_winstreak_cache")
-maps <- c("de_dust2", "de_mirage"); checkpoints <- c(0, 15, 30, 45, 60, 75, 90, 105, 115)
+maps <- c("de_dust2", "de_mirage")
+checkpoints <- c(0, 15, 30, 45, 60, 75, 90, 105, 115)
 
 fz <- readRDS(frozen_file)
 # Mean over resamples of each resample's out-of-fold log-loss (as in the model comparison).
@@ -45,15 +50,19 @@ for (m in maps) {
         map = m, t = t, family = fam, n = sum(g$group == fam),
         in_objective = sum(names(b) %in% g$feature[g$group == fam]),
         nonzero = sum(nz %in% g$feature[g$group == fam]),
-        gain = if (key %in% names(r$slims)) mean_ll(r$slims[[key]]$pred) - base else NA)
+        gain = if (key %in% names(r$slims)) mean_ll(r$slims[[key]]$pred) - base else NA
+      )
     }
   }
 }
 fam <- bind_rows(rows)
 write.csv(fam, file.path(out_dir, "family_selection.csv"), row.names = FALSE)
-summ <- fam |> group_by(map, family) |>
-  summarise(n = first(n), in_objective = mean(in_objective), kept = mean(nonzero),
-            gain = mean(gain, na.rm = TRUE), .groups = "drop") |>
+summ <- fam |>
+  group_by(map, family) |>
+  summarise(
+    n = first(n), in_objective = mean(in_objective), kept = mean(nonzero),
+    gain = mean(gain, na.rm = TRUE), .groups = "drop"
+  ) |>
   mutate(gain = ifelse(is.nan(gain), NA, gain))
 write.csv(summ, file.path(out_dir, "family_selection_summary.csv"), row.names = FALSE)
 message("Saved family_selection.csv and family_selection_summary.csv in ", out_dir)

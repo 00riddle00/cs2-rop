@@ -11,19 +11,19 @@ Loading packages, Dust2 snapshots and filtering out round start snapshots, and f
 ```{r}
 library(tidyverse)
 
-snapshot_files = list.files(path = "./data/processed", pattern = "snapshots.parquet", recursive = TRUE)
+snapshot_files <- list.files(path = "./data/processed", pattern = "snapshots.parquet", recursive = TRUE)
 
-snapshot_data = data.frame()
+snapshot_data <- data.frame()
 
-for (file in snapshot_files){
-  path = paste("./data/processed/", file, sep="")
-  current_file = as.data.frame(arrow::read_parquet(path))
-  if( str_detect(current_file$match_id[1], "dust2") ){
+for (file in snapshot_files) {
+  path <- paste("./data/processed/", file, sep = "")
+  current_file <- as.data.frame(arrow::read_parquet(path))
+  if (str_detect(current_file$match_id[1], "dust2")) {
     next
   }
-  
+
   # Getting the round start snapshots.
-  round_start_snapshots = current_file %>%
+  round_start_snapshots <- current_file %>%
     distinct(tick, round_num) %>%
     arrange(tick) %>%
     group_by(round_num) %>%
@@ -32,23 +32,23 @@ for (file in snapshot_files){
       remove_snapshot = snapshot_number == 1
     ) %>%
     ungroup()
-  
+
   # Removing the round start snapshots. The logic is that
   # in the first snapshot, the players are not moving.
   # This creates high density cells at the spawns,
   # which is not very informative for round outcome prediction
-  current_file = current_file %>%
+  current_file <- current_file %>%
     anti_join(
       round_start_snapshots %>%
         filter(remove_snapshot) %>%
         select(tick),
       by = "tick"
     )
-  
-  snapshot_data = bind_rows(current_file, snapshot_data)
+
+  snapshot_data <- bind_rows(current_file, snapshot_data)
 }
 
-snapshot_data_filtered = snapshot_data %>%
+snapshot_data_filtered <- snapshot_data %>%
   select(match_id, tick, name, side, x, y, z, round_num, team_clan_name, health) %>%
   mutate(dead = ifelse(health > 0, F, T)) %>% # Adding a player dead field
   select(!health)
@@ -59,20 +59,20 @@ rm(snapshot_data)
 Quadtree code from player coordinates throughout all matches.
 
 ```{r}
-map_min_x = min(snapshot_data_filtered$x)
-map_max_x = max(snapshot_data_filtered$x)
+map_min_x <- min(snapshot_data_filtered$x)
+map_max_x <- max(snapshot_data_filtered$x)
 
-map_min_y = min(snapshot_data_filtered$y)
-map_max_y = max(snapshot_data_filtered$y)
+map_min_y <- min(snapshot_data_filtered$y)
+map_max_y <- max(snapshot_data_filtered$y)
 
-players = snapshot_data_filtered %>%
+players <- snapshot_data_filtered %>%
   select(x, y, dead) %>%
   filter(dead == T) %>%
   as.data.frame()
 
 # --- VIBE CODING THE QUADTREE WITH CHATGPT STARTS HERE ---
 
-count_points = function(cell, players){
+count_points <- function(cell, players) {
   # If player coordinates fall into cell coordinates
   # Add that player to the player count for that cell
   sum(
@@ -83,24 +83,24 @@ count_points = function(cell, players){
   )
 }
 
-subdivide_cell = function(cell, players, threshold, max_depth){
+subdivide_cell <- function(cell, players, threshold, max_depth) {
   # Get how many players are in current cell
-  count = count_points(cell, players)
-  
+  count <- count_points(cell, players)
+
   # If the number of players in current cell is less or eq to the threshold OR
   # If the depth of division of the current cell is larger or equal to the max
   # Return the undivided cell
-  if(count <= threshold || cell$depth >= max_depth){
-    cell$count = count
+  if (count <= threshold || cell$depth >= max_depth) {
+    cell$count <- count
     return(list(cell))
   }
-  
+
   # Get current cell coordinate midpoints
-  xmid = (cell$xmin + cell$xmax) / 2 
-  ymid = (cell$ymin + cell$ymax) / 2
-  
+  xmid <- (cell$xmin + cell$xmax) / 2
+  ymid <- (cell$ymin + cell$ymax) / 2
+
   # Subdivided cell coordinates
-  children = data.frame(
+  children <- data.frame(
     # View the children cells as:
     # _ _ _ _ _ _ _ _
     #       |
@@ -121,11 +121,11 @@ subdivide_cell = function(cell, players, threshold, max_depth){
     ymax = c(ymid, ymid, cell$ymax, cell$ymax),
     depth = cell$depth + 1
   )
-  result = list()
-  
+  result <- list()
+
   # Recursive subdivision into four smaller cells
-  for(i in 1:4){
-    result = c(
+  for (i in 1:4) {
+    result <- c(
       result,
       subdivide_cell(
         children[i, ],
@@ -139,7 +139,7 @@ subdivide_cell = function(cell, players, threshold, max_depth){
 }
 
 # Start with initial cell which is the entire map with no subdivisions
-initial_cell = data.frame(
+initial_cell <- data.frame(
   xmin = map_min_x,
   xmax = map_max_x,
   ymin = map_min_y,
@@ -157,62 +157,62 @@ Creating the adaptive grids for different cell player count thresholds
 # Single map testing showed 100 and 80 to be a good player num threshold, so
 # the assumption is that threshold*map_number should be good too
 
-# The cells are not normalized according to count / area, so they 
+# The cells are not normalized according to count / area, so they
 # Represent direct counts, not densities (frequency of cell occupancy).
 # Adding density field which is normalized compared to the player counts
-adaptive_grid_t60 = do.call(
+adaptive_grid_t60 <- do.call(
   rbind,
   subdivide_cell(
     initial_cell,
     players,
-    threshold = 60*length(unique(snapshot_data_filtered$match_id)),
+    threshold = 60 * length(unique(snapshot_data_filtered$match_id)),
     max_depth = 7
   )
-)%>%
-  mutate(area = (xmax-xmin) * (ymax-ymin)) %>%
+) %>%
+  mutate(area = (xmax - xmin) * (ymax - ymin)) %>%
   mutate(density = count / area)
 
-adaptive_grid_t80 = do.call(
+adaptive_grid_t80 <- do.call(
   rbind,
   subdivide_cell(
     initial_cell,
     players,
-    threshold = 80*length(unique(snapshot_data_filtered$match_id)),
+    threshold = 80 * length(unique(snapshot_data_filtered$match_id)),
     max_depth = 7
   )
-)%>%
-  mutate(area = (xmax-xmin) * (ymax-ymin)) %>%
+) %>%
+  mutate(area = (xmax - xmin) * (ymax - ymin)) %>%
   mutate(density = count / area)
 
-adaptive_grid_t100 = do.call(
+adaptive_grid_t100 <- do.call(
   rbind,
   subdivide_cell(
     initial_cell,
     players,
-    threshold = 100*length(unique(snapshot_data_filtered$match_id)),
+    threshold = 100 * length(unique(snapshot_data_filtered$match_id)),
     max_depth = 7
   )
-)%>%
-  mutate(area = (xmax-xmin) * (ymax-ymin)) %>%
+) %>%
+  mutate(area = (xmax - xmin) * (ymax - ymin)) %>%
   mutate(density = count / area)
 
-adaptive_grid_t120 = do.call(
+adaptive_grid_t120 <- do.call(
   rbind,
   subdivide_cell(
     initial_cell,
     players,
-    threshold = 120*length(unique(snapshot_data_filtered$match_id)),
+    threshold = 120 * length(unique(snapshot_data_filtered$match_id)),
     max_depth = 7
   )
-)%>%
-  mutate(area = (xmax-xmin) * (ymax-ymin)) %>%
+) %>%
+  mutate(area = (xmax - xmin) * (ymax - ymin)) %>%
   mutate(density = count / area)
 ```
 
 Plotting all that shit
 
 ```{r}
-thr_60 = ggplot() +
+thr_60 <- ggplot() +
   geom_rect(
     data = adaptive_grid_t60,
     aes(
@@ -237,7 +237,7 @@ thr_60 = ggplot() +
 
 thr_60
 
-thr_80 = ggplot() +
+thr_80 <- ggplot() +
   geom_rect(
     data = adaptive_grid_t80,
     aes(
@@ -262,7 +262,7 @@ thr_80 = ggplot() +
 
 thr_80
 
-thr_100 = ggplot() +
+thr_100 <- ggplot() +
   geom_rect(
     data = adaptive_grid_t100,
     aes(
@@ -287,7 +287,7 @@ thr_100 = ggplot() +
 
 thr_100
 
-thr_120 = ggplot() +
+thr_120 <- ggplot() +
   geom_rect(
     data = adaptive_grid_t120,
     aes(
