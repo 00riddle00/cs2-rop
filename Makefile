@@ -104,7 +104,7 @@ help:
 # --- Setup -------------------------------------------------------------------
 setup:
 	@echo "==> Setting up Python environment"
-	uv sync
+	uv sync --locked
 
 setup-r:
 	@echo "==> Restoring R packages with renv"
