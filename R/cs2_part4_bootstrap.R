@@ -36,8 +36,10 @@ dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 # No Rplots.pdf or figure/ folder from the plots drawn by the knit.
 pdf(NULL)
 knitr::opts_chunk$set(fig.path = file.path(tempdir(), "figure/"))
-invisible(knitr::knit("R/cs2_part4_boosting_ensembles_winstreak.qmd",
-  output = file.path(tempdir(), "p4.md"), envir = globalenv(),
+invisible(knitr::knit(
+  "R/cs2_part4_boosting_ensembles_winstreak.qmd",
+  output = file.path(tempdir(), "p4.md"),
+  envir = globalenv(),
   quiet = TRUE
 ))
 
@@ -56,27 +58,34 @@ oof_mean <- function(pred) {
 # round.
 cell_preds <- function(m, t) {
   res <- fits[[paste(m, t)]]
-  keys <- time_frame(m, t)$df |> transmute(rowIndex = row_number(), match_id, round_num)
+  keys <- time_frame(m, t)$df |>
+    transmute(rowIndex = row_number(), match_id, round_num)
   pool <- c(
     res$slims[paste0("objective|", c("glmnet", "knn", "rf", "xgb", "lgbm"))],
     ens[[paste(m, t)]]$objective
   )
   pool <- pool[!vapply(pool, is.null, logical(1))]
   pool <- pool[!duplicated(names(pool))]
-  out <- purrr::imap_dfr(pool, \(s, nm) oof_mean(s$pred) |> mutate(model = nm)) |>
+  out <- purrr::imap_dfr(pool, \(s, nm) {
+    oof_mean(s$pred) |> mutate(model = nm)
+  }) |>
     inner_join(keys, by = "rowIndex")
   # The pooled elastic net, at this time's rounds.
   pr <- pooled[[m]]
   pooled_t <- pr$slims$glmnet$pred |>
     mutate(
-      t = pr$keys$snapshot_s[rowIndex], match_id = pr$keys$match_id[rowIndex],
+      t = pr$keys$snapshot_s[rowIndex],
+      match_id = pr$keys$match_id[rowIndex],
       round_num = pr$keys$round_num[rowIndex]
     ) |>
     filter(t == !!t) |>
     group_by(match_id, round_num) |>
     summarise(p = mean(p), y = first(y), .groups = "drop") |>
     mutate(model = "pooled|glmnet")
-  wide <- bind_rows(out |> select(match_id, round_num, y, model, p), pooled_t) |>
+  wide <- bind_rows(
+    out |> select(match_id, round_num, y, model, p),
+    pooled_t
+  ) |>
     pivot_wider(names_from = model, values_from = p) |>
     tidyr::drop_na()
   wide
@@ -106,10 +115,13 @@ for (m in maps) {
   ts <- checkpoints
   preds <- purrr::map(setNames(ts, ts), \(t) cell_preds(m, t))
   matches <- sort(unique(unlist(purrr::map(preds, "match_id"))))
-  draws <- replicate(n_boot, tabulate(
-    match(sample(matches, replace = TRUE), matches),
-    length(matches)
-  ))
+  draws <- replicate(
+    n_boot,
+    tabulate(
+      match(sample(matches, replace = TRUE), matches),
+      length(matches)
+    )
+  )
   for (t in ts) {
     d <- preds[[as.character(t)]]
     # Column 1 of W is the full sample, the others are the bootstrap draws.
@@ -119,7 +131,10 @@ for (m in maps) {
     au <- purrr::map(setNames(models, models), \(md) wauc(d[[md]], d$y, W))
     for (md in setdiff(models, ref)) {
       cells[[length(cells) + 1]] <- tibble(
-        map = map_label[[m]], t = t, model = md, rounds = nrow(d),
+        map = map_label[[m]],
+        t = t,
+        model = md,
+        rounds = nrow(d),
         metric = c("logLoss", "ROC"),
         draws = list(ll[[md]] - ll[[ref]], au[[md]] - au[[ref]])
       )
@@ -133,7 +148,9 @@ summarise_draws <- function(x, metric) {
   b <- x[-1]
   better <- if (metric == "logLoss") mean(b < 0) else mean(b > 0)
   tibble(
-    diff = full, lo = unname(quantile(b, 0.025)), hi = unname(quantile(b, 0.975)),
+    diff = full,
+    lo = unname(quantile(b, 0.025)),
+    hi = unname(quantile(b, 0.975)),
     share_better = better
   )
 }
@@ -145,16 +162,29 @@ boot_cells <- cells |>
 
 boot_summary <- cells |>
   group_by(map, model, metric) |>
-  summarise(draws = list(Reduce(`+`, draws) / n()), times = n(), .groups = "drop") |>
+  summarise(
+    draws = list(Reduce(`+`, draws) / n()),
+    times = n(),
+    .groups = "drop"
+  ) |>
   mutate(s = purrr::map2(draws, metric, summarise_draws)) |>
   select(-draws) |>
   unnest(s)
 
 write.csv(boot_cells, file.path(out_dir, "boot_cells.csv"), row.names = FALSE)
-write.csv(boot_summary, file.path(out_dir, "boot_summary.csv"), row.names = FALSE)
+write.csv(
+  boot_summary,
+  file.path(out_dir, "boot_summary.csv"),
+  row.names = FALSE
+)
 
 options(width = 120)
-print(boot_summary |> mutate(across(c(diff, lo, hi), \(v) round(v, 4)),
-  share_better = round(share_better, 3)
-) |>
-  arrange(metric, map, diff), n = Inf)
+print(
+  boot_summary |>
+    mutate(
+      across(c(diff, lo, hi), \(v) round(v, 4)),
+      share_better = round(share_better, 3)
+    ) |>
+    arrange(metric, map, diff),
+  n = Inf
+)

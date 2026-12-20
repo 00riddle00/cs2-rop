@@ -36,16 +36,24 @@ suppressPackageStartupMessages({
 
 # Repository root: the notebooks pass project_dir; otherwise here::here() (finds cs2-rop.Rproj
 # from any folder of the repository), else the working directory or its parent.
-ws_root <- if (exists("project_dir") && dir.exists(file.path(project_dir, "data/analysis"))) {
+ws_root <- if (
+  exists("project_dir") && dir.exists(file.path(project_dir, "data/analysis"))
+) {
   project_dir
-} else if (requireNamespace("here", quietly = TRUE) && dir.exists(file.path(here::here(), "data/analysis"))) {
+} else if (
+  requireNamespace("here", quietly = TRUE) &&
+    dir.exists(file.path(here::here(), "data/analysis"))
+) {
   here::here()
 } else if (dir.exists("data/analysis")) {
   "."
 } else if (dir.exists("../data/analysis")) {
   ".."
 } else {
-  stop("Run build_winstreak.R from inside the repository (data/analysis/ not found).", call. = FALSE)
+  stop(
+    "Run build_winstreak.R from inside the repository (data/analysis/ not found).",
+    call. = FALSE
+  )
 }
 # Optional suffix for a separate data set, e.g. the held-out test games ("_test"): reads
 # data/analysis<suffix>/rounds<suffix>.parquet and writes data/analysis<suffix>/rounds_winstreak<suffix>.*
@@ -63,7 +71,9 @@ ws_suffix <- local({
   }
 })
 ws_dir <- file.path(ws_root, paste0("data/analysis", ws_suffix))
-if (!dir.exists(ws_dir)) stop(ws_dir, " not found (suffix '", ws_suffix, "').", call. = FALSE)
+if (!dir.exists(ws_dir)) {
+  stop(ws_dir, " not found (suffix '", ws_suffix, "').", call. = FALSE)
+}
 # ws_path("rounds", ".parquet") -> data/analysis<suffix>/rounds<suffix>.parquet
 ws_path <- function(stem, ext) file.path(ws_dir, paste0(stem, ws_suffix, ext))
 
@@ -76,12 +86,15 @@ add_winstreaks <- function(rounds) {
     group_by(match_id) |>
     mutate(
       # a "run" is a maximal block of consecutive rounds won by the same team
-      new_run      = row_number() == 1 | coalesce(winner_team != lag(winner_team), TRUE),
-      run          = cumsum(new_run),
+      new_run = row_number() == 1 |
+        coalesce(winner_team != lag(winner_team), TRUE),
+      run = cumsum(new_run),
       # a "half" starts whenever the teams switch sides
-      half         = cumsum(row_number() == 1 | coalesce(ct_team != lag(ct_team), TRUE)),
+      half = cumsum(
+        row_number() == 1 | coalesce(ct_team != lag(ct_team), TRUE)
+      ),
       new_run_half = new_run | half != lag(half, default = 0L),
-      run_half     = cumsum(new_run_half)
+      run_half = cumsum(new_run_half)
     ) |>
     group_by(match_id, run) |>
     mutate(streak_after = row_number()) |> # streak of this round's winner, incl. this round
@@ -91,8 +104,16 @@ add_winstreaks <- function(rounds) {
     mutate(
       prev_winner = lag(winner_team),
       prev_streak = lag(streak_after, default = 0L),
-      ct_streak = ifelse(coalesce(prev_winner == ct_team, FALSE), prev_streak, 0L),
-      t_streak = ifelse(coalesce(prev_winner == t_team, FALSE), prev_streak, 0L),
+      ct_streak = ifelse(
+        coalesce(prev_winner == ct_team, FALSE),
+        prev_streak,
+        0L
+      ),
+      t_streak = ifelse(
+        coalesce(prev_winner == t_team, FALSE),
+        prev_streak,
+        0L
+      ),
       streak_diff = ct_streak - t_streak,
       start_t_team = first(t_team),
       t_start_streak = ifelse(winner_team == start_t_team, streak_after, 0L),
@@ -100,15 +121,30 @@ add_winstreaks <- function(rounds) {
     ) |>
     group_by(match_id, half) |>
     mutate(
-      prev_winner_h  = lag(winner_team),
-      prev_streak_h  = lag(streak_after_half, default = 0L),
-      ct_streak_half = ifelse(coalesce(prev_winner_h == ct_team, FALSE), prev_streak_h, 0L),
-      t_streak_half  = ifelse(coalesce(prev_winner_h == t_team, FALSE), prev_streak_h, 0L)
+      prev_winner_h = lag(winner_team),
+      prev_streak_h = lag(streak_after_half, default = 0L),
+      ct_streak_half = ifelse(
+        coalesce(prev_winner_h == ct_team, FALSE),
+        prev_streak_h,
+        0L
+      ),
+      t_streak_half = ifelse(
+        coalesce(prev_winner_h == t_team, FALSE),
+        prev_streak_h,
+        0L
+      )
     ) |>
     ungroup() |>
     transmute(
-      match_id, round_num, ct_streak, t_streak, streak_diff, ct_streak_half, t_streak_half,
-      t_start_streak, ct_start_streak
+      match_id,
+      round_num,
+      ct_streak,
+      t_streak,
+      streak_diff,
+      ct_streak_half,
+      t_streak_half,
+      t_start_streak,
+      ct_start_streak
     ) |>
     mutate(across(-c(match_id, round_num), as.integer))
 }
@@ -121,14 +157,24 @@ write_csv_fast <- function(df, file) {
   }
 }
 
-rounds <- read_parquet(ws_path("rounds", ".parquet"), mmap = FALSE) |> as_tibble()
+rounds <- read_parquet(ws_path("rounds", ".parquet"), mmap = FALSE) |>
+  as_tibble()
 streaks <- add_winstreaks(rounds)
-predictor_cols <- c("ct_streak", "t_streak", "streak_diff", "ct_streak_half", "t_streak_half")
+predictor_cols <- c(
+  "ct_streak",
+  "t_streak",
+  "streak_diff",
+  "ct_streak_half",
+  "t_streak_half"
+)
 
 # rounds + streaks (the predictor columns only)
 rounds_ws <- rounds |>
   select(-any_of(predictor_cols)) |>
-  left_join(streaks |> select(match_id, round_num, all_of(predictor_cols)), by = c("match_id", "round_num"))
+  left_join(
+    streaks |> select(match_id, round_num, all_of(predictor_cols)),
+    by = c("match_id", "round_num")
+  )
 stopifnot(nrow(rounds_ws) == nrow(rounds), !anyNA(rounds_ws$ct_streak))
 write_parquet(rounds_ws, ws_path("rounds_winstreak", ".parquet"))
 write_csv_fast(rounds_ws, ws_path("rounds_winstreak", ".csv"))
@@ -139,7 +185,10 @@ if (file.exists(rse_file)) {
   rse <- read_parquet(rse_file, mmap = FALSE) |> as_tibble()
   rse_ws <- rse |>
     select(-any_of(predictor_cols)) |>
-    left_join(streaks |> select(match_id, round_num, all_of(predictor_cols)), by = c("match_id", "round_num"))
+    left_join(
+      streaks |> select(match_id, round_num, all_of(predictor_cols)),
+      by = c("match_id", "round_num")
+    )
   stopifnot(nrow(rse_ws) == nrow(rse))
   write_parquet(rse_ws, ws_path("round_states_enriched_winstreak", ".parquet"))
   write_csv_fast(rse_ws, ws_path("round_states_enriched_winstreak", ".csv"))
@@ -147,12 +196,20 @@ if (file.exists(rse_file)) {
 
 # The old winstreaks.csv layout, with the new columns added.
 write_csv_fast(
-  rounds |> select(match_id, round_num, ct_team, t_team) |>
+  rounds |>
+    select(match_id, round_num, ct_team, t_team) |>
     left_join(streaks, by = c("match_id", "round_num")),
   ws_path("winstreaks_winstreak", ".csv")
 )
 
 message(
-  "Win streaks written for ", nrow(rounds), " rounds in ", n_distinct(rounds$match_id),
-  " matches (", basename(ws_dir), "/*_winstreak", ws_suffix, ".*)"
+  "Win streaks written for ",
+  nrow(rounds),
+  " rounds in ",
+  n_distinct(rounds$match_id),
+  " matches (",
+  basename(ws_dir),
+  "/*_winstreak",
+  ws_suffix,
+  ".*)"
 )

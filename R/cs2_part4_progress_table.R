@@ -23,8 +23,10 @@
 # No Rplots.pdf or figure/ folder from the plots drawn by the knit.
 pdf(NULL)
 knitr::opts_chunk$set(fig.path = file.path(tempdir(), "figure/"))
-invisible(knitr::knit("R/cs2_part4_boosting_ensembles_winstreak.qmd",
-  output = file.path(tempdir(), "p4.md"), quiet = TRUE,
+invisible(knitr::knit(
+  "R/cs2_part4_boosting_ensembles_winstreak.qmd",
+  output = file.path(tempdir(), "p4.md"),
+  quiet = TRUE,
   envir = globalenv()
 ))
 
@@ -39,7 +41,11 @@ for (m in maps) {
     df <- time_frame(m, tt)$df
     idx <- index_from_folds(df$match_id, match_folds[[m]])
     x <- make_matrix(df, econ_vars)
-    s <- fit_slim(x, df$outcome, idx, "glmnet",
+    s <- fit_slim(
+      x,
+      df$outcome,
+      idx,
+      "glmnet",
       part4_specs(ncol(x), colnames(x)),
       seed = seed
     )
@@ -52,7 +58,8 @@ for (m in maps) {
       te <- setdiff(seq_along(y), tr)
       mt <- binary_metrics(rep(mean(y[tr]), length(te)), y[te])
       tibble(Resample = r, metric = names(mt), value = unname(mt))
-    }) |> mutate(map = map_label[[m]], t = tt)
+    }) |>
+      mutate(map = map_label[[m]], t = tt)
   }
 }
 
@@ -61,9 +68,11 @@ lvl <- bind_rows(
     transmute(map, t, set = "base_rate", Resample, metric, value),
   bind_rows(econ) |>
     transmute(map, t, set = "economy", Resample, metric, value),
-  en |> filter(set %in% c("numeric", "baseline")) |>
+  en |>
+    filter(set %in% c("numeric", "baseline")) |>
     transmute(map, t, set, Resample, metric, value),
-  pooled_met |> filter(learner == "pooled_glmnet", t %in% checkpoints) |>
+  pooled_met |>
+    filter(learner == "pooled_glmnet", t %in% checkpoints) |>
     transmute(map, t, set = "pooled_glmnet", Resample, metric, value)
 )
 summ <- lvl |>

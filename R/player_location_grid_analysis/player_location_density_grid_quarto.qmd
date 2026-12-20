@@ -11,7 +11,11 @@ Loading packages, Dust2 snapshots and filtering out round start snapshots, and f
 ```{r}
 library(tidyverse)
 
-snapshot_files <- list.files(path = "./data/processed", pattern = "snapshots.parquet", recursive = TRUE)
+snapshot_files <- list.files(
+  path = "./data/processed",
+  pattern = "snapshots.parquet",
+  recursive = TRUE
+)
 
 snapshot_data <- data.frame()
 
@@ -49,7 +53,18 @@ for (file in snapshot_files) {
 }
 
 snapshot_data_filtered <- snapshot_data %>%
-  select(match_id, tick, name, side, x, y, z, round_num, team_clan_name, health) %>%
+  select(
+    match_id,
+    tick,
+    name,
+    side,
+    x,
+    y,
+    z,
+    round_num,
+    team_clan_name,
+    health
+  ) %>%
   mutate(dead = ifelse(health > 0, F, T)) %>% # Adding a player dead field
   select(!health)
 

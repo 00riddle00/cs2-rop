@@ -18,7 +18,10 @@ library(moments)
 
 # Load the two CSV files
 rounds <- read_csv("data/analysis/rounds.csv", show_col_types = FALSE)
-round_states <- read_csv("data/analysis/round_states.csv", show_col_types = FALSE)
+round_states <- read_csv(
+  "data/analysis/round_states.csv",
+  show_col_types = FALSE
+)
 
 # Join keys: your files use round_num, not round_id
 join_keys <- c("match_id", "round_num")
@@ -67,7 +70,9 @@ write_parquet(
 round_states <- read_parquet("data/analysis/round_states_enriched.parquet")
 
 # View the data (only in an interactive session; fails when rendering)
-if (interactive()) View(round_states)
+if (interactive()) {
+  View(round_states)
+}
 
 # Inspect column names and data types
 str(round_states)
@@ -238,7 +243,8 @@ round_end_alive_long %>%
   count(map, team, count, name = "rounds") %>%
   ggplot(aes(
     x = factor(count, levels = 0:5),
-    y = rounds, fill = team
+    y = rounds,
+    fill = team
   )) +
   geom_col(position = "dodge") +
   facet_wrap(~map) +
@@ -450,20 +456,14 @@ planted_bomb_outcomes <- round_states_enriched %>%
     rounds = n(),
 
     # Time from round start until bomb plant
-    mean_seconds_until_plant =
-      mean(seconds, na.rm = TRUE),
-    median_seconds_until_plant =
-      median(seconds, na.rm = TRUE),
-    sd_seconds_until_plant =
-      sd(seconds, na.rm = TRUE),
+    mean_seconds_until_plant = mean(seconds, na.rm = TRUE),
+    median_seconds_until_plant = median(seconds, na.rm = TRUE),
+    sd_seconds_until_plant = sd(seconds, na.rm = TRUE),
 
     # Time elapsed after bomb plant
-    mean_seconds_after_plant =
-      mean(seconds_since_plant, na.rm = TRUE),
-    median_seconds_after_plant =
-      median(seconds_since_plant, na.rm = TRUE),
-    sd_seconds_after_plant =
-      sd(seconds_since_plant, na.rm = TRUE),
+    mean_seconds_after_plant = mean(seconds_since_plant, na.rm = TRUE),
+    median_seconds_after_plant = median(seconds_since_plant, na.rm = TRUE),
+    sd_seconds_after_plant = sd(seconds_since_plant, na.rm = TRUE),
     .groups = "drop"
   ) %>%
   collect()
@@ -491,10 +491,8 @@ planted_bomb_outcomes_seconds_since_plant <- round_states_enriched %>%
   group_by(outcome) %>%
   summarise(
     rounds = n(),
-    mean_seconds_since_plant =
-      mean(seconds_since_plant, na.rm = TRUE),
-    median_seconds_since_plant =
-      median(seconds_since_plant, na.rm = TRUE),
+    mean_seconds_since_plant = mean(seconds_since_plant, na.rm = TRUE),
+    median_seconds_since_plant = median(seconds_since_plant, na.rm = TRUE),
     .groups = "drop"
   ) %>%
   collect()
@@ -580,12 +578,9 @@ planted_bomb_outcomes <- plant_timing %>%
     mean_seconds_until_plant = mean(seconds, na.rm = TRUE),
     median_seconds_until_plant = median(seconds, na.rm = TRUE),
     sd_seconds_until_plant = sd(seconds, na.rm = TRUE),
-    mean_seconds_after_plant =
-      mean(seconds_since_plant, na.rm = TRUE),
-    median_seconds_after_plant =
-      median(seconds_since_plant, na.rm = TRUE),
-    sd_seconds_after_plant =
-      sd(seconds_since_plant, na.rm = TRUE),
+    mean_seconds_after_plant = mean(seconds_since_plant, na.rm = TRUE),
+    median_seconds_after_plant = median(seconds_since_plant, na.rm = TRUE),
+    sd_seconds_after_plant = sd(seconds_since_plant, na.rm = TRUE),
     .groups = "drop"
   ) %>%
   collect()
@@ -597,7 +592,8 @@ planted_bomb_outcomes
 # Median times until and after the plant, in long format for faceting.
 plot_data <- planted_bomb_outcomes %>%
   select(
-    map, outcome,
+    map,
+    outcome,
     until_plant = median_seconds_until_plant,
     after_plant = median_seconds_after_plant
   ) %>%

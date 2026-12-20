@@ -50,13 +50,35 @@ The analysis code shared with Parts 3 and 4 (data loading, feature sets, model e
 ```{r}
 #| label: setup
 # Shared code (data prep, feature sets, caret models, clustering + stability utilities)
-if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org") # needed to find the repo root before the helpers load
+if (!requireNamespace("here", quietly = TRUE)) {
+  install.packages("here", repos = "https://cloud.r-project.org")
+} # needed to find the repo root before the helpers load
 source(here::here("R", "cs2_helpers_winstreak.R"))
 
 need(c(
-  "here", "arrow", "mclust", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble",
-  "cluster", "dbscan", "pls", "caret", "glmnet", "foreach", "doParallel",
-  "randomForest", "gbm", "factoextra", "hopkins", "clustMixType", "klaR", "dendextend"
+  "here",
+  "arrow",
+  "mclust",
+  "dplyr",
+  "tidyr",
+  "purrr",
+  "ggplot2",
+  "knitr",
+  "tibble",
+  "cluster",
+  "dbscan",
+  "pls",
+  "caret",
+  "glmnet",
+  "foreach",
+  "doParallel",
+  "randomForest",
+  "gbm",
+  "factoextra",
+  "hopkins",
+  "clustMixType",
+  "klaR",
+  "dendextend"
 ))
 
 # mclust is attached FIRST so that purrr (attached later) masks mclust::map.
@@ -73,7 +95,10 @@ project_dir <- here::here() # repository root (found from cs2-rop.Rproj): the no
 # Rounds with the win-streak columns (R/build_winstreak.R; built here if missing or outdated).
 ensure_winstreak_files(project_dir)
 rounds_file <- file.path(project_dir, "data/analysis/rounds_winstreak.parquet")
-round_states_file <- file.path(project_dir, "data/analysis/round_states.parquet")
+round_states_file <- file.path(
+  project_dir,
+  "data/analysis/round_states.parquet"
+)
 
 # ---- Analysis settings (edit here) -----------------------------------------
 snapshot_s <- 30 # prediction time, seconds after freeze end
@@ -113,7 +138,11 @@ theme_set(theme_minimal())
 
 ```{r}
 #| label: load-data
-dat <- load_snapshot_data(rounds_file, round_states_file, snapshot_s = snapshot_s)
+dat <- load_snapshot_data(
+  rounds_file,
+  round_states_file,
+  snapshot_s = snapshot_s
+)
 rounds <- dat$rounds
 round_snapshot_all <- dat$snapshot_all
 stopifnot(all(streak_all_vars %in% names(round_snapshot_all)))
@@ -136,7 +165,8 @@ snapshot_exclusions <- round_snapshot_all |>
     overtime = sum(regime == "overtime" & live_at_snapshot),
     .groups = "drop"
   )
-kable(snapshot_exclusions,
+kable(
+  snapshot_exclusions,
   digits = 3,
   caption = "Rounds removed or set aside at the snapshot stage"
 )
@@ -144,7 +174,12 @@ kable(snapshot_exclusions,
 snap_live <- round_snapshot_all |> filter(live_at_snapshot)
 n_off_time <- sum(snap_live$seconds != snapshot_s)
 if (n_off_time > 0) {
-  warning(n_off_time, " live rounds have no snapshot exactly at ", snapshot_s, " s")
+  warning(
+    n_off_time,
+    " live rounds have no snapshot exactly at ",
+    snapshot_s,
+    " s"
+  )
 }
 
 snap_main <- snap_live |>
@@ -172,7 +207,10 @@ snap_main |>
   group_by(map, alive_diff) |>
   summarise(rounds = n(), ct_win_rate = mean(y), .groups = "drop") |>
   pivot_wider(names_from = map, values_from = c(rounds, ct_win_rate)) |>
-  kable(digits = 2, caption = "CT win rate by alive difference at the snapshot (capped at ±3)")
+  kable(
+    digits = 2,
+    caption = "CT win rate by alive difference at the snapshot (capped at ±3)"
+  )
 ```
 
 About 46 % of rounds on both maps have at least one death by 30 s, and the win rate moves steeply with the alive difference: from about 50 % at equal numbers to 75–77 % with one extra CT and 0 % at a three-player deficit. The 30 s state therefore mixes two kinds of information. **Economy**, decided before the round, forms discrete regimes; **first-contact outcomes** (players alive, HP) form a continuous gradient. The `economy` and `condition` feature sets below separate the two.
@@ -184,8 +222,20 @@ A team on a run may play with confidence, but it also has money: winning gives t
 ```{r}
 #| label: streak-describe
 streak_bins <- function(d) {
-  cut(d, c(-Inf, -4, -3, -2, -1, 0, 1, 2, 3, Inf),
-    labels = c("T 4+", "T 3", "T 2", "T 1", "none", "CT 1", "CT 2", "CT 3", "CT 4+")
+  cut(
+    d,
+    c(-Inf, -4, -3, -2, -1, 0, 1, 2, 3, Inf),
+    labels = c(
+      "T 4+",
+      "T 3",
+      "T 2",
+      "T 1",
+      "none",
+      "CT 1",
+      "CT 2",
+      "CT 3",
+      "CT 4+"
+    )
   )
 }
 snap_main <- snap_main |> mutate(streak_bin = streak_bins(streak_diff))
@@ -196,24 +246,36 @@ streak_win <- snap_main |>
     set.seed(seed)
     idx_by_match <- split(seq_len(nrow(df)), df$match_id)
     boot <- replicate(2000, {
-      idx <- unlist(idx_by_match[sample(names(idx_by_match), replace = TRUE)], use.names = FALSE)
+      idx <- unlist(
+        idx_by_match[sample(names(idx_by_match), replace = TRUE)],
+        use.names = FALSE
+      )
       tapply(df$y[idx], df$streak_bin[idx], mean)
     })
     df |>
       group_by(streak_bin) |>
       summarise(
-        rounds = n(), ct_win_rate = mean(y),
-        d_equipment_freeze_end = mean(ct_equipment_freeze_end - t_equipment_freeze_end),
-        share_ct_full_buy = mean(ct_buy_type == "full"), share_t_full_buy = mean(t_buy_type == "full"),
+        rounds = n(),
+        ct_win_rate = mean(y),
+        d_equipment_freeze_end = mean(
+          ct_equipment_freeze_end - t_equipment_freeze_end
+        ),
+        share_ct_full_buy = mean(ct_buy_type == "full"),
+        share_t_full_buy = mean(t_buy_type == "full"),
         .groups = "drop"
       ) |>
       mutate(
-        boot_lo = apply(boot, 1, quantile, 0.025, na.rm = TRUE)[as.character(streak_bin)],
-        boot_hi = apply(boot, 1, quantile, 0.975, na.rm = TRUE)[as.character(streak_bin)]
+        boot_lo = apply(boot, 1, quantile, 0.025, na.rm = TRUE)[as.character(
+          streak_bin
+        )],
+        boot_hi = apply(boot, 1, quantile, 0.975, na.rm = TRUE)[as.character(
+          streak_bin
+        )]
       )
   }) |>
   ungroup()
-kable(streak_win,
+kable(
+  streak_win,
   digits = 3,
   caption = "CT win rate, freeze-end equipment difference (CT - T) and full-buy shares by the streak before the round (match-bootstrap 95% CI)"
 )
@@ -225,23 +287,35 @@ ggplot(streak_win, aes(streak_bin, ct_win_rate)) +
   facet_wrap(~map) +
   labs(
     title = "CT win rate by the win streak before the round (rounds live at 30 s)",
-    x = "team on a run before the round, and its length", y = "CT win rate"
+    x = "team on a run before the round, and its length",
+    y = "CT win rate"
   )
 
 # Does the streak say anything once the economy is known? Logistic regression of the outcome on
 # the streak with and without the freeze-end equipment of both sides (descriptive, in-sample).
-streak_glm <- purrr::map_dfr(sort(unique(snap_main$map)), \(mp) { # `maps` is defined later
+streak_glm <- purrr::map_dfr(sort(unique(snap_main$map)), \(mp) {
+  # `maps` is defined later
   d <- filter(snap_main, map == mp)
   m0 <- glm(y ~ streak_diff, family = binomial, data = d)
-  m1 <- glm(y ~ streak_diff + ct_equipment_freeze_end + t_equipment_freeze_end, family = binomial, data = d)
+  m1 <- glm(
+    y ~ streak_diff + ct_equipment_freeze_end + t_equipment_freeze_end,
+    family = binomial,
+    data = d
+  )
   tibble(
     map = mp,
-    coef_alone = coef(m0)[["streak_diff"]], p_alone = summary(m0)$coefficients["streak_diff", 4],
-    coef_given_economy = coef(m1)[["streak_diff"]], p_given_economy = summary(m1)$coefficients["streak_diff", 4],
-    cor_streak_equipment_diff = cor(d$streak_diff, d$ct_equipment_freeze_end - d$t_equipment_freeze_end)
+    coef_alone = coef(m0)[["streak_diff"]],
+    p_alone = summary(m0)$coefficients["streak_diff", 4],
+    coef_given_economy = coef(m1)[["streak_diff"]],
+    p_given_economy = summary(m1)$coefficients["streak_diff", 4],
+    cor_streak_equipment_diff = cor(
+      d$streak_diff,
+      d$ct_equipment_freeze_end - d$t_equipment_freeze_end
+    )
   )
 })
-kable(streak_glm,
+kable(
+  streak_glm,
   digits = 3,
   caption = "Log-odds of a CT win per round of streak difference, alone and given freeze-end equipment (in-sample; p-values ignore match clustering)"
 )
@@ -270,8 +344,13 @@ dep <- rounds |>
 
 # Economy-adjusted outcome: residual of a logistic model on the freeze-end economy.
 econ_fit <- suppressWarnings(stats::glm(
-  y ~ map + ct_buy_type * t_buy_type + log1p(ct_equipment_freeze_end) + log1p(t_equipment_freeze_end),
-  family = stats::binomial, data = dep, na.action = stats::na.exclude
+  y ~ map +
+    ct_buy_type * t_buy_type +
+    log1p(ct_equipment_freeze_end) +
+    log1p(t_equipment_freeze_end),
+  family = stats::binomial,
+  data = dep,
+  na.action = stats::na.exclude
 ))
 dep$y_resid <- dep$y - as.numeric(stats::fitted(econ_fit))
 
@@ -327,13 +406,18 @@ match_boot_stat <- function(d, stat, B = 1000) {
 
 # Shuffle values within groups (here: the rounds of one half of one match).
 shuffle_within <- function(x, g) {
-  for (ii in split(seq_along(x), g)) x[ii] <- x[ii[sample.int(length(ii))]]
+  for (ii in split(seq_along(x), g)) {
+    x[ii] <- x[ii[sample.int(length(ii))]]
+  }
   x
 }
 
 set.seed(seed)
 dep_tbl <- purrr::map_dfr(sort(unique(dep$map)), \(mp) {
-  d <- as.data.frame(dep[dep$map == mp, c("match_id", "half", "round_num", "y", "y_resid")])
+  d <- as.data.frame(dep[
+    dep$map == mp,
+    c("match_id", "half", "round_num", "y", "y_resid")
+  ])
   purrr::map_dfr(c("y", "y_resid"), \(v) {
     icc_ci <- match_boot_stat(d, \(b) icc_anova(b[[v]], b$match_id))
     lag_ci <- match_boot_stat(d, \(b) lag1(b, v))
@@ -345,10 +429,16 @@ dep_tbl <- purrr::map_dfr(sort(unique(dep$map)), \(mp) {
     })
     ref <- mean(null, na.rm = TRUE)
     tibble(
-      map = mp, outcome = if (v == "y") "CT win" else "CT win, economy removed",
-      rounds = sum(!is.na(d[[v]])), matches = length(unique(d$match_id)),
-      icc = icc_anova(d[[v]], d$match_id), icc_lo = icc_ci[[1]], icc_hi = icc_ci[[2]],
-      lag1 = obs, lag1_lo = lag_ci[[1]], lag1_hi = lag_ci[[2]],
+      map = mp,
+      outcome = if (v == "y") "CT win" else "CT win, economy removed",
+      rounds = sum(!is.na(d[[v]])),
+      matches = length(unique(d$match_id)),
+      icc = icc_anova(d[[v]], d$match_id),
+      icc_lo = icc_ci[[1]],
+      icc_hi = icc_ci[[2]],
+      lag1 = obs,
+      lag1_lo = lag_ci[[1]],
+      lag1_hi = lag_ci[[2]],
       lag1_shuffled = ref,
       p_order = mean(abs(null - ref) >= abs(obs - ref), na.rm = TRUE)
     )
@@ -357,22 +447,42 @@ dep_tbl <- purrr::map_dfr(sort(unique(dep$map)), \(mp) {
 
 dep_tbl |>
   transmute(
-    map = tools::toTitleCase(sub("^de_", "", map)), outcome, rounds, matches,
+    map = tools::toTitleCase(sub("^de_", "", map)),
+    outcome,
+    rounds,
+    matches,
     ICC = sprintf("%.3f (%.3f to %.3f)", icc, icc_lo, icc_hi),
     `lag-1 r` = sprintf("%.3f (%.3f to %.3f)", lag1, lag1_lo, lag1_hi),
     `lag-1 r, order shuffled` = sprintf("%.3f", lag1_shuffled),
     `p (order)` = sprintf("%.3f", p_order)
   ) |>
-  kable(caption = "Dependence between rounds of a match: ICC and lag-1 autocorrelation (95 % match-bootstrap intervals)")
-
-dep_text <- paste(vapply(sort(unique(dep_tbl$map)), \(mp) {
-  r <- dep_tbl[dep_tbl$map == mp & dep_tbl$outcome == "CT win", ]
-  e <- dep_tbl[dep_tbl$map == mp & dep_tbl$outcome == "CT win, economy removed", ]
-  sprintf(
-    "on %s the ICC is %.3f (%.3f with the economy removed) and the lag-1 correlation %.3f (%.3f with the economy removed, against %.3f after shuffling the order; p = %.3f)",
-    tools::toTitleCase(sub("^de_", "", mp)), r$icc, e$icc, r$lag1, e$lag1, e$lag1_shuffled, e$p_order
+  kable(
+    caption = "Dependence between rounds of a match: ICC and lag-1 autocorrelation (95 % match-bootstrap intervals)"
   )
-}, character(1)), collapse = "; ")
+
+dep_text <- paste(
+  vapply(
+    sort(unique(dep_tbl$map)),
+    \(mp) {
+      r <- dep_tbl[dep_tbl$map == mp & dep_tbl$outcome == "CT win", ]
+      e <- dep_tbl[
+        dep_tbl$map == mp & dep_tbl$outcome == "CT win, economy removed",
+      ]
+      sprintf(
+        "on %s the ICC is %.3f (%.3f with the economy removed) and the lag-1 correlation %.3f (%.3f with the economy removed, against %.3f after shuffling the order; p = %.3f)",
+        tools::toTitleCase(sub("^de_", "", mp)),
+        r$icc,
+        e$icc,
+        r$lag1,
+        e$lag1,
+        e$lag1_shuffled,
+        e$p_order
+      )
+    },
+    character(1)
+  ),
+  collapse = "; "
+)
 ```
 
 In numbers, `r dep_text`. A positive ICC means the rounds of a match are not independent draws, which is why every interval and every cross-validation fold in this project resamples whole matches rather than rounds. The comparison of the raw and the economy-adjusted rows shows how much of that dependence runs through the economy; the comparison of the observed and the shuffled lag-1 correlation shows whether the order of the rounds matters beyond what the match as a whole explains. Neither measure covers the snapshots within a round: consecutive 1-s snapshots of a round are near-copies that share one outcome, so their dependence is taken as given and handled by design (one snapshot per round per prediction time).
@@ -432,13 +542,19 @@ pca_summary <- purrr::imap_dfr(pca_fits, \(by_map, set) {
   purrr::imap_dfr(by_map, \(fit, mp) {
     ve <- fit$pca$sdev^2 / sum(fit$pca$sdev^2)
     tibble(
-      set = set, map = mp, n_rounds = nrow(fit$x), p = ncol(fit$x),
-      kaiser_n = sum(fit$pca$sdev^2 > 1), pa_n = fit$n_keep, m_used = fit$m,
+      set = set,
+      map = mp,
+      n_rounds = nrow(fit$x),
+      p = ncol(fit$x),
+      kaiser_n = sum(fit$pca$sdev^2 > 1),
+      pa_n = fit$n_keep,
+      m_used = fit$m,
       var_explained_m = sum(ve[seq_len(fit$m)])
     )
   })
 })
-kable(pca_summary,
+kable(
+  pca_summary,
   digits = 3,
   caption = "Components kept by parallel analysis (pa_n) and by Kaiser's rule"
 )
@@ -453,7 +569,11 @@ purrr::imap_dfr(pca_fits, \(by_map, set) {
   purrr::imap_dfr(by_map, \(fit, mp) mutate(fit$pa, set = set, map = mp))
 }) |>
   filter(component <= 12) |>
-  pivot_longer(c(observed, pa_threshold), names_to = "series", values_to = "eigenvalue") |>
+  pivot_longer(
+    c(observed, pa_threshold),
+    names_to = "series",
+    values_to = "eigenvalue"
+  ) |>
   ggplot(aes(component, eigenvalue, colour = series)) +
   geom_line() +
   geom_point(size = 1) +
@@ -461,7 +581,9 @@ purrr::imap_dfr(pca_fits, \(by_map, set) {
   scale_x_continuous(breaks = 1:12) +
   labs(
     title = "Eigenvalues vs. 95th percentile of permuted-data eigenvalues",
-    x = "Component", y = "Eigenvalue", colour = NULL
+    x = "Component",
+    y = "Eigenvalue",
+    colour = NULL
   )
 ```
 
@@ -519,7 +641,10 @@ full_full_tbl <- purrr::map_dfr(maps, \(mp) {
 })
 
 bind_rows(hopkins_tbl, full_full_tbl) |>
-  kable(digits = 3, caption = "Hopkins statistic: observed vs. column-permuted null, two definitions")
+  kable(
+    digits = 3,
+    caption = "Hopkins statistic: observed vs. column-permuted null, two definitions"
+  )
 ```
 
 The clustering lab's rule of thumb (H > 0.75 means strong clusters) assumes a uniform null. Here the permuted data, which have **no** joint structure, already score 0.67–0.82 with the L3 formula and 0.79–0.99 with `hopkins::hopkins()`. The informative quantity is the gap between observed and null: about 0.05–0.11 for the primary, fine and advantage sets, and inconsistent for the economy and condition blocks (−0.09 to +0.05). The rounds therefore have a weak tendency to cluster, mostly through the combination of economy and condition rather than through either block alone.
@@ -530,7 +655,15 @@ The clustering lab's rule of thumb (H > 0.75 means strong clusters) assumes a un
 
 ```{r}
 #| label: internal-indices
-cluster_methods <- c("kmeans", "pam", "pam_manhattan", "ward", "complete", "diana", "gmm")
+cluster_methods <- c(
+  "kmeans",
+  "pam",
+  "pam_manhattan",
+  "ward",
+  "complete",
+  "diana",
+  "gmm"
+)
 
 internal_tbl <- purrr::imap_dfr(pca_fits, \(by_map, set) {
   purrr::imap_dfr(by_map, \(fit, mp) {
@@ -545,8 +678,12 @@ internal_tbl <- purrr::imap_dfr(pca_fits, \(by_map, set) {
         }
         internal_indices(x, lab, d) |>
           mutate(
-            set = set, map = mp, method = meth, k = k,
-            k_found = length(unique(lab)), .before = 1
+            set = set,
+            map = mp,
+            method = meth,
+            k = k,
+            k_found = length(unique(lab)),
+            .before = 1
           )
       })
     })
@@ -565,7 +702,9 @@ internal_tbl |>
   geom_line() +
   geom_point(size = 1) +
   facet_grid(index + set ~ map, scales = "free_y") +
-  labs(title = "Internal indices (silhouette, Dunn: higher is better; Davies–Bouldin: lower is better)")
+  labs(
+    title = "Internal indices (silhouette, Dunn: higher is better; Davies–Bouldin: lower is better)"
+  )
 
 internal_tbl |>
   filter(method == "kmeans") |>
@@ -590,11 +729,18 @@ Average and complete linkage reproduce the input distances best (cophenetic corr
 ```{r}
 #| label: linkage-sensitivity
 #| fig-height: 6
-link_sens <- purrr::map(stats::setNames(maps, maps), \(mp) linkage_sensitivity(pca_fits$primary[[mp]]$scores))
+link_sens <- purrr::map(stats::setNames(maps, maps), \(mp) {
+  linkage_sensitivity(pca_fits$primary[[mp]]$scores)
+})
 
 purrr::imap_dfr(link_sens, \(ls, mp) mutate(ls$fit, map = mp, .before = 1)) |>
-  kable(digits = 3, caption = "Cophenetic correlation with the input distances (primary set)")
-purrr::imap_dfr(link_sens, \(ls, mp) mutate(ls$between, map = mp, .before = 1)) |>
+  kable(
+    digits = 3,
+    caption = "Cophenetic correlation with the input distances (primary set)"
+  )
+purrr::imap_dfr(link_sens, \(ls, mp) {
+  mutate(ls$between, map = mp, .before = 1)
+}) |>
   pivot_wider(names_from = map, values_from = cophenetic_cor) |>
   kable(digits = 2, caption = "Cophenetic correlation between trees")
 
@@ -607,10 +753,13 @@ for (mp in maps) {
     stats::as.dendrogram(stats::hclust(d_sub, "ward.D2")),
     stats::as.dendrogram(stats::hclust(d_sub, "average"))
   )
-  dendextend::tanglegram(dl,
+  dendextend::tanglegram(
+    dl,
     highlight_distinct_edges = FALSE,
-    common_subtrees_color_branches = TRUE, lab.cex = 0.4,
-    main_left = "Ward", main_right = "Average",
+    common_subtrees_color_branches = TRUE,
+    lab.cex = 0.4,
+    main_left = "Ward",
+    main_right = "Average",
     main = sprintf("%s: entanglement = %.2f", mp, dendextend::entanglement(dl))
   )
 }
@@ -623,21 +772,35 @@ Both criteria can return **k = 1** (no clustering), which silhouette cannot. mcl
 ```{r}
 #| label: gap-bic
 kmeans_for_gap <- function(x, k) {
-  list(cluster = stats::kmeans(x, centers = k, nstart = 20, iter.max = 100)$cluster)
+  list(
+    cluster = stats::kmeans(x, centers = k, nstart = 20, iter.max = 100)$cluster
+  )
 }
 
 gap_tbl <- purrr::imap_dfr(pca_fits, \(by_map, set) {
   purrr::imap_dfr(by_map, \(fit, mp) {
     set.seed(seed)
-    gap <- cluster::clusGap(fit$scores,
+    gap <- cluster::clusGap(
+      fit$scores,
       FUNcluster = kmeans_for_gap,
-      K.max = max(k_grid), B = 100, verbose = FALSE
+      K.max = max(k_grid),
+      B = 100,
+      verbose = FALSE
     )
     tab <- as_tibble(gap$Tab)
     tibble(
-      set = set, map = mp,
-      k_gap_firstSEmax = cluster::maxSE(tab$gap, tab$SE.sim, method = "firstSEmax"),
-      k_gap_Tibs2001 = cluster::maxSE(tab$gap, tab$SE.sim, method = "Tibs2001SEmax")
+      set = set,
+      map = mp,
+      k_gap_firstSEmax = cluster::maxSE(
+        tab$gap,
+        tab$SE.sim,
+        method = "firstSEmax"
+      ),
+      k_gap_Tibs2001 = cluster::maxSE(
+        tab$gap,
+        tab$SE.sim,
+        method = "Tibs2001SEmax"
+      )
     )
   })
 })
@@ -650,7 +813,9 @@ gmm_tbl <- purrr::imap_dfr(pca_fits, \(by_map, set) {
 })
 
 left_join(gap_tbl, gmm_tbl, by = c("set", "map")) |>
-  kable(caption = "k suggested by the gap statistic and by GMM-BIC (1 = no cluster structure)")
+  kable(
+    caption = "k suggested by the gap statistic and by GMM-BIC (1 = no cluster structure)"
+  )
 ```
 
 The gap statistic finds no structure (k = 1) in the condition block on either map and, by the Tibshirani rule, none in the advantage parametrisation; for the primary set it points to 5–8 clusters. GMM-BIC prefers 5–7 components for the primary set. Mixtures on lattice-valued variables can place thin components on single values (for example "everyone alive"), so a large BIC-optimal G reflects the discreteness of the counts as much as real clusters.
@@ -668,10 +833,14 @@ k-means is the most reproducible method (bootstrap ARI 0.89–0.93 at its best k
 #| label: stability-run
 # Every (set, map, method, k) combination is an independent task, run in parallel.
 # Functions: bootstrap_stability(), consensus_matrix(), pac_score() in cs2_helpers_winstreak.R.
-stability_tbl <- stability_grid(pca_fits,
+stability_tbl <- stability_grid(
+  pca_fits,
   sets = stability_sets,
-  methods = c("kmeans", "pam", "ward"), k_grid = k_grid,
-  B = B_stab, B_cons = B_cons, seed = seed
+  methods = c("kmeans", "pam", "ward"),
+  k_grid = k_grid,
+  B = B_stab,
+  B_cons = B_cons,
+  seed = seed
 )
 ```
 
@@ -681,7 +850,11 @@ stability_tbl |>
   ggplot(aes(k, mean_ari, colour = method)) +
   geom_line() +
   geom_point() +
-  geom_errorbar(aes(ymin = q10_ari, ymax = mean_ari), width = 0.15, alpha = 0.5) +
+  geom_errorbar(
+    aes(ymin = q10_ari, ymax = mean_ari),
+    width = 0.15,
+    alpha = 0.5
+  ) +
   facet_grid(set ~ map) +
   labs(
     title = "Match-bootstrap stability (mean ARI; bar down to 10th percentile)",
@@ -708,13 +881,15 @@ k_auto <- bind_rows(
     filter(method == "kmeans") |>
     group_by(set, map) |>
     arrange(desc(round(mean_ari, 2)), k, .by_group = TRUE) |>
-    slice(1) |> ungroup() |>
+    slice(1) |>
+    ungroup() |>
     transmute(set, map, k, rule = "max bootstrap ARI"),
   internal_tbl |>
     filter(method == "kmeans", !set %in% stability_sets) |>
     group_by(set, map) |>
     arrange(desc(round(avg_silhouette, 3)), k, .by_group = TRUE) |>
-    slice(1) |> ungroup() |>
+    slice(1) |>
+    ungroup() |>
     transmute(set, map, k, rule = "max silhouette")
 )
 
@@ -755,10 +930,23 @@ final_fits <- purrr::imap(pca_fits, \(by_map, set) {
       gmm = run_clustering(fit$scores, k, "gmm")
     )
     # Soft membership (model-based): share of rounds without a clear cluster.
-    gmm_fit <- tryCatch(mclust::Mclust(fit$scores, G = k, verbose = FALSE), error = \(e) NULL)
-    gmm_ambiguous <- if (is.null(gmm_fit)) NA_real_ else mean(apply(gmm_fit$z, 1, max) < 0.8)
+    gmm_fit <- tryCatch(
+      mclust::Mclust(fit$scores, G = k, verbose = FALSE),
+      error = \(e) NULL
+    )
+    gmm_ambiguous <- if (is.null(gmm_fit)) {
+      NA_real_
+    } else {
+      mean(apply(gmm_fit$z, 1, max) < 0.8)
+    }
     if (set %in% stability_sets) {
-      cons <- consensus_matrix(fit$scores, fit$data$match_id, k, B = B_cons, seed = seed)
+      cons <- consensus_matrix(
+        fit$scores,
+        fit$data$match_id,
+        k,
+        B = B_cons,
+        seed = seed
+      )
       cons[is.na(cons)] <- 0
       labels$consensus <- as.integer(stats::cutree(
         stats::hclust(stats::as.dist(1 - cons), method = "average"),
@@ -784,7 +972,9 @@ agreement_tbl <- purrr::imap_dfr(final_fits, \(by_map, set) {
   purrr::imap_dfr(by_map, \(ff, mp) {
     buy <- pca_fits[[set]][[mp]]$data$buy_combo
     tibble(
-      set = set, map = mp, k = ff$k,
+      set = set,
+      map = mp,
+      k = ff$k,
       ari_pam_vs_buy_combo = mclust::adjustedRandIndex(ff$labels$pam, buy),
       nmi_pam_vs_buy_combo = nmi(ff$labels$pam, buy),
       !!!as.list(bcubed(buy, ff$labels$pam)),
@@ -792,7 +982,8 @@ agreement_tbl <- purrr::imap_dfr(final_fits, \(by_map, set) {
     )
   })
 })
-kable(agreement_tbl,
+kable(
+  agreement_tbl,
   digits = 2,
   caption = "PAM partition vs. buy-type combination (ARI, NMI, BCubed), and the share of rounds the Gaussian mixture assigns with posterior < 0.8"
 )
@@ -806,10 +997,12 @@ method_ari <- purrr::imap_dfr(final_fits, \(by_map, set) {
     tidyr::expand_grid(method_a = meth, method_b = meth) |>
       mutate(
         ari = purrr::map2_dbl(
-          method_a, method_b,
+          method_a,
+          method_b,
           \(a, b) mclust::adjustedRandIndex(labs[[a]], labs[[b]])
         ),
-        set = set, map = mp
+        set = set,
+        map = mp
       )
   })
 })
@@ -827,16 +1020,24 @@ method_ari |>
   facet_grid(set ~ map) +
   labs(
     title = "Agreement between clustering methods (ARI) at the chosen k",
-    x = NULL, y = NULL, fill = "ARI"
+    x = NULL,
+    y = NULL,
+    fill = "ARI"
   ) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 
 method_ari |>
-  filter(set == "primary", match(method_a, method_levels) < match(method_b, method_levels)) |>
+  filter(
+    set == "primary",
+    match(method_a, method_levels) < match(method_b, method_levels)
+  ) |>
   mutate(pair = paste(method_a, "vs", method_b)) |>
   select(map, pair, ari) |>
   pivot_wider(names_from = map, values_from = ari) |>
-  kable(digits = 2, caption = "Primary set: ARI between every pair of clustering methods")
+  kable(
+    digits = 2,
+    caption = "Primary set: ARI between every pair of clustering methods"
+  )
 ```
 
 ## Silhouette per round (clustering lab)
@@ -848,15 +1049,22 @@ Average silhouette hides how individual rounds fit. Negative widths mark rounds 
 #| fig-height: 4
 for (mp in maps) {
   sil <- cluster::silhouette(final_fits$primary[[mp]]$pam)
-  print(factoextra::fviz_silhouette(sil, print.summary = FALSE) +
-    labs(title = paste(mp, "— PAM silhouette widths (primary set)")))
+  print(
+    factoextra::fviz_silhouette(sil, print.summary = FALSE) +
+      labs(title = paste(mp, "— PAM silhouette widths (primary set)"))
+  )
 }
 purrr::map_dfr(maps, \(mp) {
   w <- cluster::silhouette(final_fits$primary[[mp]]$pam)[, ]
   tibble(map = mp, cluster = w[, "cluster"], sil = w[, "sil_width"])
 }) |>
   group_by(map, cluster) |>
-  summarise(rounds = n(), mean_width = mean(sil), share_negative = mean(sil < 0), .groups = "drop") |>
+  summarise(
+    rounds = n(),
+    mean_width = mean(sil),
+    share_negative = mean(sil < 0),
+    .groups = "drop"
+  ) |>
   kable(digits = 3)
 ```
 
@@ -865,9 +1073,17 @@ purrr::map_dfr(maps, \(mp) {
 ```{r}
 #| label: profiles
 profile_vars <- c(
-  "ct_alive", "t_alive", "ct_hp", "t_hp",
-  "ct_equipment_freeze_end", "t_equipment_freeze_end",
-  "ct_equipment", "t_equipment", "ct_money", "t_money", "streak_diff"
+  "ct_alive",
+  "t_alive",
+  "ct_hp",
+  "t_hp",
+  "ct_equipment_freeze_end",
+  "t_equipment_freeze_end",
+  "ct_equipment",
+  "t_equipment",
+  "ct_money",
+  "t_money",
+  "streak_diff"
 )
 
 profile_set <- "primary"
@@ -876,10 +1092,14 @@ profile_df <- purrr::imap_dfr(final_fits[[profile_set]], \(ff, mp) {
     select(match_id, map, part, round_num, buy_combo, response, y) |>
     mutate(cluster = factor(ff$labels$pam))
 }) |>
-  left_join(snap_main |> select(match_id, map, part, round_num, all_of(profile_vars)),
+  left_join(
+    snap_main |> select(match_id, map, part, round_num, all_of(profile_vars)),
     by = c("match_id", "map", "part", "round_num")
   )
-stopifnot(nrow(profile_df) == sum(purrr::map_int(final_fits[[profile_set]], \(ff) length(ff$labels$pam))))
+stopifnot(
+  nrow(profile_df) ==
+    sum(purrr::map_int(final_fits[[profile_set]], \(ff) length(ff$labels$pam)))
+)
 
 # Standardised cluster means (z-scores within map) of the raw variables
 profile_df |>
@@ -894,7 +1114,11 @@ profile_df |>
   geom_text(aes(label = sprintf("%.1f", z)), size = 3) +
   scale_fill_gradient2() +
   facet_wrap(~map, scales = "free_x") +
-  labs(title = "Cluster profiles: mean z-score of raw variables", x = "Cluster", y = NULL)
+  labs(
+    title = "Cluster profiles: mean z-score of raw variables",
+    x = "Cluster",
+    y = NULL
+  )
 
 # Buy-type composition of each cluster
 profile_df |>
@@ -907,7 +1131,11 @@ profile_df |>
   geom_text(aes(label = n), size = 3) +
   scale_fill_gradient(low = "white", high = "steelblue") +
   facet_wrap(~map) +
-  labs(title = "Buy-type combination (CT_T) within each cluster", x = "Cluster", y = NULL)
+  labs(
+    title = "Buy-type combination (CT_T) within each cluster",
+    x = "Cluster",
+    y = NULL
+  )
 ```
 
 The profiles give each cluster a reading (CT win rates from the next table):
@@ -921,11 +1149,20 @@ The profiles give each cluster a reading (CT win rates from the next table):
 #| label: medoids
 purrr::imap_dfr(final_fits[[profile_set]], \(ff, mp) {
   pca_fits[[profile_set]][[mp]]$data[ff$pam$id.med, ] |>
-    transmute(map,
-      cluster = seq_along(ff$pam$id.med), match_id, round_num,
-      buy_combo, ct_alive, t_alive, response
+    transmute(
+      map,
+      cluster = seq_along(ff$pam$id.med),
+      match_id,
+      round_num,
+      buy_combo,
+      ct_alive,
+      t_alive,
+      response
     )
-}) |> kable(caption = "Medoid round of each cluster — inspect these demos in the spatial stage")
+}) |>
+  kable(
+    caption = "Medoid round of each cluster — inspect these demos in the spatial stage"
+  )
 ```
 
 ## CT win rate by cluster, with match-level uncertainty
@@ -939,20 +1176,37 @@ cluster_win_rates <- function(df, B = 2000, seed = 2026) {
   df$cluster <- droplevels(df$cluster) # clusters of the other map are unused levels here
   est <- df |>
     group_by(cluster) |>
-    summarise(rounds = n(), ct_wins = sum(y), ct_win_rate = mean(y), .groups = "drop") |>
+    summarise(
+      rounds = n(),
+      ct_wins = sum(y),
+      ct_win_rate = mean(y),
+      .groups = "drop"
+    ) |>
     mutate(
-      exact_lo = purrr::map2_dbl(ct_wins, rounds, \(x, n) binom.test(x, n)$conf.int[1]),
-      exact_hi = purrr::map2_dbl(ct_wins, rounds, \(x, n) binom.test(x, n)$conf.int[2])
+      exact_lo = purrr::map2_dbl(ct_wins, rounds, \(x, n) {
+        binom.test(x, n)$conf.int[1]
+      }),
+      exact_hi = purrr::map2_dbl(ct_wins, rounds, \(x, n) {
+        binom.test(x, n)$conf.int[2]
+      })
     )
   idx_by_match <- split(seq_len(nrow(df)), df$match_id)
   boot <- replicate(B, {
-    idx <- unlist(idx_by_match[sample(names(idx_by_match), replace = TRUE)], use.names = FALSE)
-    tapply(df$y[idx], factor(df$cluster[idx], levels = levels(df$cluster)), mean)
+    idx <- unlist(
+      idx_by_match[sample(names(idx_by_match), replace = TRUE)],
+      use.names = FALSE
+    )
+    tapply(
+      df$y[idx],
+      factor(df$cluster[idx], levels = levels(df$cluster)),
+      mean
+    )
   })
-  est |> mutate(
-    boot_lo = apply(boot, 1, quantile, 0.025, na.rm = TRUE),
-    boot_hi = apply(boot, 1, quantile, 0.975, na.rm = TRUE)
-  )
+  est |>
+    mutate(
+      boot_lo = apply(boot, 1, quantile, 0.025, na.rm = TRUE),
+      boot_hi = apply(boot, 1, quantile, 0.975, na.rm = TRUE)
+    )
 }
 
 win_tbl <- profile_df |>
@@ -963,14 +1217,21 @@ win_tbl <- profile_df |>
 chisq_tbl <- profile_df |>
   group_by(map) |>
   summarise(
-    chisq_p_approx = suppressWarnings(chisq.test(table(droplevels(cluster), y))$p.value),
-    base_ct_win_rate = mean(y), .groups = "drop"
+    chisq_p_approx = suppressWarnings(
+      chisq.test(table(droplevels(cluster), y))$p.value
+    ),
+    base_ct_win_rate = mean(y),
+    .groups = "drop"
   )
 
 kable(left_join(win_tbl, chisq_tbl, by = "map"), digits = 3)
 
 ggplot(win_tbl, aes(cluster, ct_win_rate)) +
-  geom_hline(data = chisq_tbl, aes(yintercept = base_ct_win_rate), linetype = 2) +
+  geom_hline(
+    data = chisq_tbl,
+    aes(yintercept = base_ct_win_rate),
+    linetype = 2
+  ) +
   geom_pointrange(aes(ymin = boot_lo, ymax = boot_hi)) +
   geom_text(aes(label = paste0("n=", rounds)), nudge_x = 0.3, size = 3) +
   facet_wrap(~map, scales = "free_x") +
@@ -988,17 +1249,27 @@ ggplot(win_tbl, aes(cluster, ct_win_rate)) +
 purrr::imap_dfr(final_fits[[profile_set]], \(ff, mp) {
   fit <- pca_fits[[profile_set]][[mp]]
   tibble(
-    map = mp, PC1 = fit$scores[, 1], PC2 = fit$scores[, 2],
-    cluster = paste("cluster", ff$labels$pam), buy_combo = fit$data$buy_combo,
+    map = mp,
+    PC1 = fit$scores[, 1],
+    PC2 = fit$scores[, 2],
+    cluster = paste("cluster", ff$labels$pam),
+    buy_combo = fit$data$buy_combo,
     medoid = seq_len(nrow(fit$scores)) %in% ff$pam$id.med
   )
 }) |>
-  pivot_longer(c(cluster, buy_combo), names_to = "colour_by", values_to = "group") |>
+  pivot_longer(
+    c(cluster, buy_combo),
+    names_to = "colour_by",
+    values_to = "group"
+  ) |>
   ggplot(aes(PC1, PC2, colour = group)) +
   geom_point(alpha = 0.6, size = 1.4) +
   geom_point(
     data = \(d) filter(d, medoid, colour_by == "cluster"),
-    shape = 4, size = 4, stroke = 1.5, colour = "black"
+    shape = 4,
+    size = 4,
+    stroke = 1.5,
+    colour = "black"
   ) +
   facet_grid(colour_by ~ map) +
   labs(
@@ -1028,8 +1299,11 @@ for (mp in maps) {
   df <- pca_fits$primary[[mp]]$data
   cat_df <- df |>
     transmute(
-      ct_buy_type = factor(ct_buy_type), t_buy_type = factor(t_buy_type),
-      prev_round = factor(ifelse(is.na(ct_won_previous_round), "none",
+      ct_buy_type = factor(ct_buy_type),
+      t_buy_type = factor(t_buy_type),
+      prev_round = factor(ifelse(
+        is.na(ct_won_previous_round),
+        "none",
         ifelse(ct_won_previous_round, "CT_won", "T_won")
       ))
     ) |>
@@ -1037,20 +1311,40 @@ for (mp in maps) {
   num_df <- as.data.frame(scale(pca_fits$primary[[mp]]$x))
   mix_df <- data.frame(num_df, cat_df)
   gower <- cluster::daisy(mix_df, metric = "gower")
-  streak_cat <- cut(df$streak_diff, c(-Inf, -2.5, 0, 2.5, Inf),
+  streak_cat <- cut(
+    df$streak_diff,
+    c(-Inf, -2.5, 0, 2.5, Inf),
     labels = c("T_run_3plus", "T_run_1_2", "CT_run_1_2", "CT_run_3plus")
   )
-  streak_cat <- factor(ifelse(df$streak_diff == 0, "none", as.character(streak_cat)))
-  gower_s <- cluster::daisy(data.frame(mix_df, streak = streak_cat), metric = "gower")
+  streak_cat <- factor(ifelse(
+    df$streak_diff == 0,
+    "none",
+    as.character(streak_cat)
+  ))
+  gower_s <- cluster::daisy(
+    data.frame(mix_df, streak = streak_cat),
+    metric = "gower"
+  )
 
   for (k in mixed_k) {
     set.seed(seed)
     km <- klaR::kmodes(cat_df, modes = k, iter.max = 20)$cluster
-    kp <- suppressMessages(clustMixType::kproto(mix_df, k = k, nstart = 5, verbose = FALSE))$cluster
+    kp <- suppressMessages(clustMixType::kproto(
+      mix_df,
+      k = k,
+      nstart = 5,
+      verbose = FALSE
+    ))$cluster
     pg <- cluster::pam(gower, k = k, diss = TRUE, cluster.only = TRUE)
     num_pam <- run_clustering(pca_fits$primary[[mp]]$scores, k, "pam")
     pgs <- cluster::pam(gower_s, k = k, diss = TRUE, cluster.only = TRUE)
-    for (nm in c("kmodes_categorical", "kproto_mixed", "pam_gower_mixed", "pam_gower_streak", "pam_numeric")) {
+    for (nm in c(
+      "kmodes_categorical",
+      "kproto_mixed",
+      "pam_gower_mixed",
+      "pam_gower_streak",
+      "pam_numeric"
+    )) {
       lab <- switch(nm,
         kmodes_categorical = km,
         kproto_mixed = kp,
@@ -1060,10 +1354,15 @@ for (mp in maps) {
       )
       mixed_fits[[paste(mp, nm, k)]] <- lab
       mixed_tbl[[length(mixed_tbl) + 1]] <- tibble(
-        map = mp, method = nm, k = k,
+        map = mp,
+        method = nm,
+        k = k,
         n_clusters = length(unique(lab)),
         silhouette_gower = if (length(unique(lab)) > 1) {
-          mean(cluster::silhouette(lab, if (nm == "pam_gower_streak") gower_s else gower)[, 3])
+          mean(cluster::silhouette(
+            lab,
+            if (nm == "pam_gower_streak") gower_s else gower
+          )[, 3])
         } else {
           NA_real_
         },
@@ -1081,7 +1380,10 @@ mixed_tbl |>
   geom_line() +
   geom_point() +
   facet_wrap(~map) +
-  labs(title = "Gower silhouette by method and k", y = "Average silhouette (Gower)")
+  labs(
+    title = "Gower silhouette by method and k",
+    y = "Average silhouette (Gower)"
+  )
 
 mixed_tbl |>
   group_by(map, method) |>
@@ -1100,8 +1402,19 @@ ms <- mixed_tbl |>
   slice_max(silhouette_gower, n = 1, with_ties = FALSE) |>
   ungroup()
 ms |>
-  select(map, method, k, silhouette_gower, ari_vs_buy_combo, ari_vs_numeric_pam, ct_win_rate_range) |>
-  kable(digits = 3, caption = "Gower PAM without and with the win streak (best k by silhouette; the silhouette with streak is on its own Gower dissimilarity)")
+  select(
+    map,
+    method,
+    k,
+    silhouette_gower,
+    ari_vs_buy_combo,
+    ari_vs_numeric_pam,
+    ct_win_rate_range
+  ) |>
+  kable(
+    digits = 3,
+    caption = "Gower PAM without and with the win streak (best k by silhouette; the silhouette with streak is on its own Gower dissimilarity)"
+  )
 ms_w <- ms |>
   select(map, method, ct_win_rate_range) |>
   tidyr::pivot_wider(names_from = method, values_from = ct_win_rate_range)
@@ -1130,25 +1443,42 @@ db_results <- purrr::imap(pca_fits[[dbscan_set]], \(fit, mp) {
   # dbscan returns vectors with extra class attributes that bind_rows()/vctrs cannot
   # combine; keep plain numeric/integer copies for all tables and plots.
   list(
-    knn_d = as.numeric(unclass(knn_d)), eps = eps, db = db, opt = opt, min_pts = min_pts,
+    knn_d = as.numeric(unclass(knn_d)),
+    eps = eps,
+    db = db,
+    opt = opt,
+    min_pts = min_pts,
     db_cluster = as.integer(unclass(db$cluster)),
     xi_cluster = as.integer(unclass(xi$cluster)),
-    reach_ordered = as.numeric(unclass(opt$reachdist))[as.integer(unclass(opt$order))]
+    reach_ordered = as.numeric(unclass(opt$reachdist))[as.integer(unclass(
+      opt$order
+    ))]
   )
 })
 
-purrr::imap_dfr(db_results, \(r, mp) tibble(
-  map = mp, i = seq_along(r$knn_d),
-  knn_dist = sort(r$knn_d), eps = r$eps
-)) |>
+purrr::imap_dfr(db_results, \(r, mp) {
+  tibble(
+    map = mp,
+    i = seq_along(r$knn_d),
+    knn_dist = sort(r$knn_d),
+    eps = r$eps
+  )
+}) |>
   ggplot(aes(i, knn_dist)) +
   geom_line() +
   geom_hline(aes(yintercept = eps), linetype = 2) +
   facet_wrap(~map, scales = "free") +
-  labs(title = "Sorted k-NN distances (dashed = eps used)", x = "Rounds (sorted)")
+  labs(
+    title = "Sorted k-NN distances (dashed = eps used)",
+    x = "Rounds (sorted)"
+  )
 
 purrr::imap_dfr(db_results, \(r, mp) {
-  tibble(map = mp, position = seq_along(r$reach_ordered), reachability = r$reach_ordered)
+  tibble(
+    map = mp,
+    position = seq_along(r$reach_ordered),
+    reachability = r$reach_ordered
+  )
 }) |>
   filter(is.finite(reachability)) |>
   ggplot(aes(position, reachability)) +
@@ -1163,10 +1493,16 @@ xi_tbl <- purrr::imap_dfr(db_results, \(r, mp) {
     group_by(map, xi_cluster) |>
     summarise(rounds = n(), ct_win_rate = mean(y), .groups = "drop")
 })
-kable(xi_tbl, digits = 2, caption = "OPTICS extractXi (xi = 0.05) clusters; 0 = noise")
+kable(
+  xi_tbl,
+  digits = 2,
+  caption = "OPTICS extractXi (xi = 0.05) clusters; 0 = noise"
+)
 
 for (mp in maps) {
-  dbscan::hullplot(pca_fits[[dbscan_set]][[mp]]$scores[, 1:2], db_results[[mp]]$db,
+  dbscan::hullplot(
+    pca_fits[[dbscan_set]][[mp]]$scores[, 1:2],
+    db_results[[mp]]$db,
     main = paste(mp, "— DBSCAN on PC1/PC2 (hull plot)")
   )
 }
@@ -1176,13 +1512,18 @@ purrr::imap_dfr(db_results, \(r, mp) {
     mutate(dbscan_cluster = r$db_cluster) |>
     group_by(map, dbscan_cluster) |>
     summarise(
-      rounds = n(), ct_win_rate = mean(y),
-      top_buy_combos = paste(names(sort(table(buy_combo), decreasing = TRUE))[1:min(3, n_distinct(buy_combo))],
+      rounds = n(),
+      ct_win_rate = mean(y),
+      top_buy_combos = paste(
+        names(sort(table(buy_combo), decreasing = TRUE))[
+          1:min(3, n_distinct(buy_combo))
+        ],
         collapse = ", "
       ),
       .groups = "drop"
     )
-}) |> kable(digits = 2, caption = "DBSCAN result (cluster 0 = noise)")
+}) |>
+  kable(digits = 2, caption = "DBSCAN result (cluster 0 = noise)")
 ```
 
 # Supervised alternative: PLS-DA (NIPALS, Lecture 4)
@@ -1203,9 +1544,13 @@ pls_ncomp_max <- 6
 pls_sets <- c("primary", "fine", "advantage")
 
 fit_pls <- function(Z, y, ncomp) {
-  pls::plsr(y ~ X,
-    data = data.frame(y = y, X = I(Z)), ncomp = ncomp,
-    method = "oscorespls", scale = FALSE, center = TRUE
+  pls::plsr(
+    y ~ X,
+    data = data.frame(y = y, X = I(Z)),
+    ncomp = ncomp,
+    method = "oscorespls",
+    scale = FALSE,
+    center = TRUE
   )
 }
 
@@ -1239,13 +1584,18 @@ purrr::imap_dfr(pls_full, \(pf, mp) {
   A <- min(pls_ncomp_max, ncol(pf$Z))
   ve_pca <- pca$sdev^2 / sum(pca$sdev^2)
   tibble(
-    map = mp, component = seq_len(A),
+    map = mp,
+    component = seq_len(A),
     pca_var_explained = ve_pca[seq_len(A)],
     pca_cor_with_ct_win = as.numeric(cor(pca$x[, seq_len(A)], pf$y)),
     pls_var_explained = as.numeric(pls::explvar(pf$fit)[seq_len(A)]) / 100,
-    pls_cor_with_ct_win = as.numeric(cor(unclass(pf$fit$scores)[, seq_len(A)], pf$y))
+    pls_cor_with_ct_win = as.numeric(cor(
+      unclass(pf$fit$scores)[, seq_len(A)],
+      pf$y
+    ))
   )
-}) |> kable(digits = 3)
+}) |>
+  kable(digits = 3)
 ```
 
 ## What the first PLS components are made of
@@ -1275,7 +1625,11 @@ pls_weights |>
   geom_text(aes(label = sprintf("%.2f", weight)), size = 2.6) +
   scale_fill_gradient2() +
   facet_wrap(~map) +
-  labs(title = "PLS loading weights (sign: positive = favours CT)", x = NULL, y = NULL)
+  labs(
+    title = "PLS loading weights (sign: positive = favours CT)",
+    x = NULL,
+    y = NULL
+  )
 
 purrr::imap_dfr(pls_full, \(pf, mp) {
   tibble(map = mp, variable = pf$vars, vip = pls_vip(pf$fit, 2))
@@ -1284,7 +1638,11 @@ purrr::imap_dfr(pls_full, \(pf, mp) {
   geom_col() +
   geom_vline(xintercept = 1, linetype = 2) +
   facet_wrap(~map) +
-  labs(title = "VIP scores, 2-component PLS (dashed line = 1)", x = "VIP", y = NULL)
+  labs(
+    title = "VIP scores, 2-component PLS (dashed line = 1)",
+    x = "VIP",
+    y = NULL
+  )
 ```
 
 ## Score plots: unsupervised vs. supervised view
@@ -1300,7 +1658,8 @@ purrr::imap_dfr(pls_full, \(pf, mp) {
   bind_rows(
     tibble(view = "PCA (unsupervised)", c1 = pca$x[, 1], c2 = pca$x[, 2]),
     tibble(view = "PLS-DA (supervised, in-sample)", c1 = Ts[, 1], c2 = Ts[, 2])
-  ) |> mutate(map = mp, outcome = rep(ifelse(pf$y == 1, "CT win", "T win"), 2))
+  ) |>
+    mutate(map = mp, outcome = rep(ifelse(pf$y == 1, "CT win", "T win"), 2))
 }) |>
   ggplot(aes(c1, c2, colour = outcome)) +
   geom_point(alpha = 0.5, size = 1.2) +
@@ -1332,33 +1691,59 @@ The full model set runs on `primary`, `primary_streak` and `fine`; the other set
 
 ```{r}
 #| label: benchmark
-bench_sets <- c("primary", "primary_streak", "fine", "advantage", "economy", "condition")
-bench_vars <- c(feature_sets, list(primary_streak = c(feature_sets$primary, streak_vars)))
+bench_sets <- c(
+  "primary",
+  "primary_streak",
+  "fine",
+  "advantage",
+  "economy",
+  "condition"
+)
+bench_vars <- c(
+  feature_sets,
+  list(primary_streak = c(feature_sets$primary, streak_vars))
+)
 full_models <- c(
-  "glm", "glmnet", "pls", "pca_glm", "kmeans_rate",
+  "glm",
+  "glmnet",
+  "pls",
+  "pca_glm",
+  "kmeans_rate",
   if (run_nonlinear) c("rf", "gbm")
 )
 light_models <- c("glm", "pls", "pca_glm", "kmeans_rate")
 
 # One set of folds per map, shared by every feature set and model.
 cv_index <- purrr::map(stats::setNames(maps, maps), \(mp) {
-  grouped_index(filter(snap_model, map == mp)$match_id,
-    k = cv_folds, repeats = cv_repeats, seed = seed
+  grouped_index(
+    filter(snap_model, map == mp)$match_id,
+    k = cv_folds,
+    repeats = cv_repeats,
+    seed = seed
   )
 })
 
 bench <- purrr::map(stats::setNames(bench_sets, bench_sets), \(set) {
   purrr::map(stats::setNames(maps, maps), \(mp) {
     df <- filter(snap_model, map == mp)
-    fit_benchmarks(make_matrix(df, bench_vars[[set]]), df$outcome, cv_index[[mp]],
-      models = if (set %in% c("primary", "primary_streak", "fine")) full_models else light_models,
+    fit_benchmarks(
+      make_matrix(df, bench_vars[[set]]),
+      df$outcome,
+      cv_index[[mp]],
+      models = if (set %in% c("primary", "primary_streak", "fine")) {
+        full_models
+      } else {
+        light_models
+      },
       seed = seed
     )
   })
 })
 
 bench_long <- purrr::imap_dfr(bench, \(by_map, set) {
-  purrr::imap_dfr(by_map, \(fits, mp) mutate(resample_long(fits), set = set, map = mp))
+  purrr::imap_dfr(by_map, \(fits, mp) {
+    mutate(resample_long(fits), set = set, map = mp)
+  })
 })
 
 bench_summary <- bench_long |>
@@ -1370,7 +1755,10 @@ bench_summary <- bench_long |>
 bench_summary |>
   arrange(map, set, mean_logLoss) |>
   select(map, set, model, mean_ROC, sd_ROC, mean_logLoss, mean_Brier) |>
-  kable(digits = 3, caption = "Out-of-match performance (mean, sd over match-grouped resamples)")
+  kable(
+    digits = 3,
+    caption = "Out-of-match performance (mean, sd over match-grouped resamples)"
+  )
 ```
 
 ```{r}
@@ -1382,7 +1770,11 @@ bench_long |>
   geom_boxplot(outlier.size = 0.5) +
   coord_flip() +
   facet_grid(set ~ map + metric, scales = "free_x") +
-  labs(title = "Resampled ROC AUC and log-loss by model (caret::resamples)", x = NULL, y = NULL)
+  labs(
+    title = "Resampled ROC AUC and log-loss by model (caret::resamples)",
+    x = NULL,
+    y = NULL
+  )
 ```
 
 On both maps the best models reach an out-of-match AUC of about 0.81 and a log-loss of about 0.52: the elastic net (0.813 Dust2, 0.809 Mirage) and PCA + logistic regression (0.812, 0.810) on the primary set. Plain logistic regression is within 0.01. Random forest and GBM do not improve on the linear models (0.78–0.81), so the relationship between this state and the outcome is close to additive on the logit scale. PLS-DA ranks rounds as well as the linear models (AUC 0.81) but its softmax probabilities are poorly calibrated (log-loss 0.58). The cluster-rate model is the weakest (0.74–0.77): replacing the state by its cluster costs 0.04–0.07 AUC. The economy block alone reaches 0.74–0.75 and the condition block alone 0.80–0.81, so most of the predictive information at 30 s is in the in-round condition, with economy adding about one point of AUC.
@@ -1404,7 +1796,10 @@ tune_tbl <- purrr::imap_dfr(bench, \(by_map, set) {
 })
 
 tune_tbl |>
-  filter(model %in% c("pls", "pca_glm"), set %in% c("primary", "fine", "advantage")) |>
+  filter(
+    model %in% c("pls", "pca_glm"),
+    set %in% c("primary", "fine", "advantage")
+  ) |>
   ggplot(aes(value, ROC, colour = model)) +
   geom_line() +
   geom_point() +
@@ -1412,7 +1807,8 @@ tune_tbl |>
   scale_x_continuous(breaks = 1:8) +
   labs(
     title = "PLS-DA vs. PCA + logistic: out-of-match AUC by number of components",
-    x = "Number of components", y = "ROC AUC"
+    x = "Number of components",
+    y = "ROC AUC"
   )
 
 tune_tbl |>
@@ -1423,18 +1819,25 @@ tune_tbl |>
   facet_wrap(~map) +
   labs(
     title = "Clusters as a predictor: out-of-match AUC by k",
-    x = "k (clusters)", y = "ROC AUC"
+    x = "k (clusters)",
+    y = "ROC AUC"
   )
 
 purrr::imap_dfr(bench, \(by_map, set) {
   purrr::imap_dfr(by_map, \(fits, mp) {
-    purrr::imap_dfr(fits, \(f, m) tibble(
-      set = set, map = mp, model = m,
-      best_tune = paste(names(f$bestTune),
-        vapply(f$bestTune, \(v) format(v, digits = 3), character(1)),
-        sep = "=", collapse = ", "
+    purrr::imap_dfr(fits, \(f, m) {
+      tibble(
+        set = set,
+        map = mp,
+        model = m,
+        best_tune = paste(
+          names(f$bestTune),
+          vapply(f$bestTune, \(v) format(v, digits = 3), character(1)),
+          sep = "=",
+          collapse = ", "
+        )
       )
-    ))
+    })
   })
 }) |>
   filter(best_tune != "parameter=none") |>
@@ -1447,10 +1850,15 @@ purrr::imap_dfr(bench, \(by_map, set) {
 
 ```{r}
 #| label: paired-diff
-purrr::map_dfr(maps, \(mp) paired_diff_table(bench$primary[[mp]], metric = "ROC") |>
-  mutate(map = mp, .before = 1)) |>
+purrr::map_dfr(maps, \(mp) {
+  paired_diff_table(bench$primary[[mp]], metric = "ROC") |>
+    mutate(map = mp, .before = 1)
+}) |>
   arrange(map, desc(abs(mean_difference))) |>
-  kable(digits = 4, caption = "Paired ROC AUC differences on the primary set (model_a minus model_b; Bonferroni-adjusted p)")
+  kable(
+    digits = 4,
+    caption = "Paired ROC AUC differences on the primary set (model_a minus model_b; Bonferroni-adjusted p)"
+  )
 ```
 
 The differences among the linear models (glm, elastic net, PCA + logistic, PLS) are below 0.008 AUC. The cluster-rate model is 0.04–0.07 below the linear models (adjusted p < 0.001) and 0.01–0.05 below the tree models; random forest is about 0.03 below the elastic net.
@@ -1461,24 +1869,43 @@ Every model is fitted on `primary` and on `primary_streak` with the same folds, 
 
 ```{r}
 #| label: streak-benchmark
-streak_diff_tbl <- purrr::map_dfr(maps, \(mp) purrr::map_dfr(full_models, \(m) {
-  fits2 <- list(primary = bench$primary[[mp]][[m]], primary_streak = bench$primary_streak[[mp]][[m]])
-  dplyr::bind_rows(paired_diff_table(fits2, metric = "ROC"), paired_diff_table(fits2, metric = "logLoss")) |>
-    mutate(map = mp, model = m, .before = 1)
-})) |>
+streak_diff_tbl <- purrr::map_dfr(maps, \(mp) {
+  purrr::map_dfr(full_models, \(m) {
+    fits2 <- list(
+      primary = bench$primary[[mp]][[m]],
+      primary_streak = bench$primary_streak[[mp]][[m]]
+    )
+    dplyr::bind_rows(
+      paired_diff_table(fits2, metric = "ROC"),
+      paired_diff_table(fits2, metric = "logLoss")
+    ) |>
+      mutate(map = mp, model = m, .before = 1)
+  })
+}) |>
   # model_a = primary, model_b = primary_streak: flip so that the column reads "streak minus primary"
   mutate(streak_minus_primary = -mean_difference) |>
   select(map, model, metric, streak_minus_primary, p_bonferroni)
 streak_diff_tbl |>
-  tidyr::pivot_wider(names_from = metric, values_from = c(streak_minus_primary, p_bonferroni)) |>
-  kable(digits = 4, caption = "primary_streak minus primary, paired over resamples (ROC: positive = streak helps; logLoss: negative = streak helps)")
+  tidyr::pivot_wider(
+    names_from = metric,
+    values_from = c(streak_minus_primary, p_bonferroni)
+  ) |>
+  kable(
+    digits = 4,
+    caption = "primary_streak minus primary, paired over resamples (ROC: positive = streak helps; logLoss: negative = streak helps)"
+  )
 
 en_streak <- purrr::map_dfr(maps, \(mp) {
   en <- bench$primary_streak[[mp]]$glmnet
   b <- as.matrix(coef(en$finalModel, s = en$bestTune$lambda))
-  tibble(map = mp, feature = rownames(b), coef_favours_ct = -b[, 1]) |> filter(feature %in% streak_vars)
+  tibble(map = mp, feature = rownames(b), coef_favours_ct = -b[, 1]) |>
+    filter(feature %in% streak_vars)
 })
-kable(en_streak, digits = 3, caption = "Elastic net (primary_streak): standardised streak coefficients, signed to favour CT")
+kable(
+  en_streak,
+  digits = 3,
+  caption = "Elastic net (primary_streak): standardised streak coefficients, signed to favour CT"
+)
 sd_glmnet <- streak_diff_tbl |> filter(model == "glmnet")
 ```
 
@@ -1509,11 +1936,18 @@ purrr::map_dfr(maps, \(mp) {
   group_by(map, model) |>
   slice_max(importance, n = 12, with_ties = FALSE) |>
   ungroup() |>
-  ggplot(aes(importance, reorder(paste(variable, model, map, sep = "___"), importance))) +
+  ggplot(aes(
+    importance,
+    reorder(paste(variable, model, map, sep = "___"), importance)
+  )) +
   geom_col() +
   scale_y_discrete(labels = \(l) sub("___.*$", "", l)) +
   facet_wrap(map ~ model, scales = "free_y", ncol = length(imp_models)) +
-  labs(title = "caret::varImp on the primary set (scaled 0–100)", x = "Importance", y = NULL)
+  labs(
+    title = "caret::varImp on the primary set (scaled 0–100)",
+    x = "Importance",
+    y = NULL
+  )
 ```
 
 # Aggregate vs. fine-grained features: summary
@@ -1533,12 +1967,15 @@ purrr::map_dfr(maps, \(mp) {
     identical(p$data$match_id, f$data$match_id),
     identical(p$data$round_num, f$data$round_num)
   )
-  get_auc <- \(s, m) bench_summary |>
-    filter(map == mp, set == s, model == m) |>
-    pull(mean_ROC)
+  get_auc <- \(s, m) {
+    bench_summary |>
+      filter(map == mp, set == s, model == m) |>
+      pull(mean_ROC)
+  }
   tibble(
     map = mp,
-    m_primary = p$m, m_fine = f$m,
+    m_primary = p$m,
+    m_fine = f$m,
     rv_pc_scores = rv_coef(p$scores, f$scores),
     ari_pam_partitions = mclust::adjustedRandIndex(
       final_fits$primary[[mp]]$labels$pam,
@@ -1551,7 +1988,8 @@ purrr::map_dfr(maps, \(mp) {
     auc_glmnet_primary = get_auc("primary", "glmnet"),
     auc_glmnet_fine = get_auc("fine", "glmnet")
   )
-}) |> kable(digits = 3)
+}) |>
+  kable(digits = 3)
 ```
 
 The two feature sets give almost the same configuration of rounds (RV 0.94 on both maps) and the same out-of-match AUC (differences of 0.001–0.017, mostly in favour of the primary set). Their partitions agree only moderately (ARI 0.41 Dust2, 0.56 Mirage), because small shifts in a weak cluster structure move borderline rounds. The equipment totals therefore carry the outcome-relevant information of the detailed inventory.

@@ -29,9 +29,15 @@ suppressPackageStartupMessages({
 root <- Sys.getenv("CS2_ROOT", unset = ".")
 Sys.setenv(CS2_PHASE = "none") # functions of test_set_eval.R only
 source(file.path(root, "R", "test_set_eval.R")) # time_frame(), make_sets(), helpers
-out_dir <- Sys.getenv("CS2_KNN_OUT", unset = file.path(root, "data/analysis/knn_check"))
+out_dir <- Sys.getenv(
+  "CS2_KNN_OUT",
+  unset = file.path(root, "data/analysis/knn_check")
+)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-cv_ref_file <- Sys.getenv("CS2_CVREF", unset = file.path(root, "data/analysis/test_eval/cv_reference.csv"))
+cv_ref_file <- Sys.getenv(
+  "CS2_CVREF",
+  unset = file.path(root, "data/analysis/test_eval/cv_reference.csv")
+)
 
 k_grid <- seq(5, 75, by = 10)
 variants <- c("scaled", "pca95", "whitened95", "en_selected", "baseline")
@@ -70,15 +76,27 @@ transform_fold <- function(v, Xtr, Xte, ytr, best_en) {
     if (!length(sel)) {
       return(list(tr = NULL, te = NULL, m = 0))
     }
-    return(list(tr = Ztr[, sel, drop = FALSE], te = Zte[, sel, drop = FALSE], m = length(sel)))
+    return(list(
+      tr = Ztr[, sel, drop = FALSE],
+      te = Zte[, sel, drop = FALSE],
+      m = length(sel)
+    ))
   }
 }
 
 rows <- list()
 per_resample <- list()
 for (m in maps) {
-  features <- read_features(file.path(feature_root, m, "round_features.parquet"))
-  groups_tbl <- read.csv(file.path(feature_root, m, "feature_groups.csv"), stringsAsFactors = FALSE) |> mutate(map = m)
+  features <- read_features(file.path(
+    feature_root,
+    m,
+    "round_features.parquet"
+  ))
+  groups_tbl <- read.csv(
+    file.path(feature_root, m, "feature_groups.csv"),
+    stringsAsFactors = FALSE
+  ) |>
+    mutate(map = m)
   folds <- make_match_folds(features$match_id, cv_folds, cv_repeats, seed)
   for (t in checkpoints) {
     res <- rd_cache(sprintf("%s_t%03d_full.rds", m, t))
@@ -97,7 +115,13 @@ for (m in maps) {
       te <- setdiff(seq_len(nrow(df)), tr)
       for (v in variants) {
         X <- if (v == "baseline") X_base else X_obj
-        z <- transform_fold(v, X[tr, , drop = FALSE], X[te, , drop = FALSE], y[tr], best_en)
+        z <- transform_fold(
+          v,
+          X[tr, , drop = FALSE],
+          X[te, , drop = FALSE],
+          y[tr],
+          best_en
+        )
         for (k in kg) {
           p <- if (is.null(z$tr)) {
             rep(mean(y[tr]), length(te))
@@ -106,7 +130,12 @@ for (m in maps) {
             predict(fit, z$te, type = "prob")[, "1"]
           }
           per_resample[[length(per_resample) + 1]] <- data.frame(
-            map = m, t = t, variant = v, k = k, Resample = rs, ll = mean(clip_ll(p, y[te])),
+            map = m,
+            t = t,
+            variant = v,
+            k = k,
+            Resample = rs,
+            ll = mean(clip_ll(p, y[te])),
             dims = if (is.null(z$m)) ncol(z$tr) else z$m
           )
         }
@@ -117,8 +146,13 @@ for (m in maps) {
       group_by(Resample) |>
       summarise(ll = mean(clip_ll(p, y)), .groups = "drop")
     per_resample[[length(per_resample) + 1]] <- data.frame(
-      map = m, t = t, variant = "elastic_net", k = NA,
-      Resample = en$Resample, ll = en$ll, dims = NA
+      map = m,
+      t = t,
+      variant = "elastic_net",
+      k = NA,
+      Resample = en$Resample,
+      ll = en$ll,
+      dims = NA
     )
     message(m, " ", t, " s done")
   }
@@ -134,13 +168,26 @@ chosen <- pr |>
   slice_min(ll, n = 1, with_ties = FALSE) |>
   ungroup()
 best_pr <- pr |>
-  semi_join(chosen |> select(map, t, variant, k), by = c("map", "t", "variant", "k")) |>
+  semi_join(
+    chosen |> select(map, t, variant, k),
+    by = c("map", "t", "variant", "k")
+  ) |>
   bind_rows(pr |> filter(variant == "elastic_net"))
 cv_ref <- read.csv(cv_ref_file, stringsAsFactors = FALSE)
 tab <- chosen |>
-  left_join(best_pr |> filter(variant == "elastic_net") |> group_by(map, t) |>
-    summarise(en_ll = mean(ll), .groups = "drop"), by = c("map", "t")) |>
-  left_join(cv_ref |> filter(model == "objective|knn") |> select(map, t, part4_knn_ll = logLoss), by = c("map", "t")) |>
+  left_join(
+    best_pr |>
+      filter(variant == "elastic_net") |>
+      group_by(map, t) |>
+      summarise(en_ll = mean(ll), .groups = "drop"),
+    by = c("map", "t")
+  ) |>
+  left_join(
+    cv_ref |>
+      filter(model == "objective|knn") |>
+      select(map, t, part4_knn_ll = logLoss),
+    by = c("map", "t")
+  ) |>
   mutate(gap_to_en = ll - en_ll)
 write.csv(tab, file.path(out_dir, "knn_variants.csv"), row.names = FALSE)
 
@@ -149,7 +196,11 @@ J <- 25
 nb_ci <- function(d) {
   s <- stats::sd(d)
   se <- sqrt((1 / length(d) + 1 / 4)) * s
-  c(mean = mean(d), lo = mean(d) - qt(0.975, length(d) - 1) * se, hi = mean(d) + qt(0.975, length(d) - 1) * se)
+  c(
+    mean = mean(d),
+    lo = mean(d) - qt(0.975, length(d) - 1) * se,
+    hi = mean(d) + qt(0.975, length(d) - 1) * se
+  )
 }
 wide <- best_pr |>
   select(map, t, variant, Resample, ll) |>
@@ -160,20 +211,40 @@ for (m in maps) {
     w <- wide |>
       filter(map == m) |>
       group_by(Resample) |>
-      summarise(d_scaled = mean(.data[[v]] - scaled), d_en = mean(.data[[v]] - elastic_net), n = n(), .groups = "drop") |>
+      summarise(
+        d_scaled = mean(.data[[v]] - scaled),
+        d_en = mean(.data[[v]] - elastic_net),
+        n = n(),
+        .groups = "drop"
+      ) |>
       filter(n == max(n)) # resamples present at every checkpoint
     a <- nb_ci(w$d_scaled)
     b <- nb_ci(w$d_en)
     summ[[length(summ) + 1]] <- tibble(
-      map = m, variant = v,
+      map = m,
+      variant = v,
       mean_ll = mean(tab$ll[tab$map == m & tab$variant == v]),
-      dims = paste(range(round(tab$dims[tab$map == m & tab$variant == v])), collapse = "-"),
-      vs_scaled = a[["mean"]], vs_scaled_lo = a[["lo"]], vs_scaled_hi = a[["hi"]],
-      vs_en = b[["mean"]], vs_en_lo = b[["lo"]], vs_en_hi = b[["hi"]],
-      cells_better_than_scaled = sum(tab$ll[tab$map == m & tab$variant == v] < tab$ll[tab$map == m & tab$variant == "scaled"])
+      dims = paste(
+        range(round(tab$dims[tab$map == m & tab$variant == v])),
+        collapse = "-"
+      ),
+      vs_scaled = a[["mean"]],
+      vs_scaled_lo = a[["lo"]],
+      vs_scaled_hi = a[["hi"]],
+      vs_en = b[["mean"]],
+      vs_en_lo = b[["lo"]],
+      vs_en_hi = b[["hi"]],
+      cells_better_than_scaled = sum(
+        tab$ll[tab$map == m & tab$variant == v] <
+          tab$ll[tab$map == m & tab$variant == "scaled"]
+      )
     )
   }
 }
 summ <- bind_rows(summ)
-write.csv(summ, file.path(out_dir, "knn_variants_summary.csv"), row.names = FALSE)
+write.csv(
+  summ,
+  file.path(out_dir, "knn_variants_summary.csv"),
+  row.names = FALSE
+)
 message("Saved knn_variants.csv and knn_variants_summary.csv in ", out_dir)

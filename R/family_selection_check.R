@@ -22,8 +22,14 @@ suppressPackageStartupMessages({
   library(glmnet)
 })
 root <- Sys.getenv("CS2_ROOT", unset = ".")
-frozen_file <- Sys.getenv("CS2_FROZEN", unset = file.path(root, "data/analysis/test_eval/frozen_models.rds"))
-out_dir <- Sys.getenv("CS2_CHECK_OUT", unset = file.path(root, "data/analysis/reviewer_checks"))
+frozen_file <- Sys.getenv(
+  "CS2_FROZEN",
+  unset = file.path(root, "data/analysis/test_eval/frozen_models.rds")
+)
+out_dir <- Sys.getenv(
+  "CS2_CHECK_OUT",
+  unset = file.path(root, "data/analysis/reviewer_checks")
+)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 cache <- file.path(root, "data/analysis/part4_winstreak_cache")
 maps <- c("de_dust2", "de_mirage")
@@ -33,11 +39,23 @@ fz <- readRDS(frozen_file)
 # Mean over resamples of each resample's out-of-fold log-loss (as in the model comparison).
 mean_ll <- function(pred) {
   p <- pmin(pmax(pred$p, 1e-15), 1 - 1e-15)
-  mean(tapply(-(pred$y * log(p) + (1 - pred$y) * log(1 - p)), pred$Resample, mean))
+  mean(tapply(
+    -(pred$y * log(p) + (1 - pred$y) * log(1 - p)),
+    pred$Resample,
+    mean
+  ))
 }
 rows <- list()
 for (m in maps) {
-  g <- read.csv(file.path(root, "data/analysis/features_winstreak", m, "feature_groups.csv"), stringsAsFactors = FALSE)
+  g <- read.csv(
+    file.path(
+      root,
+      "data/analysis/features_winstreak",
+      m,
+      "feature_groups.csv"
+    ),
+    stringsAsFactors = FALSE
+  )
   for (t in checkpoints) {
     r <- readRDS(file.path(cache, sprintf("%s_t%03d_full.rds", m, t)))$value
     base <- mean_ll(r$slims[["target|glmnet"]]$pred)
@@ -47,10 +65,17 @@ for (m in maps) {
     for (fam in unique(g$group)) {
       key <- paste0("target+", fam, "|glmnet")
       rows[[length(rows) + 1]] <- data.frame(
-        map = m, t = t, family = fam, n = sum(g$group == fam),
+        map = m,
+        t = t,
+        family = fam,
+        n = sum(g$group == fam),
         in_objective = sum(names(b) %in% g$feature[g$group == fam]),
         nonzero = sum(nz %in% g$feature[g$group == fam]),
-        gain = if (key %in% names(r$slims)) mean_ll(r$slims[[key]]$pred) - base else NA
+        gain = if (key %in% names(r$slims)) {
+          mean_ll(r$slims[[key]]$pred) - base
+        } else {
+          NA
+        }
       )
     }
   }
@@ -60,9 +85,19 @@ write.csv(fam, file.path(out_dir, "family_selection.csv"), row.names = FALSE)
 summ <- fam |>
   group_by(map, family) |>
   summarise(
-    n = first(n), in_objective = mean(in_objective), kept = mean(nonzero),
-    gain = mean(gain, na.rm = TRUE), .groups = "drop"
+    n = first(n),
+    in_objective = mean(in_objective),
+    kept = mean(nonzero),
+    gain = mean(gain, na.rm = TRUE),
+    .groups = "drop"
   ) |>
   mutate(gain = ifelse(is.nan(gain), NA, gain))
-write.csv(summ, file.path(out_dir, "family_selection_summary.csv"), row.names = FALSE)
-message("Saved family_selection.csv and family_selection_summary.csv in ", out_dir)
+write.csv(
+  summ,
+  file.path(out_dir, "family_selection_summary.csv"),
+  row.names = FALSE
+)
+message(
+  "Saved family_selection.csv and family_selection_summary.csv in ",
+  out_dir
+)

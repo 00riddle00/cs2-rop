@@ -67,8 +67,10 @@
 need <- function(pkgs) {
   miss <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
   if (length(miss)) {
-    stop("Install missing packages first: install.packages(c(",
-      paste0('"', miss, '"', collapse = ", "), "))",
+    stop(
+      "Install missing packages first: install.packages(c(",
+      paste0('"', miss, '"', collapse = ", "),
+      "))",
       call. = FALSE
     )
   }
@@ -88,7 +90,9 @@ start_parallel <- function(workers = max(1L, parallel::detectCores() - 1L)) {
   invisible(foreach::getDoParWorkers())
 }
 stop_parallel <- function() {
-  if (requireNamespace("doParallel", quietly = TRUE)) try(doParallel::stopImplicitCluster(), silent = TRUE)
+  if (requireNamespace("doParallel", quietly = TRUE)) {
+    try(doParallel::stopImplicitCluster(), silent = TRUE)
+  }
   foreach::registerDoSEQ()
 }
 
@@ -103,7 +107,9 @@ stop_parallel <- function() {
       break
     }
   }
-  if (is.na(f) && file.exists("cs2_helpers.R")) f <- normalizePath("cs2_helpers.R")
+  if (is.na(f) && file.exists("cs2_helpers.R")) {
+    f <- normalizePath("cs2_helpers.R")
+  }
   f
 })
 
@@ -118,11 +124,20 @@ par_lapply <- function(X, FUN, packages = character()) {
   force(FUN)
   if (foreach::getDoParRegistered() && foreach::getDoParWorkers() > 1) {
     `%dopar%` <- foreach::`%dopar%`
-    environment(FUN) <- list2env(as.list(environment(FUN), all.names = TRUE), parent = globalenv())
+    environment(FUN) <- list2env(
+      as.list(environment(FUN), all.names = TRUE),
+      parent = globalenv()
+    )
     hf <- .cs2_helpers_file
-    if (is.na(hf)) stop("cs2_helpers.R not found; keep it next to the notebook (working directory).")
+    if (is.na(hf)) {
+      stop(
+        "cs2_helpers.R not found; keep it next to the notebook (working directory)."
+      )
+    }
     foreach::foreach(item = X, .packages = packages) %dopar% {
-      if (!exists("bootstrap_stability", envir = globalenv(), mode = "function")) {
+      if (
+        !exists("bootstrap_stability", envir = globalenv(), mode = "function")
+      ) {
         sys.source(hf, envir = globalenv())
       }
       FUN(item)
@@ -142,13 +157,24 @@ par_lapply <- function(X, FUN, packages = character()) {
 # `live_at_snapshot` is TRUE when the round lasted longer than `snapshot_s`. Rounds that
 # had already ended carry their final state, which reveals the winner, so analyses keep
 # only live rounds. `buy_combo` is the CT_T buy-type pair (e.g. "full_eco").
-load_snapshot_data <- function(rounds_file, round_states_file, snapshot_s = 30) {
+load_snapshot_data <- function(
+  rounds_file,
+  round_states_file,
+  snapshot_s = 30
+) {
   rounds <- arrow::read_parquet(rounds_file) |>
     dplyr::as_tibble() |>
     dplyr::filter(!is.na(reason_name), !is.na(ct_win)) |>
     dplyr::mutate(
-      response = factor(ct_win, levels = c(FALSE, TRUE), labels = c("T_win", "CT_win")),
-      outcome = factor(ifelse(ct_win, "CT_win", "T_win"), levels = c("CT_win", "T_win")),
+      response = factor(
+        ct_win,
+        levels = c(FALSE, TRUE),
+        labels = c("T_win", "CT_win")
+      ),
+      outcome = factor(
+        ifelse(ct_win, "CT_win", "T_win"),
+        levels = c("CT_win", "T_win")
+      ),
       y = as.integer(ct_win),
       regime = dplyr::case_when(
         is_pistol_round %in% TRUE ~ "pistol",
@@ -159,18 +185,43 @@ load_snapshot_data <- function(rounds_file, round_states_file, snapshot_s = 30) 
 
   join_fields <- rounds |>
     dplyr::select(
-      match_id, map, part, round_num, freeze_end_tick, response, outcome, y,
-      regime, reason_name, ct_buy_type, t_buy_type, ct_won_previous_round,
-      ct_equipment_freeze_end, t_equipment_freeze_end, round_duration_s
+      match_id,
+      map,
+      part,
+      round_num,
+      freeze_end_tick,
+      response,
+      outcome,
+      y,
+      regime,
+      reason_name,
+      ct_buy_type,
+      t_buy_type,
+      ct_won_previous_round,
+      ct_equipment_freeze_end,
+      t_equipment_freeze_end,
+      round_duration_s
     )
 
   snapshot_all <- arrow::read_parquet(round_states_file) |>
     dplyr::as_tibble() |>
-    dplyr::select(-dplyr::any_of(setdiff(names(join_fields), c("match_id", "map", "part", "round_num")))) |>
-    dplyr::inner_join(join_fields, by = c("match_id", "map", "part", "round_num")) |>
+    dplyr::select(
+      -dplyr::any_of(setdiff(
+        names(join_fields),
+        c("match_id", "map", "part", "round_num")
+      ))
+    ) |>
+    dplyr::inner_join(
+      join_fields,
+      by = c("match_id", "map", "part", "round_num")
+    ) |>
     # tick >= freeze_end_tick: the snapshot taken exactly at freeze end (seconds = 0) is the
     # round-start state; later snapshot times always pick a later snapshot.
-    dplyr::filter(!is.na(tick), tick >= freeze_end_tick, seconds <= snapshot_s) |>
+    dplyr::filter(
+      !is.na(tick),
+      tick >= freeze_end_tick,
+      seconds <= snapshot_s
+    ) |>
     dplyr::group_by(match_id, map, part, round_num) |>
     dplyr::slice_max(order_by = seconds, n = 1, with_ties = FALSE) |>
     dplyr::ungroup() |>
@@ -189,23 +240,64 @@ load_snapshot_data <- function(rounds_file, round_states_file, snapshot_s = 30) 
 #            current equipment value).
 # inventory_vars: weapon and utility counts, the fine-grained alternative to the
 #            equipment totals.
-econ_vars <- c("ct_equipment_freeze_end", "t_equipment_freeze_end", "ct_money", "t_money")
+econ_vars <- c(
+  "ct_equipment_freeze_end",
+  "t_equipment_freeze_end",
+  "ct_money",
+  "t_money"
+)
 cond_vars <- c(
-  "ct_alive", "t_alive", "ct_hp", "t_hp", "ct_armor", "t_armor",
-  "ct_helmets", "t_helmets", "ct_defusers", "ct_equipment", "t_equipment"
+  "ct_alive",
+  "t_alive",
+  "ct_hp",
+  "t_hp",
+  "ct_armor",
+  "t_armor",
+  "ct_helmets",
+  "t_helmets",
+  "ct_defusers",
+  "ct_equipment",
+  "t_equipment"
 )
 inventory_vars <- c(
-  "ct_rifles", "t_rifles", "ct_awps", "t_awps", "ct_smgs", "t_smgs",
-  "ct_smokes", "t_smokes", "ct_flashes", "t_flashes", "ct_he", "t_he",
-  "ct_molotovs", "t_molotovs"
+  "ct_rifles",
+  "t_rifles",
+  "ct_awps",
+  "t_awps",
+  "ct_smgs",
+  "t_smgs",
+  "ct_smokes",
+  "t_smokes",
+  "ct_flashes",
+  "t_flashes",
+  "ct_he",
+  "t_he",
+  "ct_molotovs",
+  "t_molotovs"
 )
-adv_pairs <- c("alive", "hp", "armor", "helmets", "equipment", "money", "equipment_freeze_end")
+adv_pairs <- c(
+  "alive",
+  "hp",
+  "armor",
+  "helmets",
+  "equipment",
+  "money",
+  "equipment_freeze_end"
+)
 
 cs2_feature_sets <- list(
-  primary   = c(econ_vars, cond_vars),
-  fine      = c(econ_vars, setdiff(cond_vars, c("ct_equipment", "t_equipment")), inventory_vars),
-  advantage = c(paste0("d_", adv_pairs), paste0("s_", adv_pairs), "ct_defusers"),
-  economy   = econ_vars,
+  primary = c(econ_vars, cond_vars),
+  fine = c(
+    econ_vars,
+    setdiff(cond_vars, c("ct_equipment", "t_equipment")),
+    inventory_vars
+  ),
+  advantage = c(
+    paste0("d_", adv_pairs),
+    paste0("s_", adv_pairs),
+    "ct_defusers"
+  ),
+  economy = econ_vars,
   condition = cond_vars
 )
 
@@ -220,7 +312,10 @@ add_advantage_features <- function(df) {
 
 # Signed square root for money (stateless, so it cannot leak across folds).
 transform_features <- function(df) {
-  dplyr::mutate(df, dplyr::across(dplyr::contains("money"), \(x) sign(x) * sqrt(abs(x))))
+  dplyr::mutate(
+    df,
+    dplyr::across(dplyr::contains("money"), \(x) sign(x) * sqrt(abs(x)))
+  )
 }
 
 # Numeric model matrix of the chosen columns. Stops on missing values (they must be
@@ -231,7 +326,9 @@ make_matrix <- function(df, vars, drop_constant = TRUE) {
     dplyr::across(dplyr::everything(), as.numeric)
   ))
   stopifnot(!anyNA(x))
-  if (drop_constant) x <- x[, apply(x, 2, stats::sd) > 0, drop = FALSE]
+  if (drop_constant) {
+    x <- x[, apply(x, 2, stats::sd) > 0, drop = FALSE]
+  }
   x
 }
 
@@ -241,7 +338,11 @@ filter_report <- function(df, vars, cor_cutoff = 0.90) {
   nz <- caret::nearZeroVar(x, saveMetrics = TRUE)
   nz$variable <- rownames(nz)
   keep <- !nz$zeroVar
-  hc <- caret::findCorrelation(stats::cor(x[, keep, drop = FALSE]), cutoff = cor_cutoff, names = TRUE)
+  hc <- caret::findCorrelation(
+    stats::cor(x[, keep, drop = FALSE]),
+    cutoff = cor_cutoff,
+    names = TRUE
+  )
   dplyr::as_tibble(nz) |>
     dplyr::relocate(variable) |>
     dplyr::mutate(high_corr_drop_candidate = variable %in% hc)
@@ -260,7 +361,9 @@ grouped_index <- function(groups, k = 5, repeats = 1, seed = 2026) {
   out <- list()
   for (r in seq_len(repeats)) {
     f <- sample(rep_len(seq_len(k), length(ug)))[match(groups, ug)]
-    for (j in seq_len(k)) out[[sprintf("Fold%d.Rep%02d", j, r)]] <- which(f != j)
+    for (j in seq_len(k)) {
+      out[[sprintf("Fold%d.Rep%02d", j, r)]] <- which(f != j)
+    }
   }
   out
 }
@@ -269,7 +372,8 @@ grouped_index <- function(groups, k = 5, repeats = 1, seed = 2026) {
 cs2_summary <- function(data, lev = NULL, model = NULL) {
   p <- data[[lev[1]]]
   obs1 <- as.integer(data$obs == lev[1])
-  c(caret::twoClassSummary(data, lev, model),
+  c(
+    caret::twoClassSummary(data, lev, model),
     caret::mnLogLoss(data, lev, model),
     Brier = mean((p - obs1)^2)
   )
@@ -279,9 +383,13 @@ cs2_summary <- function(data, lev = NULL, model = NULL) {
 # out-of-fold predictions kept for calibration checks.
 cs2_control <- function(index, ...) {
   caret::trainControl(
-    method = "cv", index = index, classProbs = TRUE,
-    summaryFunction = cs2_summary, savePredictions = "final",
-    allowParallel = TRUE, ...
+    method = "cv",
+    index = index,
+    classProbs = TRUE,
+    summaryFunction = cs2_summary,
+    savePredictions = "final",
+    allowParallel = TRUE,
+    ...
   )
 }
 
@@ -290,9 +398,17 @@ cs2_control <- function(index, ...) {
 #     Functions are self-contained so they also run on PSOCK workers.
 cs2_pca_glm <- list(
   label = "PCA + logistic regression",
-  library = NULL, type = "Classification", loop = NULL,
-  parameters = data.frame(parameter = "ncomp", class = "numeric", label = "#Components"),
-  grid = function(x, y, len = NULL, search = "grid") data.frame(ncomp = seq_len(min(len, ncol(x)))),
+  library = NULL,
+  type = "Classification",
+  loop = NULL,
+  parameters = data.frame(
+    parameter = "ncomp",
+    class = "numeric",
+    label = "#Components"
+  ),
+  grid = function(x, y, len = NULL, search = "grid") {
+    data.frame(ncomp = seq_len(min(len, ncol(x))))
+  },
   fit = function(x, y, wts, param, lev, last, weights, classProbs, ...) {
     x <- as.matrix(x)
     mu <- colMeans(x)
@@ -300,13 +416,27 @@ cs2_pca_glm <- list(
     s[!is.finite(s) | s == 0] <- 1
     pca <- stats::prcomp(sweep(sweep(x, 2, mu), 2, s, "/"), center = FALSE)
     k <- min(param$ncomp, ncol(pca$rotation))
-    d <- data.frame(.y = as.integer(y == lev[1]), pca$x[, seq_len(k), drop = FALSE])
-    g <- suppressWarnings(stats::glm(.y ~ ., family = stats::binomial, data = d))
-    list(mu = mu, s = s, rot = pca$rotation[, seq_len(k), drop = FALSE], glm = g, lev = lev)
+    d <- data.frame(
+      .y = as.integer(y == lev[1]),
+      pca$x[, seq_len(k), drop = FALSE]
+    )
+    g <- suppressWarnings(stats::glm(
+      .y ~ .,
+      family = stats::binomial,
+      data = d
+    ))
+    list(
+      mu = mu,
+      s = s,
+      rot = pca$rotation[, seq_len(k), drop = FALSE],
+      glm = g,
+      lev = lev
+    )
   },
   prob = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
     z <- sweep(sweep(as.matrix(newdata), 2, modelFit$mu), 2, modelFit$s, "/")
-    p <- as.numeric(stats::predict(modelFit$glm,
+    p <- as.numeric(stats::predict(
+      modelFit$glm,
       newdata = as.data.frame(z %*% modelFit$rot),
       type = "response"
     ))
@@ -316,11 +446,15 @@ cs2_pca_glm <- list(
   },
   predict = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
     z <- sweep(sweep(as.matrix(newdata), 2, modelFit$mu), 2, modelFit$s, "/")
-    p <- as.numeric(stats::predict(modelFit$glm,
+    p <- as.numeric(stats::predict(
+      modelFit$glm,
       newdata = as.data.frame(z %*% modelFit$rot),
       type = "response"
     ))
-    factor(ifelse(p >= 0.5, modelFit$lev[1], modelFit$lev[2]), levels = modelFit$lev)
+    factor(
+      ifelse(p >= 0.5, modelFit$lev[1], modelFit$lev[2]),
+      levels = modelFit$lev
+    )
   },
   sort = function(x) x[order(x$ncomp), , drop = FALSE],
   levels = function(x) x$lev
@@ -333,9 +467,17 @@ cs2_pca_glm <- list(
 #     supervised models in resamples().
 cs2_kmeans_rate <- list(
   label = "k-means cluster win rate",
-  library = NULL, type = "Classification", loop = NULL,
-  parameters = data.frame(parameter = "k", class = "numeric", label = "#Clusters"),
-  grid = function(x, y, len = NULL, search = "grid") data.frame(k = seq(2, len + 1)),
+  library = NULL,
+  type = "Classification",
+  loop = NULL,
+  parameters = data.frame(
+    parameter = "k",
+    class = "numeric",
+    label = "#Clusters"
+  ),
+  grid = function(x, y, len = NULL, search = "grid") {
+    data.frame(k = seq(2, len + 1))
+  },
   fit = function(x, y, wts, param, lev, last, weights, classProbs, ...) {
     x <- as.matrix(x)
     mu <- colMeans(x)
@@ -344,25 +486,40 @@ cs2_kmeans_rate <- list(
     z <- sweep(sweep(x, 2, mu), 2, s, "/")
     pca <- stats::prcomp(z, center = FALSE)
     obs <- pca$sdev^2
-    sim <- replicate(50, eigen(stats::cor(apply(z, 2, sample)),
-      symmetric = TRUE,
-      only.values = TRUE
-    )$values)
+    sim <- replicate(
+      50,
+      eigen(
+        stats::cor(apply(z, 2, sample)),
+        symmetric = TRUE,
+        only.values = TRUE
+      )$values
+    )
     thr <- apply(sim, 1, stats::quantile, probs = 0.95)
     ff <- which(obs <= thr)[1]
     m <- max(2L, if (is.na(ff)) length(obs) else ff - 1L)
     sc <- pca$x[, seq_len(m), drop = FALSE]
     km <- stats::kmeans(sc, centers = param$k, nstart = 25, iter.max = 100)
     yy <- as.integer(y == lev[1])
-    rate <- (tapply(yy, factor(km$cluster, levels = seq_len(param$k)), sum) + 1) /
+    rate <- (tapply(yy, factor(km$cluster, levels = seq_len(param$k)), sum) +
+      1) /
       (tabulate(km$cluster, param$k) + 2)
     list(
-      mu = mu, s = s, rot = pca$rotation[, seq_len(m), drop = FALSE],
-      centres = km$centers, rate = as.numeric(rate), lev = lev
+      mu = mu,
+      s = s,
+      rot = pca$rotation[, seq_len(m), drop = FALSE],
+      centres = km$centers,
+      rate = as.numeric(rate),
+      lev = lev
     )
   },
   prob = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
-    z <- sweep(sweep(as.matrix(newdata), 2, modelFit$mu), 2, modelFit$s, "/") %*% modelFit$rot
+    z <- sweep(
+      sweep(as.matrix(newdata), 2, modelFit$mu),
+      2,
+      modelFit$s,
+      "/"
+    ) %*%
+      modelFit$rot
     C <- modelFit$centres
     d2 <- outer(rowSums(z^2), rowSums(C^2), "+") - 2 * z %*% t(C)
     p <- modelFit$rate[max.col(-d2, ties.method = "first")]
@@ -371,11 +528,20 @@ cs2_kmeans_rate <- list(
     out
   },
   predict = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
-    z <- sweep(sweep(as.matrix(newdata), 2, modelFit$mu), 2, modelFit$s, "/") %*% modelFit$rot
+    z <- sweep(
+      sweep(as.matrix(newdata), 2, modelFit$mu),
+      2,
+      modelFit$s,
+      "/"
+    ) %*%
+      modelFit$rot
     C <- modelFit$centres
     d2 <- outer(rowSums(z^2), rowSums(C^2), "+") - 2 * z %*% t(C)
     p <- modelFit$rate[max.col(-d2, ties.method = "first")]
-    factor(ifelse(p >= 0.5, modelFit$lev[1], modelFit$lev[2]), levels = modelFit$lev)
+    factor(
+      ifelse(p >= 0.5, modelFit$lev[1], modelFit$lev[2]),
+      levels = modelFit$lev
+    )
   },
   sort = function(x) x[order(x$k), , drop = FALSE],
   levels = function(x) x$lev
@@ -386,7 +552,9 @@ cs2_kmeans_rate <- list(
 # whole chunk environment to the workers with every resample.
 .strip_env <- function(model) {
   lapply(model, \(el) {
-    if (is.function(el)) environment(el) <- globalenv()
+    if (is.function(el)) {
+      environment(el) <- globalenv()
+    }
     el
   })
 }
@@ -399,30 +567,41 @@ benchmark_specs <- function(p) {
   list(
     glm = list(method = "glm", preProcess = c("center", "scale")),
     glmnet = list(
-      method = "glmnet", preProcess = c("center", "scale"),
+      method = "glmnet",
+      preProcess = c("center", "scale"),
       tuneGrid = expand.grid(
         alpha = c(0, 0.5, 1),
         lambda = 10^seq(-4, -0.5, length.out = 20)
       )
     ),
     pls = list(
-      method = "pls", preProcess = c("center", "scale"),
+      method = "pls",
+      preProcess = c("center", "scale"),
       tuneGrid = data.frame(ncomp = seq_len(min(8, p)))
     ),
-    pca_glm = list(method = cs2_pca_glm, tuneGrid = data.frame(ncomp = seq_len(min(8, p)))),
-    kmeans_rate = list(method = cs2_kmeans_rate, tuneGrid = data.frame(k = 2:8)),
+    pca_glm = list(
+      method = cs2_pca_glm,
+      tuneGrid = data.frame(ncomp = seq_len(min(8, p)))
+    ),
+    kmeans_rate = list(
+      method = cs2_kmeans_rate,
+      tuneGrid = data.frame(k = 2:8)
+    ),
     # k-nearest neighbours (class::knn via caret): predicts from the k most similar rounds.
     # Scaling inside the resampling loop matters, because knn is distance-based.
     knn = list(
-      method = "knn", preProcess = c("center", "scale"),
+      method = "knn",
+      preProcess = c("center", "scale"),
       tuneGrid = data.frame(k = seq(5, 75, by = 10))
     ),
     rf = list(
-      method = "rf", ntree = 500,
+      method = "rf",
+      ntree = 500,
       tuneGrid = data.frame(mtry = unique(pmax(1, round(c(2, sqrt(p), p / 3)))))
     ),
     gbm = list(
-      method = "gbm", verbose = FALSE,
+      method = "gbm",
+      verbose = FALSE,
       tuneGrid = expand.grid(
         n.trees = c(50, 100, 200, 400),
         interaction.depth = 1:3,
@@ -441,11 +620,23 @@ fit_benchmarks <- function(x, y, index, models, seed = 2026) {
   # k-NN cannot use more neighbours than a training fold has rounds (small late-round
   # samples): keep k values up to half of the smallest training fold.
   n_train <- min(lengths(index))
-  specs$knn$tuneGrid <- subset(specs$knn$tuneGrid, k <= max(5, floor(n_train / 2)))
+  specs$knn$tuneGrid <- subset(
+    specs$knn$tuneGrid,
+    k <= max(5, floor(n_train / 2))
+  )
   ctrl <- cs2_control(index)
   purrr::map(stats::setNames(models, models), \(m) {
     set.seed(seed)
-    args <- c(list(x = x, y = y, trControl = ctrl, metric = "logLoss", maximize = FALSE), specs[[m]])
+    args <- c(
+      list(
+        x = x,
+        y = y,
+        trControl = ctrl,
+        metric = "logLoss",
+        maximize = FALSE
+      ),
+      specs[[m]]
+    )
     suppressWarnings(do.call(caret::train, args))
   })
 }
@@ -453,9 +644,12 @@ fit_benchmarks <- function(x, y, index, models, seed = 2026) {
 # Long table of per-resample metrics for a named list of train objects.
 resample_long <- function(fits) {
   rs <- caret::resamples(fits)
-  tidyr::pivot_longer(rs$values, -Resample,
+  tidyr::pivot_longer(
+    rs$values,
+    -Resample,
     names_to = c("model", "metric"),
-    names_sep = "~", values_to = "value"
+    names_sep = "~",
+    values_to = "value"
   )
 }
 
@@ -472,7 +666,9 @@ paired_diff_table <- function(fits, metric = "ROC") {
     for (j in seq_along(mods)) {
       if (i < j) {
         out[[length(out) + 1]] <- dplyr::tibble(
-          model_a = mods[i], model_b = mods[j], metric = metric,
+          model_a = mods[i],
+          model_b = mods[j],
+          metric = metric,
           mean_difference = suppressWarnings(as.numeric(tab[i, j])), # model_a - model_b
           p_bonferroni = suppressWarnings(as.numeric(tab[j, i]))
         )
@@ -489,7 +685,12 @@ tuning_curve <- function(fit) {
   if (!length(par)) {
     return(NULL)
   }
-  dplyr::tibble(param = par, value = res[[par]], ROC = res$ROC, logLoss = res$logLoss)
+  dplyr::tibble(
+    param = par,
+    value = res[[par]],
+    ROC = res$ROC,
+    logLoss = res$logLoss
+  )
 }
 
 # ---- 5. PCA utilities ------------------------------------------------------
@@ -498,12 +699,17 @@ parallel_analysis <- function(x, B = 200, q = 0.95, seed = 2026) {
   set.seed(seed)
   z <- scale(x)
   obs <- eigen(stats::cor(z), symmetric = TRUE, only.values = TRUE)$values
-  sim <- replicate(B, eigen(stats::cor(apply(z, 2, sample)),
-    symmetric = TRUE,
-    only.values = TRUE
-  )$values)
+  sim <- replicate(
+    B,
+    eigen(
+      stats::cor(apply(z, 2, sample)),
+      symmetric = TRUE,
+      only.values = TRUE
+    )$values
+  )
   dplyr::tibble(
-    component = seq_along(obs), observed = obs,
+    component = seq_along(obs),
+    observed = obs,
     pa_threshold = apply(sim, 1, stats::quantile, probs = q)
   )
 }
@@ -531,8 +737,13 @@ fit_pca_block <- function(df, vars, B = 200, seed = 2026) {
   n_keep <- pa_n_keep(pa)
   m <- max(2L, n_keep)
   list(
-    x = x, pca = pca, pa = pa, n_keep = n_keep, m = m,
-    scores = pca$x[, seq_len(m), drop = FALSE], data = df
+    x = x,
+    pca = pca,
+    pa = pa,
+    n_keep = n_keep,
+    m = m,
+    scores = pca$x[, seq_len(m), drop = FALSE],
+    data = df
   )
 }
 
@@ -544,7 +755,9 @@ sq_dist <- function(a, b) {
   d2[d2 < 0] <- 0
   d2
 }
-nearest_centre <- function(x, centres) max.col(-sq_dist(x, centres), ties.method = "first")
+nearest_centre <- function(x, centres) {
+  max.col(-sq_dist(x, centres), ties.method = "first")
+}
 cluster_centres <- function(x, labels) {
   ks <- sort(unique(labels))
   do.call(rbind, lapply(ks, \(k) colMeans(x[labels == k, , drop = FALSE])))
@@ -552,18 +765,28 @@ cluster_centres <- function(x, labels) {
 
 # One interface to all partitioning methods used in Part 2; returns integer labels.
 run_clustering <- function(x, k, method, d = NULL) {
-  if (is.null(d) && method %in% c("ward", "average", "complete")) d <- stats::dist(x)
+  if (is.null(d) && method %in% c("ward", "average", "complete")) {
+    d <- stats::dist(x)
+  }
   out <- switch(method,
     kmeans = stats::kmeans(x, centers = k, nstart = 25, iter.max = 100)$cluster,
     pam = cluster::pam(x, k = k, cluster.only = TRUE, pamonce = 5),
     # L1 distance: less dominated by one large coordinate difference (clustering lab)
-    pam_manhattan = cluster::pam(x, k = k, metric = "manhattan", cluster.only = TRUE, pamonce = 5),
+    pam_manhattan = cluster::pam(
+      x,
+      k = k,
+      metric = "manhattan",
+      cluster.only = TRUE,
+      pamonce = 5
+    ),
     ward = stats::cutree(stats::hclust(d, method = "ward.D2"), k = k),
     average = stats::cutree(stats::hclust(d, method = "average"), k = k),
     complete = stats::cutree(stats::hclust(d, method = "complete"), k = k),
     diana = stats::cutree(stats::as.hclust(cluster::diana(x)), k = k), # divisive
     gmm = {
-      fit <- tryCatch(mclust::Mclust(x, G = k, verbose = FALSE), error = \(e) NULL)
+      fit <- tryCatch(mclust::Mclust(x, G = k, verbose = FALSE), error = \(e) {
+        NULL
+      })
       if (is.null(fit)) rep(NA_integer_, nrow(x)) else fit$classification
     },
     stop("unknown method: ", method)
@@ -577,10 +800,14 @@ internal_indices <- function(x, labels, d = stats::dist(x)) {
   ks <- sort(unique(labels))
   centres <- cluster_centres(x, labels)
   sil <- cluster::silhouette(labels, d)
-  S <- vapply(seq_along(ks), \(i) {
-    xi <- x[labels == ks[i], , drop = FALSE]
-    mean(sqrt(rowSums(sweep(xi, 2, centres[i, ])^2)))
-  }, numeric(1))
+  S <- vapply(
+    seq_along(ks),
+    \(i) {
+      xi <- x[labels == ks[i], , drop = FALSE]
+      mean(sqrt(rowSums(sweep(xi, 2, centres[i, ])^2)))
+    },
+    numeric(1)
+  )
   M <- as.matrix(stats::dist(centres))
   R <- outer(S, S, "+") / M
   diag(R) <- -Inf
@@ -608,7 +835,10 @@ hopkins_stat <- function(x, frac = 0.10, reps = 50, seed = 2026) {
     d_real <- sq_dist(x[idx, , drop = FALSE], x)
     d_real[cbind(seq_len(m), idx)] <- Inf
     w <- sqrt(apply(d_real, 1, min))
-    u_pts <- matrix(stats::runif(m * p, rep(lo, each = m), rep(hi, each = m)), nrow = m)
+    u_pts <- matrix(
+      stats::runif(m * p, rep(lo, each = m), rep(hi, each = m)),
+      nrow = m
+    )
     u <- sqrt(apply(sq_dist(u_pts, x), 1, min))
     sum(u) / (sum(u) + sum(w))
   })
@@ -643,7 +873,9 @@ bcubed <- function(labels, clusters, alpha = 0.5) {
   P <- mean(num / rowSums(same_clu))
   R <- mean(num / rowSums(same_lab))
   c(
-    bcubed_P = P, bcubed_R = R, bcubed_F1 = 2 * P * R / (P + R),
+    bcubed_P = P,
+    bcubed_R = R,
+    bcubed_F1 = 2 * P * R / (P + R),
     bcubed_Falpha = 1 / (alpha / P + (1 - alpha) / R)
   )
 }
@@ -678,8 +910,10 @@ hopkins_compare <- function(x, m, seed = 2026) {
 linkage_sensitivity <- function(x) {
   d <- stats::dist(x)
   trees <- list(
-    ward = stats::hclust(d, "ward.D2"), average = stats::hclust(d, "average"),
-    complete = stats::hclust(d, "complete"), single = stats::hclust(d, "single"),
+    ward = stats::hclust(d, "ward.D2"),
+    average = stats::hclust(d, "average"),
+    complete = stats::hclust(d, "complete"),
+    single = stats::hclust(d, "single"),
     diana = stats::as.hclust(cluster::diana(d))
   )
   coph <- lapply(trees, stats::cophenetic)
@@ -689,8 +923,13 @@ linkage_sensitivity <- function(x) {
   )
   pairs <- utils::combn(names(trees), 2, simplify = FALSE)
   between <- dplyr::tibble(
-    tree_a = vapply(pairs, `[`, "", 1), tree_b = vapply(pairs, `[`, "", 2),
-    cophenetic_cor = vapply(pairs, \(pr) stats::cor(coph[[pr[1]]], coph[[pr[2]]]), numeric(1))
+    tree_a = vapply(pairs, `[`, "", 1),
+    tree_b = vapply(pairs, `[`, "", 2),
+    cophenetic_cor = vapply(
+      pairs,
+      \(pr) stats::cor(coph[[pr[1]]], coph[[pr[2]]]),
+      numeric(1)
+    )
   )
   list(trees = trees, fit = fit, between = between)
 }
@@ -704,18 +943,27 @@ bootstrap_stability <- function(x, groups, k, method, B = 100, seed = 2026) {
   ref <- run_clustering(x, k, method)
   idx_by_group <- split(seq_len(nrow(x)), groups)
   ug <- names(idx_by_group)
-  ari <- vapply(seq_len(B), \(b) {
-    set.seed(seed + b)
-    idx <- unlist(idx_by_group[sample(ug, length(ug), replace = TRUE)], use.names = FALSE)
-    lab_b <- run_clustering(x[idx, , drop = FALSE], k, method)
-    if (anyNA(lab_b)) {
-      return(NA_real_)
-    }
-    pred <- nearest_centre(x, cluster_centres(x[idx, , drop = FALSE], lab_b))
-    mclust::adjustedRandIndex(ref, pred)
-  }, numeric(1))
+  ari <- vapply(
+    seq_len(B),
+    \(b) {
+      set.seed(seed + b)
+      idx <- unlist(
+        idx_by_group[sample(ug, length(ug), replace = TRUE)],
+        use.names = FALSE
+      )
+      lab_b <- run_clustering(x[idx, , drop = FALSE], k, method)
+      if (anyNA(lab_b)) {
+        return(NA_real_)
+      }
+      pred <- nearest_centre(x, cluster_centres(x[idx, , drop = FALSE], lab_b))
+      mclust::adjustedRandIndex(ref, pred)
+    },
+    numeric(1)
+  )
   dplyr::tibble(
-    k = k, method = method, mean_ari = mean(ari, na.rm = TRUE),
+    k = k,
+    method = method,
+    mean_ari = mean(ari, na.rm = TRUE),
     q10_ari = unname(stats::quantile(ari, 0.10, na.rm = TRUE))
   )
 }
@@ -731,8 +979,16 @@ consensus_matrix <- function(x, groups, k, B = 100, frac = 0.8, seed = 2026) {
   together <- matrix(0, n, n)
   sampled <- matrix(0, n, n)
   for (b in seq_len(B)) {
-    idx <- unlist(idx_by_group[sample(ug, ceiling(frac * length(ug)))], use.names = FALSE)
-    cl <- stats::kmeans(x[idx, , drop = FALSE], centers = k, nstart = 10, iter.max = 100)$cluster
+    idx <- unlist(
+      idx_by_group[sample(ug, ceiling(frac * length(ug)))],
+      use.names = FALSE
+    )
+    cl <- stats::kmeans(
+      x[idx, , drop = FALSE],
+      centers = k,
+      nstart = 10,
+      iter.max = 100
+    )$cluster
     together[idx, idx] <- together[idx, idx] + outer(cl, cl, "==")
     sampled[idx, idx] <- sampled[idx, idx] + 1
   }
@@ -768,7 +1024,15 @@ pac_score <- function(cons, lower = 0.1, upper = 0.9) {
 }
 
 # Runs the stability tasks for every feature set, map, method and k; one row per task.
-stability_grid <- function(pca_fits, sets, methods, k_grid, B = 100, B_cons = 100, seed = 2026) {
+stability_grid <- function(
+  pca_fits,
+  sets,
+  methods,
+  k_grid,
+  B = 100,
+  B_cons = 100,
+  seed = 2026
+) {
   tasks <- list()
   for (set in sets) {
     for (mp in names(pca_fits[[set]])) {
@@ -776,14 +1040,20 @@ stability_grid <- function(pca_fits, sets, methods, k_grid, B = 100, B_cons = 10
       for (meth in methods) {
         for (k in k_grid) {
           tasks[[length(tasks) + 1]] <- list(
-            set = set, map = mp, method = meth, k = k,
-            x = fit$scores, groups = fit$data$match_id
+            set = set,
+            map = mp,
+            method = meth,
+            k = k,
+            x = fit$scores,
+            groups = fit$data$match_id
           )
         }
       }
     }
   }
-  res <- par_lapply(tasks, .stability_task_fun(B, B_cons, seed),
+  res <- par_lapply(
+    tasks,
+    .stability_task_fun(B, B_cons, seed),
     packages = c("cluster", "mclust", "dplyr")
   )
   dplyr::relocate(dplyr::bind_rows(res), set, map)
@@ -812,13 +1082,23 @@ pam_diss_stability <- function(D, groups, k, B = 100, seed = 2026) {
   Dm <- as.matrix(D)
   ref <- cluster::pam(D, k, diss = TRUE, cluster.only = TRUE)
   idx_by_group <- split(seq_len(nrow(Dm)), groups)
-  ari <- vapply(seq_len(B), \(b) {
-    set.seed(seed + b)
-    idx <- unlist(idx_by_group[sample(names(idx_by_group), replace = TRUE)], use.names = FALSE)
-    fit <- cluster::pam(stats::as.dist(Dm[idx, idx]), k, diss = TRUE)
-    pred <- max.col(-Dm[, idx[fit$id.med], drop = FALSE], ties.method = "first")
-    mclust::adjustedRandIndex(ref, pred)
-  }, numeric(1))
+  ari <- vapply(
+    seq_len(B),
+    \(b) {
+      set.seed(seed + b)
+      idx <- unlist(
+        idx_by_group[sample(names(idx_by_group), replace = TRUE)],
+        use.names = FALSE
+      )
+      fit <- cluster::pam(stats::as.dist(Dm[idx, idx]), k, diss = TRUE)
+      pred <- max.col(
+        -Dm[, idx[fit$id.med], drop = FALSE],
+        ties.method = "first"
+      )
+      mclust::adjustedRandIndex(ref, pred)
+    },
+    numeric(1)
+  )
   mean(ari)
 }
 
@@ -830,7 +1110,9 @@ pam_diss_stability <- function(D, groups, k, B = 100, seed = 2026) {
   function(t) {
     fit <- cluster::pam(t$D, t$k, diss = TRUE)
     dplyr::tibble(
-      dissimilarity = t$nm, k = t$k, avg_silhouette = fit$silinfo$avg.width,
+      dissimilarity = t$nm,
+      k = t$k,
+      avg_silhouette = fit$silinfo$avg.width,
       bootstrap_ari = pam_diss_stability(t$D, t$groups, t$k, B = B, seed = seed)
     )
   }
@@ -841,10 +1123,17 @@ pam_k_table <- function(dissims, groups, k_grid, B = 100, seed = 2026) {
   tasks <- list()
   for (nm in names(dissims)) {
     for (k in k_grid) {
-      tasks[[length(tasks) + 1]] <- list(nm = nm, k = k, D = dissims[[nm]], groups = groups)
+      tasks[[length(tasks) + 1]] <- list(
+        nm = nm,
+        k = k,
+        D = dissims[[nm]],
+        groups = groups
+      )
     }
   }
-  dplyr::bind_rows(par_lapply(tasks, .pam_k_task_fun(B, seed),
+  dplyr::bind_rows(par_lapply(
+    tasks,
+    .pam_k_task_fun(B, seed),
     packages = c("cluster", "mclust", "dplyr")
   ))
 }
@@ -879,13 +1168,31 @@ pam_k_table <- function(dissims, groups, k_grid, B = 100, seed = 2026) {
 # Direction of the effect on P(CT win) for features whose sign is not in doubt.
 cs2_monotone_signs <- function(vars) {
   plus <- c(
-    "ct_alive", "ct_hp", "ct_armor", "ct_helmets", "ct_defusers", "ct_equipment",
-    "ct_equipment_freeze_end", "retake_margin", "CT_can_retake", "CT_in_time",
-    "CT_fp_target", "d_alive", "d_hp", "d_equipment"
+    "ct_alive",
+    "ct_hp",
+    "ct_armor",
+    "ct_helmets",
+    "ct_defusers",
+    "ct_equipment",
+    "ct_equipment_freeze_end",
+    "retake_margin",
+    "CT_can_retake",
+    "CT_in_time",
+    "CT_fp_target",
+    "d_alive",
+    "d_hp",
+    "d_equipment"
   )
   minus <- c(
-    "t_alive", "t_hp", "t_armor", "t_helmets", "t_equipment", "t_equipment_freeze_end",
-    "bomb_planted", "T_fp_target", "T_near_target"
+    "t_alive",
+    "t_hp",
+    "t_armor",
+    "t_helmets",
+    "t_equipment",
+    "t_equipment_freeze_end",
+    "bomb_planted",
+    "T_fp_target",
+    "T_near_target"
   )
   s <- stats::setNames(rep(0L, length(vars)), vars)
   s[vars %in% plus] <- 1L
@@ -895,57 +1202,113 @@ cs2_monotone_signs <- function(vars) {
 
 cs2_xgb <- list(
   label = "XGBoost (xgb.train)",
-  library = "xgboost", type = "Classification", loop = NULL,
+  library = "xgboost",
+  type = "Classification",
+  loop = NULL,
   parameters = data.frame(
     parameter = c(
-      "nrounds", "max_depth", "eta", "min_child_weight",
-      "subsample", "colsample_bytree", "lambda"
+      "nrounds",
+      "max_depth",
+      "eta",
+      "min_child_weight",
+      "subsample",
+      "colsample_bytree",
+      "lambda"
     ),
     class = rep("numeric", 7),
     label = c(
-      "#Rounds", "Max depth", "Learning rate", "Min. child weight",
-      "Row subsample", "Column subsample", "L2 penalty"
+      "#Rounds",
+      "Max depth",
+      "Learning rate",
+      "Min. child weight",
+      "Row subsample",
+      "Column subsample",
+      "L2 penalty"
     )
   ),
   grid = function(x, y, len = NULL, search = "grid") {
     expand.grid(
-      nrounds = c(100, 200), max_depth = c(1, 2), eta = 0.05, min_child_weight = 5,
-      subsample = 0.8, colsample_bytree = 0.8, lambda = 1
+      nrounds = c(100, 200),
+      max_depth = c(1, 2),
+      eta = 0.05,
+      min_child_weight = 5,
+      subsample = 0.8,
+      colsample_bytree = 0.8,
+      lambda = 1
     )
   },
-  fit = function(x, y, wts, param, lev, last, weights, classProbs, mono_signs = NULL, ...) {
+  fit = function(
+    x,
+    y,
+    wts,
+    param,
+    lev,
+    last,
+    weights,
+    classProbs,
+    mono_signs = NULL,
+    ...
+  ) {
     x <- as.matrix(x)
     prm <- list(
-      objective = "binary:logistic", eval_metric = "logloss", nthread = 1,
-      eta = param$eta, max_depth = param$max_depth,
-      min_child_weight = param$min_child_weight, subsample = param$subsample,
-      colsample_bytree = param$colsample_bytree, lambda = param$lambda
+      objective = "binary:logistic",
+      eval_metric = "logloss",
+      nthread = 1,
+      eta = param$eta,
+      max_depth = param$max_depth,
+      min_child_weight = param$min_child_weight,
+      subsample = param$subsample,
+      colsample_bytree = param$colsample_bytree,
+      lambda = param$lambda
     )
     if (!is.null(mono_signs)) {
       s <- mono_signs[colnames(x)]
       s[is.na(s)] <- 0L
-      prm$monotone_constraints <- paste0("(", paste(as.integer(s), collapse = ","), ")")
+      prm$monotone_constraints <- paste0(
+        "(",
+        paste(as.integer(s), collapse = ","),
+        ")"
+      )
     }
     d <- xgboost::xgb.DMatrix(x, label = as.integer(y == lev[1])) # label 1 = CT_win
-    bst <- xgboost::xgb.train(params = prm, data = d, nrounds = param$nrounds, verbose = 0)
-    list(bst = bst, raw = xgboost::xgb.save.raw(bst), lev = lev, cols = colnames(x))
+    bst <- xgboost::xgb.train(
+      params = prm,
+      data = d,
+      nrounds = param$nrounds,
+      verbose = 0
+    )
+    list(
+      bst = bst,
+      raw = xgboost::xgb.save.raw(bst),
+      lev = lev,
+      cols = colnames(x)
+    )
   },
   prob = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
     bst <- modelFit$bst
-    nd <- xgboost::xgb.DMatrix(as.matrix(newdata)[, modelFit$cols, drop = FALSE])
-    p <- tryCatch(stats::predict(bst, nd),
-      error = function(e) stats::predict(xgboost::xgb.load.raw(modelFit$raw), nd)
-    )
+    nd <- xgboost::xgb.DMatrix(as.matrix(newdata)[,
+      modelFit$cols,
+      drop = FALSE
+    ])
+    p <- tryCatch(stats::predict(bst, nd), error = function(e) {
+      stats::predict(xgboost::xgb.load.raw(modelFit$raw), nd)
+    })
     out <- data.frame(p, 1 - p)
     names(out) <- modelFit$lev
     out
   },
   predict = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
-    nd <- xgboost::xgb.DMatrix(as.matrix(newdata)[, modelFit$cols, drop = FALSE])
-    p <- tryCatch(stats::predict(modelFit$bst, nd),
-      error = function(e) stats::predict(xgboost::xgb.load.raw(modelFit$raw), nd)
+    nd <- xgboost::xgb.DMatrix(as.matrix(newdata)[,
+      modelFit$cols,
+      drop = FALSE
+    ])
+    p <- tryCatch(stats::predict(modelFit$bst, nd), error = function(e) {
+      stats::predict(xgboost::xgb.load.raw(modelFit$raw), nd)
+    })
+    factor(
+      ifelse(p >= 0.5, modelFit$lev[1], modelFit$lev[2]),
+      levels = modelFit$lev
     )
-    factor(ifelse(p >= 0.5, modelFit$lev[1], modelFit$lev[2]), levels = modelFit$lev)
   },
   sort = function(x) x[order(x$nrounds, x$max_depth), , drop = FALSE],
   levels = function(x) x$lev
@@ -953,33 +1316,69 @@ cs2_xgb <- list(
 
 cs2_lgbm <- list(
   label = "LightGBM (lgb.train)",
-  library = "lightgbm", type = "Classification", loop = NULL,
+  library = "lightgbm",
+  type = "Classification",
+  loop = NULL,
   parameters = data.frame(
     parameter = c(
-      "nrounds", "num_leaves", "learning_rate", "min_data_in_leaf",
-      "feature_fraction", "bagging_fraction", "lambda_l2"
+      "nrounds",
+      "num_leaves",
+      "learning_rate",
+      "min_data_in_leaf",
+      "feature_fraction",
+      "bagging_fraction",
+      "lambda_l2"
     ),
     class = rep("numeric", 7),
     label = c(
-      "#Rounds", "Leaves", "Learning rate", "Min. rounds per leaf",
-      "Column subsample", "Row subsample", "L2 penalty"
+      "#Rounds",
+      "Leaves",
+      "Learning rate",
+      "Min. rounds per leaf",
+      "Column subsample",
+      "Row subsample",
+      "L2 penalty"
     )
   ),
   grid = function(x, y, len = NULL, search = "grid") {
     expand.grid(
-      nrounds = c(100, 200, 400), num_leaves = c(2, 4), learning_rate = 0.05,
-      min_data_in_leaf = 20, feature_fraction = 0.8, bagging_fraction = 0.8, lambda_l2 = 1
+      nrounds = c(100, 200, 400),
+      num_leaves = c(2, 4),
+      learning_rate = 0.05,
+      min_data_in_leaf = 20,
+      feature_fraction = 0.8,
+      bagging_fraction = 0.8,
+      lambda_l2 = 1
     )
   },
-  fit = function(x, y, wts, param, lev, last, weights, classProbs, mono_signs = NULL, ...) {
+  fit = function(
+    x,
+    y,
+    wts,
+    param,
+    lev,
+    last,
+    weights,
+    classProbs,
+    mono_signs = NULL,
+    ...
+  ) {
     x <- as.matrix(x)
     prm <- list(
-      objective = "binary", num_threads = 1, verbose = -1, seed = 1,
-      deterministic = TRUE, force_col_wise = TRUE, feature_pre_filter = FALSE,
-      learning_rate = param$learning_rate, num_leaves = param$num_leaves,
-      min_data_in_leaf = param$min_data_in_leaf, min_sum_hessian_in_leaf = 1e-3,
+      objective = "binary",
+      num_threads = 1,
+      verbose = -1,
+      seed = 1,
+      deterministic = TRUE,
+      force_col_wise = TRUE,
+      feature_pre_filter = FALSE,
+      learning_rate = param$learning_rate,
+      num_leaves = param$num_leaves,
+      min_data_in_leaf = param$min_data_in_leaf,
+      min_sum_hessian_in_leaf = 1e-3,
       feature_fraction = param$feature_fraction,
-      bagging_fraction = param$bagging_fraction, bagging_freq = 1,
+      bagging_fraction = param$bagging_fraction,
+      bagging_freq = 1,
       lambda_l2 = param$lambda_l2
     )
     if (!is.null(mono_signs)) {
@@ -988,26 +1387,39 @@ cs2_lgbm <- list(
       prm$monotone_constraints <- as.integer(s)
     }
     d <- lightgbm::lgb.Dataset(x, label = as.integer(y == lev[1])) # label 1 = CT_win
-    bst <- lightgbm::lgb.train(params = prm, data = d, nrounds = param$nrounds, verbose = -1)
+    bst <- lightgbm::lgb.train(
+      params = prm,
+      data = d,
+      nrounds = param$nrounds,
+      verbose = -1
+    )
     # The booster lives in C++ memory; the string copy rebuilds it after serialisation
     # (e.g. when the fit comes back from a parallel worker).
-    list(bst = bst, str = bst$save_model_to_string(), lev = lev, cols = colnames(x))
+    list(
+      bst = bst,
+      str = bst$save_model_to_string(),
+      lev = lev,
+      cols = colnames(x)
+    )
   },
   prob = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
     nd <- as.matrix(newdata)[, modelFit$cols, drop = FALSE]
-    p <- tryCatch(stats::predict(modelFit$bst, nd),
-      error = function(e) stats::predict(lightgbm::lgb.load(model_str = modelFit$str), nd)
-    )
+    p <- tryCatch(stats::predict(modelFit$bst, nd), error = function(e) {
+      stats::predict(lightgbm::lgb.load(model_str = modelFit$str), nd)
+    })
     out <- data.frame(p, 1 - p)
     names(out) <- modelFit$lev
     out
   },
   predict = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
     nd <- as.matrix(newdata)[, modelFit$cols, drop = FALSE]
-    p <- tryCatch(stats::predict(modelFit$bst, nd),
-      error = function(e) stats::predict(lightgbm::lgb.load(model_str = modelFit$str), nd)
+    p <- tryCatch(stats::predict(modelFit$bst, nd), error = function(e) {
+      stats::predict(lightgbm::lgb.load(model_str = modelFit$str), nd)
+    })
+    factor(
+      ifelse(p >= 0.5, modelFit$lev[1], modelFit$lev[2]),
+      levels = modelFit$lev
     )
-    factor(ifelse(p >= 0.5, modelFit$lev[1], modelFit$lev[2]), levels = modelFit$lev)
   },
   sort = function(x) x[order(x$nrounds, x$num_leaves), , drop = FALSE],
   levels = function(x) x$lev
@@ -1032,13 +1444,18 @@ cs2_lgbm <- .strip_env(cs2_lgbm)
 #     that alpha predicted from the same path. k_slots and z_weight are passed through train().
 cs2_slot_glmnet <- list(
   label = "Elastic net with position slots fitted in the training fold",
-  library = "glmnet", type = "Classification",
+  library = "glmnet",
+  type = "Classification",
   parameters = data.frame(
-    parameter = c("alpha", "lambda"), class = c("numeric", "numeric"),
+    parameter = c("alpha", "lambda"),
+    class = c("numeric", "numeric"),
     label = c("Mixing percentage", "Regularization parameter")
   ),
   grid = function(x, y, len = NULL, search = "grid") {
-    expand.grid(alpha = c(0, 0.5, 1), lambda = 10^seq(-4, -0.5, length.out = 20))
+    expand.grid(
+      alpha = c(0, 0.5, 1),
+      lambda = 10^seq(-4, -0.5, length.out = 20)
+    )
   },
   loop = function(grid) {
     alph <- unique(grid$alpha)
@@ -1051,16 +1468,45 @@ cs2_slot_glmnet <- list(
     }
     list(loop = loop, submodels = submodels)
   },
-  fit = function(x, y, wts, param, lev, last, weights, classProbs, k_slots = 5, z_weight = 2, ...) {
+  fit = function(
+    x,
+    y,
+    wts,
+    param,
+    lev,
+    last,
+    weights,
+    classProbs,
+    k_slots = 5,
+    z_weight = 2,
+    ...
+  ) {
     x <- as.data.frame(x)
     pos <- grepl("^pos_(CT|T)_[0-9]+_(x|y|z|alive)$", names(x))
     # Positions of the alive players of one side, one row per player (alive flag kept apart).
     side_points <- function(x, side, z_weight) {
-      stems <- sub("x$", "", grep(paste0("^pos_", side, "_[0-9]+_x$"), names(x), value = TRUE))
-      stems <- stems[paste0(stems, "y") %in% names(x) & paste0(stems, "z") %in% names(x)]
+      stems <- sub(
+        "x$",
+        "",
+        grep(paste0("^pos_", side, "_[0-9]+_x$"), names(x), value = TRUE)
+      )
+      stems <- stems[
+        paste0(stems, "y") %in% names(x) & paste0(stems, "z") %in% names(x)
+      ]
       lapply(stems, function(st) {
-        a <- if (paste0(st, "alive") %in% names(x)) x[[paste0(st, "alive")]] > 0.5 else rep(TRUE, nrow(x))
-        list(alive = a, P = cbind(x[[paste0(st, "x")]], x[[paste0(st, "y")]], z_weight * x[[paste0(st, "z")]]))
+        a <- if (paste0(st, "alive") %in% names(x)) {
+          x[[paste0(st, "alive")]] > 0.5
+        } else {
+          rep(TRUE, nrow(x))
+        }
+        list(
+          alive = a,
+          P = cbind(
+            x[[paste0(st, "x")]],
+            x[[paste0(st, "y")]],
+            z_weight * x[[paste0(st, "z")]]
+          )
+        )
       })
     }
     # Slot features of every row from fixed centres (a list with one k x 3 matrix per side).
@@ -1068,21 +1514,31 @@ cs2_slot_glmnet <- list(
       out <- list()
       for (side in names(centres)) {
         C <- centres[[side]]
-        cnt <- matrix(0, nrow(x), nrow(C), dimnames = list(NULL, paste0(side, "_slot_", seq_len(nrow(C)))))
+        cnt <- matrix(
+          0,
+          nrow(x),
+          nrow(C),
+          dimnames = list(NULL, paste0(side, "_slot_", seq_len(nrow(C))))
+        )
         dev <- numeric(nrow(x))
         n <- numeric(nrow(x))
         for (pl in side_points(x, side, z_weight)) {
           d2 <- outer(rowSums(pl$P^2), rowSums(C^2), "+") - 2 * pl$P %*% t(C)
           j <- max.col(-d2, ties.method = "first")
           idx <- which(pl$alive)
-          if (!length(idx)) next
+          if (!length(idx)) {
+            next
+          }
           cnt[cbind(idx, j[idx])] <- cnt[cbind(idx, j[idx])] + 1
           dev[idx] <- dev[idx] + sqrt(pmax(d2[cbind(idx, j[idx])], 0))
           n[idx] <- n[idx] + 1
         }
         filled <- rowSums(cnt > 0)
         out[[side]] <- cbind(cnt, filled, ifelse(n > 0, dev / pmax(n, 1), 0))
-        colnames(out[[side]])[ncol(cnt) + 1:2] <- paste0(side, c("_slots_filled", "_slot_dev"))
+        colnames(out[[side]])[ncol(cnt) + 1:2] <- paste0(
+          side,
+          c("_slots_filled", "_slot_dev")
+        )
       }
       if (!length(out)) {
         return(matrix(numeric(0), nrow(x), 0))
@@ -1092,16 +1548,31 @@ cs2_slot_glmnet <- list(
     centres <- list()
     for (side in c("CT", "T")) {
       pts <- side_points(x, side, z_weight)
-      P <- do.call(rbind, lapply(pts, function(pl) pl$P[pl$alive, , drop = FALSE]))
-      if (is.null(P) || nrow(P) < 2) next
+      P <- do.call(
+        rbind,
+        lapply(pts, function(pl) pl$P[pl$alive, , drop = FALSE])
+      )
+      if (is.null(P) || nrow(P) < 2) {
+        next
+      }
       k <- min(k_slots, nrow(unique(P)))
-      if (k < 1) next
+      if (k < 1) {
+        next
+      }
       set.seed(2026)
-      centres[[side]] <- stats::kmeans(P, centers = k, nstart = 25, iter.max = 100)$centers
+      centres[[side]] <- stats::kmeans(
+        P,
+        centers = k,
+        nstart = 25,
+        iter.max = 100
+      )$centers
     }
     environment(build) <- globalenv()
     environment(side_points) <- globalenv()
-    X <- cbind(as.matrix(x[, !pos, drop = FALSE]), build(x, centres, z_weight, side_points))
+    X <- cbind(
+      as.matrix(x[, !pos, drop = FALSE]),
+      build(x, centres, z_weight, side_points)
+    )
     keep <- apply(X, 2, function(v) isTRUE(stats::sd(v) > 0))
     X <- X[, keep, drop = FALSE]
     mu <- colMeans(X)
@@ -1109,9 +1580,16 @@ cs2_slot_glmnet <- list(
     Z <- sweep(sweep(X, 2, mu), 2, s, "/")
     g <- glmnet::glmnet(Z, y, family = "binomial", alpha = param$alpha)
     list(
-      glmnet = g, centres = centres, build = build, side_points = side_points,
-      z_weight = z_weight, cols = colnames(X), mu = mu, s = s,
-      lambdaOpt = param$lambda, lev = lev
+      glmnet = g,
+      centres = centres,
+      build = build,
+      side_points = side_points,
+      z_weight = z_weight,
+      cols = colnames(X),
+      mu = mu,
+      s = s,
+      lambdaOpt = param$lambda,
+      lev = lev
     )
   },
   prob = function(modelFit, newdata, preProc = NULL, submodels = NULL) {
@@ -1119,18 +1597,41 @@ cs2_slot_glmnet <- list(
     pos <- grepl("^pos_(CT|T)_[0-9]+_(x|y|z|alive)$", names(nd))
     X <- cbind(
       as.matrix(nd[, !pos, drop = FALSE]),
-      modelFit$build(nd, modelFit$centres, modelFit$z_weight, modelFit$side_points)
+      modelFit$build(
+        nd,
+        modelFit$centres,
+        modelFit$z_weight,
+        modelFit$side_points
+      )
     )
-    Z <- sweep(sweep(X[, modelFit$cols, drop = FALSE], 2, modelFit$mu), 2, modelFit$s, "/")
+    Z <- sweep(
+      sweep(X[, modelFit$cols, drop = FALSE], 2, modelFit$mu),
+      2,
+      modelFit$s,
+      "/"
+    )
     as_df <- function(p) {
       out <- data.frame(1 - p, p)
       names(out) <- modelFit$lev
       out
     } # glmnet: P(2nd level)
-    out <- as_df(as.numeric(stats::predict(modelFit$glmnet, Z, s = modelFit$lambdaOpt, type = "response")))
+    out <- as_df(as.numeric(stats::predict(
+      modelFit$glmnet,
+      Z,
+      s = modelFit$lambdaOpt,
+      type = "response"
+    )))
     if (!is.null(submodels)) {
-      P <- as.matrix(stats::predict(modelFit$glmnet, Z, s = submodels$lambda, type = "response"))
-      out <- c(list(out), lapply(seq_len(ncol(P)), function(j) as_df(as.numeric(P[, j]))))
+      P <- as.matrix(stats::predict(
+        modelFit$glmnet,
+        Z,
+        s = submodels$lambda,
+        type = "response"
+      ))
+      out <- c(
+        list(out),
+        lapply(seq_len(ncol(P)), function(j) as_df(as.numeric(P[, j])))
+      )
     }
     out
   },
@@ -1139,14 +1640,42 @@ cs2_slot_glmnet <- list(
     pos <- grepl("^pos_(CT|T)_[0-9]+_(x|y|z|alive)$", names(nd))
     X <- cbind(
       as.matrix(nd[, !pos, drop = FALSE]),
-      modelFit$build(nd, modelFit$centres, modelFit$z_weight, modelFit$side_points)
+      modelFit$build(
+        nd,
+        modelFit$centres,
+        modelFit$z_weight,
+        modelFit$side_points
+      )
     )
-    Z <- sweep(sweep(X[, modelFit$cols, drop = FALSE], 2, modelFit$mu), 2, modelFit$s, "/")
-    as_cls <- function(p) factor(ifelse(p >= 0.5, modelFit$lev[2], modelFit$lev[1]), levels = modelFit$lev)
-    out <- as_cls(as.numeric(stats::predict(modelFit$glmnet, Z, s = modelFit$lambdaOpt, type = "response")))
+    Z <- sweep(
+      sweep(X[, modelFit$cols, drop = FALSE], 2, modelFit$mu),
+      2,
+      modelFit$s,
+      "/"
+    )
+    as_cls <- function(p) {
+      factor(
+        ifelse(p >= 0.5, modelFit$lev[2], modelFit$lev[1]),
+        levels = modelFit$lev
+      )
+    }
+    out <- as_cls(as.numeric(stats::predict(
+      modelFit$glmnet,
+      Z,
+      s = modelFit$lambdaOpt,
+      type = "response"
+    )))
     if (!is.null(submodels)) {
-      P <- as.matrix(stats::predict(modelFit$glmnet, Z, s = submodels$lambda, type = "response"))
-      out <- c(list(out), lapply(seq_len(ncol(P)), function(j) as_cls(as.numeric(P[, j]))))
+      P <- as.matrix(stats::predict(
+        modelFit$glmnet,
+        Z,
+        s = submodels$lambda,
+        type = "response"
+      ))
+      out <- c(
+        list(out),
+        lapply(seq_len(ncol(P)), function(j) as_cls(as.numeric(P[, j])))
+      )
     }
     out
   },
@@ -1162,8 +1691,16 @@ cs2_slot_glmnet <- .strip_env(cs2_slot_glmnet)
 make_match_folds <- function(match_ids, k = 5, repeats = 5, seed = 2026) {
   set.seed(seed)
   ug <- sort(unique(as.character(match_ids)))
-  F <- vapply(seq_len(repeats), \(r) sample(rep_len(seq_len(k), length(ug))), integer(length(ug)))
-  F <- matrix(F, nrow = length(ug), dimnames = list(ug, sprintf("Rep%02d", seq_len(repeats))))
+  F <- vapply(
+    seq_len(repeats),
+    \(r) sample(rep_len(seq_len(k), length(ug))),
+    integer(length(ug))
+  )
+  F <- matrix(
+    F,
+    nrow = length(ug),
+    dimnames = list(ug, sprintf("Rep%02d", seq_len(repeats)))
+  )
   F
 }
 
@@ -1192,18 +1729,23 @@ part4_specs <- function(p, vars) {
   base$glmnet$preProcess <- c("zv", "center", "scale")
   base$knn$preProcess <- c("zv", "center", "scale")
   signs <- cs2_monotone_signs(vars)
-  c(base, list(
-    xgb = list(method = cs2_xgb),
-    lgbm = list(method = cs2_lgbm),
-    xgb_mono = list(method = cs2_xgb, mono_signs = signs),
-    lgbm_mono = list(method = cs2_lgbm, mono_signs = signs),
-    # Sets with raw positions: slots fitted inside each training fold (cs2_slot_glmnet), with
-    # the elastic net's tuning grid and Part 3's slot settings (5 slots, height weighted x2).
-    glmnet_slots = list(
-      method = cs2_slot_glmnet, tuneGrid = base$glmnet$tuneGrid,
-      k_slots = 5, z_weight = 2
+  c(
+    base,
+    list(
+      xgb = list(method = cs2_xgb),
+      lgbm = list(method = cs2_lgbm),
+      xgb_mono = list(method = cs2_xgb, mono_signs = signs),
+      lgbm_mono = list(method = cs2_lgbm, mono_signs = signs),
+      # Sets with raw positions: slots fitted inside each training fold (cs2_slot_glmnet), with
+      # the elastic net's tuning grid and Part 3's slot settings (5 slots, height weighted x2).
+      glmnet_slots = list(
+        method = cs2_slot_glmnet,
+        tuneGrid = base$glmnet$tuneGrid,
+        k_slots = 5,
+        z_weight = 2
+      )
     )
-  ))
+  )
 }
 
 # Rank-based AUC, log-loss and Brier for P(CT win) = p and y = 1 for a CT win.
@@ -1212,14 +1754,30 @@ binary_metrics <- function(p, y) {
   p <- pmin(pmax(p, 1e-15), 1 - 1e-15)
   n1 <- sum(y == 1)
   n0 <- sum(y == 0)
-  auc <- if (n1 && n0) (sum(rank(p)[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0) else NA_real_
-  c(ROC = auc, logLoss = -mean(y * log(p) + (1 - y) * log(1 - p)), Brier = mean((p - y)^2))
+  auc <- if (n1 && n0) {
+    (sum(rank(p)[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
+  } else {
+    NA_real_
+  }
+  c(
+    ROC = auc,
+    logLoss = -mean(y * log(p) + (1 - y) * log(1 - p)),
+    Brier = mean((p - y)^2)
+  )
 }
 
 # Fits one learner on one feature matrix and keeps only what Part 4 needs, so results can
 # be cached on disk and stay small: out-of-fold predictions, per-resample metrics, the
 # tuning result and, from the final model, coefficients / importance / SHAP summaries.
-fit_slim <- function(x, y, index, learner, specs, seed = 2026, importance = FALSE) {
+fit_slim <- function(
+  x,
+  y,
+  index,
+  learner,
+  specs,
+  seed = 2026,
+  importance = FALSE
+) {
   x <- as.data.frame(x)
   spec <- specs[[learner]]
   if (learner == "knn") {
@@ -1227,18 +1785,34 @@ fit_slim <- function(x, y, index, learner, specs, seed = 2026, importance = FALS
     spec$tuneGrid <- subset(spec$tuneGrid, k <= max(5, floor(n_train / 2)))
   }
   set.seed(seed)
-  args <- c(list(
-    x = x, y = y, trControl = cs2_control(index), metric = "logLoss",
-    maximize = FALSE
-  ), spec)
+  args <- c(
+    list(
+      x = x,
+      y = y,
+      trControl = cs2_control(index),
+      metric = "logLoss",
+      maximize = FALSE
+    ),
+    spec
+  )
   fit <- suppressWarnings(do.call(caret::train, args))
   pred <- dplyr::as_tibble(fit$pred) |>
-    dplyr::transmute(Resample, rowIndex, p = CT_win, y = as.integer(obs == "CT_win"))
+    dplyr::transmute(
+      Resample,
+      rowIndex,
+      p = CT_win,
+      y = as.integer(obs == "CT_win")
+    )
   imp <- NULL
-  if (importance) imp <- tryCatch(final_importance(fit, learner, x), error = function(e) NULL)
+  if (importance) {
+    imp <- tryCatch(final_importance(fit, learner, x), error = function(e) NULL)
+  }
   list(
-    learner = learner, pred = pred, best = fit$bestTune,
-    resample = dplyr::as_tibble(fit$resample), imp = imp
+    learner = learner,
+    pred = pred,
+    best = fit$bestTune,
+    resample = dplyr::as_tibble(fit$resample),
+    imp = imp
   )
 }
 
@@ -1250,8 +1824,10 @@ final_importance <- function(fit, learner, x) {
   fm <- fit$finalModel
   if (learner == "glmnet") {
     b <- as.matrix(stats::coef(fm, s = fit$bestTune$lambda))
-    return(dplyr::tibble(feature = rownames(b), value = -b[, 1]) |>
-      dplyr::filter(feature != "(Intercept)"))
+    return(
+      dplyr::tibble(feature = rownames(b), value = -b[, 1]) |>
+        dplyr::filter(feature != "(Intercept)")
+    )
   }
   if (learner %in% c("xgb", "xgb_mono")) {
     X <- as.matrix(x)[, fm$cols, drop = FALSE]
@@ -1287,13 +1863,23 @@ pred_metrics <- function(pred) {
 #                other folds of the same repeat (a "meta-learner").
 # The members' tuning used all folds, so weighted/stacked inherit the same mild optimism
 # as the members' own CV scores; no ensemble ever sees the outcome of the fold it predicts.
-build_ensembles <- function(slims, averages = list(), learn_from = names(slims)) {
-  wide <- purrr::imap(slims, \(s, nm) dplyr::select(s$pred, Resample, rowIndex, y, !!nm := p)) |>
+build_ensembles <- function(
+  slims,
+  averages = list(),
+  learn_from = names(slims)
+) {
+  wide <- purrr::imap(slims, \(s, nm) {
+    dplyr::select(s$pred, Resample, rowIndex, y, !!nm := p)
+  }) |>
     purrr::reduce(dplyr::inner_join, by = c("Resample", "rowIndex", "y")) |>
     dplyr::mutate(rep = sub("^Fold\\d+\\.", "", Resample))
   out <- list()
   for (nm in names(averages)) {
-    out[[nm]] <- dplyr::transmute(wide, Resample, rowIndex, y,
+    out[[nm]] <- dplyr::transmute(
+      wide,
+      Resample,
+      rowIndex,
+      y,
       p = rowMeans(as.matrix(wide[averages[[nm]]]))
     )
   }
@@ -1318,17 +1904,31 @@ build_ensembles <- function(slims, averages = list(), learn_from = names(slims))
       a <- stats::optim(rep(0, length(learn_from)), obj, method = "BFGS")$par
       w <- exp(a) / sum(exp(a))
       w_pred[te] <- as.numeric(P_te %*% w)
-      weights[[rs]] <- dplyr::tibble(Resample = rs, member = learn_from, weight = as.numeric(w))
+      weights[[rs]] <- dplyr::tibble(
+        Resample = rs,
+        member = learn_from,
+        weight = as.numeric(w)
+      )
       L_tr <- as.data.frame(lg(P_tr))
       L_te <- as.data.frame(lg(P_te))
-      meta <- suppressWarnings(stats::glm(y_tr ~ ., family = stats::binomial, data = cbind(y_tr = y_tr, L_tr)))
-      s_pred[te] <- as.numeric(stats::predict(meta, newdata = L_te, type = "response"))
+      meta <- suppressWarnings(stats::glm(
+        y_tr ~ .,
+        family = stats::binomial,
+        data = cbind(y_tr = y_tr, L_tr)
+      ))
+      s_pred[te] <- as.numeric(stats::predict(
+        meta,
+        newdata = L_te,
+        type = "response"
+      ))
     }
     out$weighted <- dplyr::transmute(wide, Resample, rowIndex, y, p = w_pred)
     out$stacked <- dplyr::transmute(wide, Resample, rowIndex, y, p = s_pred)
   }
   res <- purrr::map(out, \(pr) list(pred = pr))
-  if (length(learn_from) >= 2) attr(res, "weights") <- dplyr::bind_rows(weights)
+  if (length(learn_from) >= 2) {
+    attr(res, "weights") <- dplyr::bind_rows(weights)
+  }
   res
 }
 
@@ -1346,9 +1946,12 @@ paired_gain <- function(metrics_long, reference, by = character()) {
     dplyr::filter(!is.na(gain)) |>
     dplyr::group_by(dplyr::across(dplyr::all_of(by)), model, metric) |>
     dplyr::summarise(
-      mean_gain = mean(gain), lo = stats::quantile(gain, 0.1),
+      mean_gain = mean(gain),
+      lo = stats::quantile(gain, 0.1),
       hi = stats::quantile(gain, 0.9),
-      share_better = mean(if (dplyr::cur_group()$metric == "ROC") gain > 0 else gain < 0),
+      share_better = mean(
+        if (dplyr::cur_group()$metric == "ROC") gain > 0 else gain < 0
+      ),
       p_value = tryCatch(stats::t.test(gain)$p.value, error = \(e) NA_real_),
       .groups = "drop"
     )
@@ -1376,7 +1979,8 @@ cached <- function(file, inputs = character(), key = NULL, expr) {
   if (file.exists(file)) {
     obj <- readRDS(file)
     if (identical(obj$key, key)) {
-      if (is.null(obj$md5)) { # legacy cache file
+      if (is.null(obj$md5)) {
+        # legacy cache file
         saveRDS(list(key = key, md5 = md5, value = obj$value), file)
         return(obj$value)
       }

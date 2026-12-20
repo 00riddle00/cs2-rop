@@ -42,23 +42,35 @@ map_summary <- rounds_clean %>%
 team_side_rounds <- bind_rows(
   rounds_clean %>%
     transmute(
-      match_id, round_num, map,
+      match_id,
+      round_num,
+      map,
       team = ct_team,
       side = "CT",
       side_won = winner_side == "counter-terrorist",
       team_won_round = winner_team == ct_team,
-      winner_side, winner_team, reason_name,
-      round_duration_s, is_overtime, is_pistol_round
+      winner_side,
+      winner_team,
+      reason_name,
+      round_duration_s,
+      is_overtime,
+      is_pistol_round
     ),
   rounds_clean %>%
     transmute(
-      match_id, round_num, map,
+      match_id,
+      round_num,
+      map,
       team = t_team,
       side = "T",
       side_won = winner_side == "terrorist",
       team_won_round = winner_team == t_team,
-      winner_side, winner_team, reason_name,
-      round_duration_s, is_overtime, is_pistol_round
+      winner_side,
+      winner_team,
+      reason_name,
+      round_duration_s,
+      is_overtime,
+      is_pistol_round
     )
 ) %>%
   filter(!is.na(team), team != "")
@@ -84,10 +96,12 @@ side_outcome_summary <- rounds_clean %>%
   group_by(map, winner_side) %>%
   summarise(
     rounds = n(),
-    pct_of_map_rounds = 100 * n() / sum(
-      rounds_clean$map == first(map),
-      na.rm = TRUE
-    ),
+    pct_of_map_rounds = 100 *
+      n() /
+      sum(
+        rounds_clean$map == first(map),
+        na.rm = TRUE
+      ),
     .groups = "drop"
   )
 
@@ -117,10 +131,22 @@ print(team_round_outcomes)
 
 # Save outputs for later analysis
 write_csv(map_summary, "descriptive_map_summary.csv")
-write_csv(team_map_side_summary, "../data/analysis/descriptive_team_map_side_summary.csv")
-write_csv(side_outcome_summary, "../data/analysis/descriptive_side_outcomes.csv")
-write_csv(win_condition_summary, "../data/analysis/descriptive_win_conditions.csv")
-write_csv(team_round_outcomes, "../data/analysis/descriptive_team_round_outcomes.csv")
+write_csv(
+  team_map_side_summary,
+  "../data/analysis/descriptive_team_map_side_summary.csv"
+)
+write_csv(
+  side_outcome_summary,
+  "../data/analysis/descriptive_side_outcomes.csv"
+)
+write_csv(
+  win_condition_summary,
+  "../data/analysis/descriptive_win_conditions.csv"
+)
+write_csv(
+  team_round_outcomes,
+  "../data/analysis/descriptive_team_round_outcomes.csv"
+)
 
 # ============================================================
 # DESCRIPTIVE STATISTICS: VISUALISATIONS AND PDF EXPORT
@@ -131,16 +157,20 @@ library(scales)
 
 # Load descriptive statistics CSV files
 map_summary <- read_csv("descriptive_map_summary.csv", show_col_types = FALSE)
-team_map_side_summary <- read_csv("../data/analysis/descriptive_team_map_side_summary.csv",
+team_map_side_summary <- read_csv(
+  "../data/analysis/descriptive_team_map_side_summary.csv",
   show_col_types = FALSE
 )
-side_outcome_summary <- read_csv("../data/analysis/descriptive_side_outcomes.csv",
+side_outcome_summary <- read_csv(
+  "../data/analysis/descriptive_side_outcomes.csv",
   show_col_types = FALSE
 )
-win_condition_summary <- read_csv("../data/analysis/descriptive_win_conditions.csv",
+win_condition_summary <- read_csv(
+  "../data/analysis/descriptive_win_conditions.csv",
   show_col_types = FALSE
 )
-team_round_outcomes <- read_csv("../data/analysis/descriptive_team_round_outcomes.csv",
+team_round_outcomes <- read_csv(
+  "../data/analysis/descriptive_team_round_outcomes.csv",
   show_col_types = FALSE
 )
 
@@ -178,7 +208,8 @@ p2 <- ggplot(
   team_map_side_summary,
   aes(
     x = reorder(team, side_round_win_pct),
-    y = side_round_win_pct, fill = side
+    y = side_round_win_pct,
+    fill = side
   )
 ) +
   geom_col() +
@@ -217,11 +248,13 @@ p4 <- ggplot(
 ) +
   geom_col() +
   geom_text(
-    aes(label = if_else(
-      pct_of_map_rounds >= 4,
-      sprintf("%.1f%%", pct_of_map_rounds),
-      ""
-    )),
+    aes(
+      label = if_else(
+        pct_of_map_rounds >= 4,
+        sprintf("%.1f%%", pct_of_map_rounds),
+        ""
+      )
+    ),
     position = position_stack(vjust = 0.5),
     size = 3
   ) +
@@ -261,27 +294,42 @@ print(p4)
 print(p5)
 
 # Export each distinct plot to its own PDF
-ggsave("../reports/figures/01_map_round_wins.pdf",
+ggsave(
+  "../reports/figures/01_map_round_wins.pdf",
   plot = p1,
-  device = "pdf", width = 11, height = 8.5
+  device = "pdf",
+  width = 11,
+  height = 8.5
 )
 
-ggsave("../reports/figures/02_team_performance.pdf",
+ggsave(
+  "../reports/figures/02_team_performance.pdf",
   plot = p2,
-  device = "pdf", width = 14, height = 10
+  device = "pdf",
+  width = 14,
+  height = 10
 )
 
-ggsave("../reports/figures/03_side_outcomes.pdf",
+ggsave(
+  "../reports/figures/03_side_outcomes.pdf",
   plot = p3,
-  device = "pdf", width = 11, height = 8.5
+  device = "pdf",
+  width = 11,
+  height = 8.5
 )
 
-ggsave("../reports/figures/04_win_conditions.pdf",
+ggsave(
+  "../reports/figures/04_win_conditions.pdf",
   plot = p4,
-  device = "pdf", width = 14, height = 8.5
+  device = "pdf",
+  width = 14,
+  height = 8.5
 )
 
-ggsave("../reports/figures/05_team_round_wins.pdf",
+ggsave(
+  "../reports/figures/05_team_round_wins.pdf",
   plot = p5,
-  device = "pdf", width = 14, height = 10
+  device = "pdf",
+  width = 14,
+  height = 10
 )

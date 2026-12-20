@@ -16,10 +16,15 @@ for (x in unique(test_round$match_id)) {
     y <- z + offset
     if (temp[z, "winner_team"] == temp[z - 1, "winner_team"]) {
       if (temp[z, "winner_team"] == team_t_start) {
-        test_round[y, "t_start_streak"] <- test_round[y - 1, "t_start_streak"] + 1
+        test_round[y, "t_start_streak"] <- test_round[y - 1, "t_start_streak"] +
+          1
         test_round[y, "ct_start_streak"] <- 0
       } else {
-        test_round[y, "ct_start_streak"] <- test_round[y - 1, "ct_start_streak"] + 1
+        test_round[y, "ct_start_streak"] <- test_round[
+          y - 1,
+          "ct_start_streak"
+        ] +
+          1
         test_round[y, "t_start_streak"] <- 0
       }
     } else {
@@ -32,5 +37,6 @@ for (x in unique(test_round$match_id)) {
   }
   offset <- offset + nrow(temp)
 }
-winstreaks <- test_round %>% select(match_id, round_num, ct_team, t_team, t_start_streak, ct_start_streak)
+winstreaks <- test_round %>%
+  select(match_id, round_num, ct_team, t_team, t_start_streak, ct_start_streak)
 write_csv(winstreaks, "data/analysis/winstreaks.csv")

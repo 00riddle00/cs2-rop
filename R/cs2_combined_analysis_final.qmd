@@ -27,11 +27,16 @@ library(scales)
 
 # Paths from the repository root (found from cs2-rop.Rproj), whichever folder the report is
 # rendered from, so figures always land in reports/figures/cs2_combined_analysis.
-if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org")
+if (!requireNamespace("here", quietly = TRUE)) {
+  install.packages("here", repos = "https://cloud.r-project.org")
+}
 project_dir <- here::here()
 rounds_file <- file.path(project_dir, "data/analysis/rounds.parquet")
 states_file <- file.path(project_dir, "data/analysis/round_states.parquet")
-enriched_file <- file.path(project_dir, "data/analysis/round_states_enriched.parquet")
+enriched_file <- file.path(
+  project_dir,
+  "data/analysis/round_states_enriched.parquet"
+)
 figures_dir <- file.path(project_dir, "reports/figures/cs2_combined_analysis")
 tables_dir <- file.path(project_dir, "data/analysis/cs2_combined_analysis")
 dir.create(figures_dir, showWarnings = FALSE, recursive = TRUE)
@@ -54,8 +59,11 @@ show_table <- function(x, digits = 2) {
   # Use LaTeX tables for PDF output. Long tables can continue across pages.
   knitr::kable(
     x,
-    digits = digits, format = "latex", booktabs = TRUE,
-    longtable = nrow(x) > 25, row.names = FALSE
+    digits = digits,
+    format = "latex",
+    booktabs = TRUE,
+    longtable = nrow(x) > 25,
+    row.names = FALSE
   )
 }
 
@@ -69,9 +77,12 @@ pdf_table_note <- function(csv_name) {
   )
 }
 save_pdf <- function(plot, filename, width = 9, height = 6) {
-  ggsave(file.path(figures_dir, filename),
+  ggsave(
+    file.path(figures_dir, filename),
     plot = plot,
-    width = width, height = height, device = "pdf"
+    width = width,
+    height = height,
+    device = "pdf"
   )
 }
 theme_set(theme_minimal(base_size = 11))
@@ -108,7 +119,8 @@ dataset_overview <- tibble(
   rows = c(nrow(rounds), nrow(round_states), nrow(round_states_enriched)),
   columns = c(ncol(rounds), ncol(round_states), ncol(round_states_enriched)),
   missing_cells = c(
-    sum(is.na(rounds)), sum(is.na(round_states)),
+    sum(is.na(rounds)),
+    sum(is.na(round_states)),
     sum(is.na(round_states_enriched))
   ),
   unique_matches = c(
@@ -142,7 +154,8 @@ state_cols <- tibble(
 column_overview <- full_join(round_cols, state_cols, by = "column") |>
   mutate(
     dataset = case_when(
-      !is.na(rounds_type) & !is.na(round_states_type) ~ "Both rounds and round_states",
+      !is.na(rounds_type) &
+        !is.na(round_states_type) ~ "Both rounds and round_states",
       !is.na(rounds_type) ~ "rounds",
       TRUE ~ "round_states"
     ),
@@ -207,19 +220,25 @@ round_key_check <- rounds |>
   count(match_id, map, round_num, name = "rows_per_round") |>
   filter(rows_per_round > 1)
 tibble(duplicate_round_keys = nrow(round_key_check)) |> show_table()
-if (nrow(round_key_check) > 0) show_table(round_key_check)
+if (nrow(round_key_check) > 0) {
+  show_table(round_key_check)
+}
 
 rounds_per_match <- rounds |>
   distinct(match_id, map, round_num) |>
   count(match_id, map, name = "rounds_in_match")
-show_table(rounds_per_match |> summarise(
-  matches = n(), min_rounds = min(rounds_in_match),
-  q1_rounds = quantile(rounds_in_match, .25),
-  median_rounds = median(rounds_in_match),
-  mean_rounds = mean(rounds_in_match),
-  q3_rounds = quantile(rounds_in_match, .75),
-  max_rounds = max(rounds_in_match)
-))
+show_table(
+  rounds_per_match |>
+    summarise(
+      matches = n(),
+      min_rounds = min(rounds_in_match),
+      q1_rounds = quantile(rounds_in_match, .25),
+      median_rounds = median(rounds_in_match),
+      mean_rounds = mean(rounds_in_match),
+      q3_rounds = quantile(rounds_in_match, .75),
+      max_rounds = max(rounds_in_match)
+    )
+)
 ```
 
 ### Round summary by map
@@ -244,8 +263,12 @@ rounds_by_map <- rounds |>
 
 rounds_by_map_pdf <- rounds_by_map |>
   select(
-    map, matches, rounds, planted_pct,
-    mean_duration_s, median_duration_s
+    map,
+    matches,
+    rounds,
+    planted_pct,
+    mean_duration_s,
+    median_duration_s
   ) |>
   rename(
     Map = map,
@@ -272,7 +295,9 @@ save_csv(rounds_by_map, "qmd_rounds_by_map.csv")
 ```{r}
 p_duration <- ggplot(rounds, aes(x = round_duration_s, colour = map)) +
   geom_histogram(
-    bins = 30, fill = "#f7f3eb", linewidth = 0.65,
+    bins = 30,
+    fill = "#f7f3eb",
+    linewidth = 0.65,
     position = "identity"
   ) +
   scale_colour_manual(values = c(Dust2 = "#4a7fb5", Mirage = "#d9a03f")) +
@@ -291,17 +316,22 @@ side_distribution <- rounds |>
   group_by(map) |>
   summarise(
     CT = mean(ct_win, na.rm = TRUE) * 100,
-    T = mean(!ct_win, na.rm = TRUE) * 100, .groups = "drop"
+    T = mean(!ct_win, na.rm = TRUE) * 100,
+    .groups = "drop"
   ) |>
   pivot_longer(c(CT, T), names_to = "side", values_to = "percentage")
 p_side <- ggplot(side_distribution, aes(map, percentage, fill = side)) +
   geom_col(width = .68) +
-  geom_text(aes(label = sprintf("%.1f%%", percentage)),
-    position = position_stack(vjust = .5), size = 3, colour = "black"
+  geom_text(
+    aes(label = sprintf("%.1f%%", percentage)),
+    position = position_stack(vjust = .5),
+    size = 3,
+    colour = "black"
   ) +
   scale_fill_manual(values = c(CT = "#4a7fb5", T = "#d9a03f")) +
   scale_y_continuous(
-    limits = c(0, 100), labels = \(x) paste0(x, "%"),
+    limits = c(0, 100),
+    labels = \(x) paste0(x, "%"),
     expand = c(0, 0)
   ) +
   scale_fill_manual(values = c(T = "#d9a03f", CT = "#4a7fb5")) +
@@ -320,9 +350,16 @@ win_condition_summary <- rounds |>
   summarise(rounds = n(), .groups = "drop_last") |>
   mutate(pct_of_map_rounds = 100 * rounds / sum(rounds)) |>
   ungroup() |>
-  mutate(reason_label = if_else(is.na(reason_name), "NA", as.character(reason_name)))
-show_table(win_condition_summary |> select(map, reason_label, rounds, pct_of_map_rounds))
-save_csv(win_condition_summary |> select(map, reason_label, rounds, pct_of_map_rounds), "qmd_win_condition_summary.csv")
+  mutate(
+    reason_label = if_else(is.na(reason_name), "NA", as.character(reason_name))
+  )
+show_table(
+  win_condition_summary |> select(map, reason_label, rounds, pct_of_map_rounds)
+)
+save_csv(
+  win_condition_summary |> select(map, reason_label, rounds, pct_of_map_rounds),
+  "qmd_win_condition_summary.csv"
+)
 
 condition_palette <- c(
   bomb_defused = "#6f879d",
@@ -333,8 +370,12 @@ condition_palette <- c(
   terrorists_win = "#b97862"
 )
 condition_labels <- c(
-  bomb_defused = "Bomb Defused", ct_win = "CT Win", "NA" = "N/A",
-  target_bombed = "Target Bombed", target_saved = "Target Saved", terrorists_win = "Terrorist Win"
+  bomb_defused = "Bomb Defused",
+  ct_win = "CT Win",
+  "NA" = "N/A",
+  target_bombed = "Target Bombed",
+  target_saved = "Target Saved",
+  terrorists_win = "Terrorist Win"
 )
 p_conditions <- ggplot(
   win_condition_summary,
@@ -342,22 +383,31 @@ p_conditions <- ggplot(
 ) +
   geom_col(width = .68) +
   scale_fill_manual(
-    values = condition_palette, na.value = "#9a9b70",
+    values = condition_palette,
+    na.value = "#9a9b70",
     labels = \(x) unname(condition_labels[x])
   ) +
   geom_text(
-    aes(label = if_else(pct_of_map_rounds >= 5,
-      sprintf("%.1f%%", pct_of_map_rounds), ""
-    )),
-    position = position_stack(vjust = .5), size = 3, colour = "black"
+    aes(
+      label = if_else(
+        pct_of_map_rounds >= 5,
+        sprintf("%.1f%%", pct_of_map_rounds),
+        ""
+      )
+    ),
+    position = position_stack(vjust = .5),
+    size = 3,
+    colour = "black"
   ) +
   scale_y_continuous(
-    limits = c(0, 100), labels = \(x) paste0(x, "%"),
+    limits = c(0, 100),
+    labels = \(x) paste0(x, "%"),
     expand = c(0, 0)
   ) +
   labs(
     x = NULL,
-    y = "Share of rounds", fill = "Win condition"
+    y = "Share of rounds",
+    fill = "Win condition"
   )
 p_conditions
 save_pdf(p_conditions, "03_win_condition_distribution.pdf", 4.4, 2.8)
@@ -369,22 +419,39 @@ Each round contributes one observation for each participating team, assigned to 
 
 ```{r}
 team_side_rounds <- bind_rows(
-  rounds |> transmute(match_id, round_num, map,
-    team = ct_team, side = "CT",
-    side_won = ct_win %in% TRUE, winner_team, round_duration_s,
-    is_pistol_round, is_overtime
-  ),
-  rounds |> transmute(match_id, round_num, map,
-    team = t_team, side = "T",
-    side_won = ct_win %in% FALSE, winner_team, round_duration_s,
-    is_pistol_round, is_overtime
-  )
+  rounds |>
+    transmute(
+      match_id,
+      round_num,
+      map,
+      team = ct_team,
+      side = "CT",
+      side_won = ct_win %in% TRUE,
+      winner_team,
+      round_duration_s,
+      is_pistol_round,
+      is_overtime
+    ),
+  rounds |>
+    transmute(
+      match_id,
+      round_num,
+      map,
+      team = t_team,
+      side = "T",
+      side_won = ct_win %in% FALSE,
+      winner_team,
+      round_duration_s,
+      is_pistol_round,
+      is_overtime
+    )
 ) |>
   filter(!is.na(team), team != "")
 team_map_side_summary <- team_side_rounds |>
   group_by(map, team, side) |>
   summarise(
-    matches = n_distinct(match_id), rounds_played = n(),
+    matches = n_distinct(match_id),
+    rounds_played = n(),
     rounds_won_on_side = sum(side_won, na.rm = TRUE),
     side_round_win_pct = 100 * mean(side_won, na.rm = TRUE),
     mean_round_duration_s = mean(round_duration_s, na.rm = TRUE),
@@ -396,8 +463,13 @@ team_map_side_summary <- team_side_rounds |>
 team_map_side_summary_pdf <- team_map_side_summary |>
   arrange(map, team, side) |>
   select(
-    map, team, side, matches, rounds_played,
-    rounds_won_on_side, side_round_win_pct
+    map,
+    team,
+    side,
+    matches,
+    rounds_played,
+    rounds_won_on_side,
+    side_round_win_pct
   ) |>
   rename(
     `Map` = map,
@@ -419,7 +491,8 @@ p_team_side <- ggplot(
   team_map_side_summary,
   aes(
     x = reorder(team, side_round_win_pct),
-    y = side_round_win_pct, fill = side
+    y = side_round_win_pct,
+    fill = side
   )
 ) +
   geom_col(position = position_dodge(width = .8), width = .7) +
@@ -451,15 +524,18 @@ p_team_wins <- ggplot(
   team_round_outcomes,
   aes(
     x = reorder(winner_team, rounds_won),
-    y = pct_of_recorded_round_wins, fill = map
+    y = pct_of_recorded_round_wins,
+    fill = map
   )
 ) +
   geom_col() +
   scale_fill_manual(values = c("Dust2" = "#B86F5C", "Mirage" = "#5E8C8A")) +
   coord_flip() +
   facet_wrap(~map, scales = "free_y") +
-  geom_text(aes(label = sprintf("%.1f%%", pct_of_recorded_round_wins)),
-    hjust = -.12, size = 3
+  geom_text(
+    aes(label = sprintf("%.1f%%", pct_of_recorded_round_wins)),
+    hjust = -.12,
+    size = 3
   ) +
   scale_y_continuous(
     expand = expansion(mult = c(0, .18)),
@@ -477,20 +553,28 @@ save_pdf(p_team_wins, "05_team_round_win_share.pdf", 12, 9)
 ```{r}
 snapshots_per_round <- round_states |>
   count(match_id, map, round_num, name = "snapshots")
-show_table(snapshots_per_round |> summarise(
-  rounds = n(), min_snapshots = min(snapshots),
-  q1_snapshots = quantile(snapshots, .25),
-  median_snapshots = median(snapshots),
-  mean_snapshots = mean(snapshots),
-  q3_snapshots = quantile(snapshots, .75),
-  max_snapshots = max(snapshots)
-))
+show_table(
+  snapshots_per_round |>
+    summarise(
+      rounds = n(),
+      min_snapshots = min(snapshots),
+      q1_snapshots = quantile(snapshots, .25),
+      median_snapshots = median(snapshots),
+      mean_snapshots = mean(snapshots),
+      q3_snapshots = quantile(snapshots, .75),
+      max_snapshots = max(snapshots)
+    )
+)
 save_csv(snapshots_per_round, "qmd_snapshots_per_round.csv")
-show_table(round_states |> summarise(
-  snapshots = n(), min_seconds = min(seconds, na.rm = TRUE),
-  median_seconds = median(seconds, na.rm = TRUE),
-  max_seconds = max(seconds, na.rm = TRUE)
-))
+show_table(
+  round_states |>
+    summarise(
+      snapshots = n(),
+      min_seconds = min(seconds, na.rm = TRUE),
+      median_seconds = median(seconds, na.rm = TRUE),
+      max_seconds = max(seconds, na.rm = TRUE)
+    )
+)
 ```
 
 ### Alive-player advantage heatmap
@@ -501,14 +585,22 @@ Each round is counted once per distinct alive-count combination it passed throug
 alive <- round_states |>
   distinct(map, match_id, round_num, ct_alive, t_alive, ct_win) |>
   group_by(map, ct_alive, t_alive) |>
-  summarise(ct_win_rate = mean(ct_win, na.rm = TRUE), n = n(), .groups = "drop") |>
+  summarise(
+    ct_win_rate = mean(ct_win, na.rm = TRUE),
+    n = n(),
+    .groups = "drop"
+  ) |>
   filter(n >= 20)
 p_alive <- ggplot(alive, aes(t_alive, ct_alive, fill = ct_win_rate)) +
   geom_tile(colour = "white") +
   geom_text(aes(label = sprintf("%.0f%%", 100 * ct_win_rate)), size = 2.8) +
   scale_fill_gradient2(
-    low = "#d9a03f", mid = "white", high = "#4a7fb5",
-    midpoint = .5, limits = c(0, 1), labels = percent
+    low = "#d9a03f",
+    mid = "white",
+    high = "#4a7fb5",
+    midpoint = .5,
+    limits = c(0, 1),
+    labels = percent
   ) +
   scale_x_continuous(breaks = 0:5) +
   scale_y_continuous(breaks = 0:5) +
@@ -516,7 +608,8 @@ p_alive <- ggplot(alive, aes(t_alive, ct_alive, fill = ct_win_rate)) +
   facet_wrap(~map) +
   labs(
     x = "T players alive",
-    y = "CT players alive", fill = "CT win rate",
+    y = "CT players alive",
+    fill = "CT win rate",
     caption = "Cells with fewer than 20 rounds are omitted."
   )
 p_alive
@@ -553,8 +646,10 @@ save_csv(round_end_summary, "qmd_round_end_summary.csv")
 
 round_end_long <- round_end |>
   select(map, match_id, round_num, ct_alive, t_alive, ct_hp, t_hp) |>
-  pivot_longer(c(ct_alive, t_alive, ct_hp, t_hp),
-    names_to = "measure", values_to = "value"
+  pivot_longer(
+    c(ct_alive, t_alive, ct_hp, t_hp),
+    names_to = "measure",
+    values_to = "value"
   ) |>
   mutate(
     side = if_else(str_starts(measure, "ct_"), "CT", "T"),
@@ -591,8 +686,11 @@ p_alive_dist <- ggplot(
   geom_col(position = "dodge") +
   facet_wrap(~map) +
   scale_fill_manual(values = c(CT = "#4a7fb5", T = "#d9a03f")) +
-  geom_text(aes(label = if_else(pct >= 4, sprintf("%.1f%%", pct), "")),
-    position = position_dodge(width = .9), vjust = -.25, size = 2.8
+  geom_text(
+    aes(label = if_else(pct >= 4, sprintf("%.1f%%", pct), "")),
+    position = position_dodge(width = .9),
+    vjust = -.25,
+    size = 2.8
   ) +
   scale_y_continuous(
     labels = \(x) paste0(x, "%"),
@@ -626,8 +724,13 @@ save_csv(enriched_checks, "qmd_enriched_data_checks.csv")
 # Count distinct round keys present in the enriched table but absent from rounds.
 round_key_cols <- c("match_id", "map", "round_num")
 round_keys <- rounds |> distinct(across(all_of(round_key_cols)))
-enriched_keys <- round_states_enriched |> distinct(across(all_of(round_key_cols)))
-enriched_rounds_not_in_rounds <- anti_join(enriched_keys, round_keys, by = round_key_cols) |>
+enriched_keys <- round_states_enriched |>
+  distinct(across(all_of(round_key_cols)))
+enriched_rounds_not_in_rounds <- anti_join(
+  enriched_keys,
+  round_keys,
+  by = round_key_cols
+) |>
   nrow()
 join_validation <- tibble(
   check = "enriched_rounds_not_in_rounds",
@@ -649,9 +752,16 @@ This check counts how many rounds contain more than one distinct non-missing val
 ```{r}
 constant_check_fields <- intersect(
   c(
-    "winner_side", "winner_team", "reason_name", "is_overtime",
-    "is_pistol_round", "bomb_planted", "ct_buy_type", "t_buy_type",
-    "first_death_side", "round_duration_s"
+    "winner_side",
+    "winner_team",
+    "reason_name",
+    "is_overtime",
+    "is_pistol_round",
+    "bomb_planted",
+    "ct_buy_type",
+    "t_buy_type",
+    "first_death_side",
+    "round_duration_s"
   ),
   names(round_states_enriched)
 )
@@ -659,7 +769,9 @@ round_constant_checks <- map_dfr(constant_check_fields, function(field_name) {
   per_round <- round_states_enriched |>
     group_by(match_id, map, round_num) |>
     summarise(
-      distinct_nonmissing_values = n_distinct(.data[[field_name]][!is.na(.data[[field_name]])]),
+      distinct_nonmissing_values = n_distinct(.data[[field_name]][
+        !is.na(.data[[field_name]])
+      ]),
       .groups = "drop"
     )
   tibble(
@@ -679,7 +791,10 @@ save_csv(round_constant_checks, "qmd_round_constant_checks.csv")
 ```
 
 ```{r}
-missing_enriched <- missing_by_dataset(round_states_enriched, "round_states_enriched")
+missing_enriched <- missing_by_dataset(
+  round_states_enriched,
+  "round_states_enriched"
+)
 show_table(missing_enriched)
 save_csv(missing_enriched, "qmd_missing_values_enriched.csv")
 ```
@@ -700,10 +815,14 @@ save_csv(plant_summary, "qmd_bomb_plant_summary.csv")
 
 p_plant <- ggplot(plant_summary, aes(map, plant_rate_pct, fill = map)) +
   geom_col(width = .65) +
-  scale_fill_manual(values = c("Dust2" = "#B86F5C", "Mirage" = "#5E8C8A"), guide = "none") +
+  scale_fill_manual(
+    values = c("Dust2" = "#B86F5C", "Mirage" = "#5E8C8A"),
+    guide = "none"
+  ) +
   geom_text(aes(label = sprintf("%.1f%%", plant_rate_pct)), vjust = -.35) +
   scale_y_continuous(
-    limits = c(0, 100), labels = \(x) paste0(x, "%"),
+    limits = c(0, 100),
+    labels = \(x) paste0(x, "%"),
     expand = expansion(mult = c(0, .08))
   ) +
   labs(x = NULL, y = "Rounds with a plant (%)")
@@ -721,17 +840,22 @@ save_csv(plant_site, "qmd_plant_site_distribution.csv")
 
 p_site <- ggplot(plant_site, aes(map, pct, fill = as.character(plant_site))) +
   geom_col(width = .68) +
-  geom_text(aes(label = sprintf("%.1f%%", pct)),
-    position = position_stack(vjust = .5), colour = "white", fontface = "bold"
+  geom_text(
+    aes(label = sprintf("%.1f%%", pct)),
+    position = position_stack(vjust = .5),
+    colour = "white",
+    fontface = "bold"
   ) +
   scale_fill_manual(values = c("A" = "#B86F5C", "B" = "#5E8C8A")) +
   scale_y_continuous(
-    limits = c(0, 100), labels = \(x) paste0(x, "%"),
+    limits = c(0, 100),
+    labels = \(x) paste0(x, "%"),
     expand = c(0, 0)
   ) +
   labs(
     x = NULL,
-    y = "Share of planted rounds (%)", fill = "Site"
+    y = "Share of planted rounds (%)",
+    fill = "Site"
   )
 p_site
 save_pdf(p_site, "10_bomb_plant_site_distribution.pdf", 7, 5)
@@ -741,11 +865,16 @@ save_pdf(p_site, "10_bomb_plant_site_distribution.pdf", 7, 5)
 
 ```{r}
 plant_outcomes <- rounds |>
-  mutate(plant_status = case_when(
-    bomb_planted %in% TRUE ~ paste("Planted", coalesce(as.character(plant_site), "unknown site")),
-    bomb_planted %in% FALSE ~ "Not planted",
-    TRUE ~ "Unknown"
-  )) |>
+  mutate(
+    plant_status = case_when(
+      bomb_planted %in% TRUE ~ paste(
+        "Planted",
+        coalesce(as.character(plant_site), "unknown site")
+      ),
+      bomb_planted %in% FALSE ~ "Not planted",
+      TRUE ~ "Unknown"
+    )
+  ) |>
   group_by(map, plant_status) |>
   summarise(
     rounds = n(),
@@ -761,18 +890,23 @@ p_plant_outcome <- ggplot(
 ) +
   geom_col(show.legend = FALSE) +
   facet_wrap(~map) +
-  scale_fill_manual(values = c(
-    "Not planted" = "#8C9A7A",
-    "Planted A" = "#5E8C8A",
-    "Planted B" = "#B86F5C",
-    "Planted unknown site" = "#A68B2D",
-    "Unknown" = "#9A9B70"
-  )) +
-  geom_text(aes(label = sprintf("%.1f%% (n=%d)", t_win_pct, rounds)),
-    vjust = -.3, size = 3
+  scale_fill_manual(
+    values = c(
+      "Not planted" = "#8C9A7A",
+      "Planted A" = "#5E8C8A",
+      "Planted B" = "#B86F5C",
+      "Planted unknown site" = "#A68B2D",
+      "Unknown" = "#9A9B70"
+    )
+  ) +
+  geom_text(
+    aes(label = sprintf("%.1f%% (n=%d)", t_win_pct, rounds)),
+    vjust = -.3,
+    size = 3
   ) +
   scale_y_continuous(
-    limits = c(0, 100), labels = \(x) paste0(x, "%"),
+    limits = c(0, 100),
+    labels = \(x) paste0(x, "%"),
     expand = expansion(mult = c(0, .1))
   ) +
   labs(x = NULL, y = "T round wins (%)") +
@@ -800,7 +934,9 @@ post_plant_timing <- round_states_enriched |>
   ungroup() |>
   select(match_id, map, round_num, seconds_since_plant, reason_name)
 
-plant_timing_summary <- inner_join(plant_timing, post_plant_timing,
+plant_timing_summary <- inner_join(
+  plant_timing,
+  post_plant_timing,
   by = c("match_id", "map", "round_num")
 ) |>
   group_by(map, reason_name) |>
@@ -810,31 +946,61 @@ plant_timing_summary <- inner_join(plant_timing, post_plant_timing,
     median_seconds_after_plant = median(seconds_since_plant, na.rm = TRUE),
     .groups = "drop"
   ) |>
-  mutate(reason_label = if_else(is.na(reason_name), "NA", as.character(reason_name)))
-show_table(plant_timing_summary |> select(
-  map, reason_label, planted_rounds,
-  median_seconds_until_plant,
-  median_seconds_after_plant
-))
-save_csv(plant_timing_summary |> select(
-  map, reason_label, planted_rounds,
-  median_seconds_until_plant,
-  median_seconds_after_plant
-), "qmd_plant_timing_summary.csv")
+  mutate(
+    reason_label = if_else(is.na(reason_name), "NA", as.character(reason_name))
+  )
+show_table(
+  plant_timing_summary |>
+    select(
+      map,
+      reason_label,
+      planted_rounds,
+      median_seconds_until_plant,
+      median_seconds_after_plant
+    )
+)
+save_csv(
+  plant_timing_summary |>
+    select(
+      map,
+      reason_label,
+      planted_rounds,
+      median_seconds_until_plant,
+      median_seconds_after_plant
+    ),
+  "qmd_plant_timing_summary.csv"
+)
 
 timing_long <- plant_timing_summary |>
-  select(map, reason_label, median_seconds_until_plant, median_seconds_after_plant) |>
-  pivot_longer(starts_with("median_seconds"),
-    names_to = "timing", values_to = "median_seconds"
+  select(
+    map,
+    reason_label,
+    median_seconds_until_plant,
+    median_seconds_after_plant
   ) |>
-  mutate(timing = recode(timing,
-    median_seconds_until_plant = "Until plant",
-    median_seconds_after_plant = "After plant"
-  ))
-p_timing <- ggplot(timing_long, aes(reason_label, median_seconds, fill = reason_label)) +
+  pivot_longer(
+    starts_with("median_seconds"),
+    names_to = "timing",
+    values_to = "median_seconds"
+  ) |>
+  mutate(
+    timing = recode(
+      timing,
+      median_seconds_until_plant = "Until plant",
+      median_seconds_after_plant = "After plant"
+    )
+  )
+p_timing <- ggplot(
+  timing_long,
+  aes(reason_label, median_seconds, fill = reason_label)
+) +
   geom_col(show.legend = FALSE) +
   scale_fill_manual(values = condition_palette, na.value = "#8C9A7A") +
-  geom_text(aes(label = sprintf("%.1f s", median_seconds)), vjust = -.3, size = 2.8) +
+  geom_text(
+    aes(label = sprintf("%.1f s", median_seconds)),
+    vjust = -.3,
+    size = 2.8
+  ) +
   facet_grid(timing ~ map, scales = "free_y") +
   scale_y_continuous(expand = expansion(mult = c(0, .15))) +
   labs(x = "Round outcome", y = "Median time (seconds)") +
@@ -847,27 +1013,40 @@ save_pdf(p_timing, "12_bomb_plant_timing.pdf", 11, 7)
 
 ```{r}
 buy_levels <- c("pistol", "eco", "force", "full")
-buy_levels <- c(buy_levels, setdiff(
-  unique(c(rounds$ct_buy_type, rounds$t_buy_type)),
-  c(buy_levels, NA)
-))
+buy_levels <- c(
+  buy_levels,
+  setdiff(
+    unique(c(rounds$ct_buy_type, rounds$t_buy_type)),
+    c(buy_levels, NA)
+  )
+)
 buy <- rounds |>
   filter(!is.na(ct_buy_type), !is.na(t_buy_type)) |>
-  mutate(across(c(ct_buy_type, t_buy_type), \(x) factor(x, levels = buy_levels))) |>
+  mutate(across(c(ct_buy_type, t_buy_type), \(x) {
+    factor(x, levels = buy_levels)
+  })) |>
   group_by(ct_buy_type, t_buy_type) |>
   summarise(ct_win_rate = mean(ct_win, na.rm = TRUE), n = n(), .groups = "drop")
 show_table(buy)
 save_csv(buy, "qmd_buy_type_matchup.csv")
 p_buy <- ggplot(buy, aes(t_buy_type, ct_buy_type, fill = ct_win_rate)) +
   geom_tile(colour = "white") +
-  geom_text(aes(label = sprintf("%.0f%%\nn=%d", 100 * ct_win_rate, n)), size = 3) +
+  geom_text(
+    aes(label = sprintf("%.0f%%\nn=%d", 100 * ct_win_rate, n)),
+    size = 3
+  ) +
   scale_fill_gradient2(
-    low = "#d9a03f", mid = "white", high = "#4a7fb5",
-    midpoint = .5, limits = c(0, 1), labels = percent
+    low = "#d9a03f",
+    mid = "white",
+    high = "#4a7fb5",
+    midpoint = .5,
+    limits = c(0, 1),
+    labels = percent
   ) +
   labs(
     x = "T buy type",
-    y = "CT buy type", fill = "CT win rate",
+    y = "CT buy type",
+    fill = "CT win rate",
     caption = "Buy types are recorded at freeze end; missing buy types are excluded."
   )
 p_buy
@@ -897,7 +1076,8 @@ alive_outcome_30s <- state_at_30s |>
   filter(!is.na(ct_win), !is.na(alive_advantage)) |>
   group_by(alive_advantage) |>
   summarise(
-    rounds = n(), ct_win_pct = 100 * mean(ct_win, na.rm = TRUE),
+    rounds = n(),
+    ct_win_pct = 100 * mean(ct_win, na.rm = TRUE),
     .groups = "drop"
   )
 show_table(alive_outcome_30s)
@@ -908,16 +1088,20 @@ p_alive_30 <- ggplot(
   aes(alive_advantage, ct_win_pct, fill = alive_advantage)
 ) +
   geom_col(show.legend = FALSE) +
-  scale_fill_manual(values = c(
-    "CT more alive" = "#4a7fb5",
-    "T more alive" = "#d9a03f",
-    "Equal alive" = "#8C9A7A"
-  )) +
-  geom_text(aes(label = sprintf("%.1f%% (n=%d)", ct_win_pct, rounds)),
+  scale_fill_manual(
+    values = c(
+      "CT more alive" = "#4a7fb5",
+      "T more alive" = "#d9a03f",
+      "Equal alive" = "#8C9A7A"
+    )
+  ) +
+  geom_text(
+    aes(label = sprintf("%.1f%% (n=%d)", ct_win_pct, rounds)),
     vjust = -.35
   ) +
   scale_y_continuous(
-    limits = c(0, 100), labels = \(x) paste0(x, "%"),
+    limits = c(0, 100),
+    labels = \(x) paste0(x, "%"),
     expand = expansion(mult = c(0, .1))
   ) +
   labs(x = NULL, y = "CT round wins (%)")
@@ -955,7 +1139,8 @@ economy_summary <- state_economy_30 |>
   filter(!is.na(ct_win), !is.na(equipment_advantage)) |>
   group_by(equipment_advantage) |>
   summarise(
-    rounds = n(), ct_win_pct = 100 * mean(ct_win, na.rm = TRUE),
+    rounds = n(),
+    ct_win_pct = 100 * mean(ct_win, na.rm = TRUE),
     mean_equipment_difference = mean(equipment_difference, na.rm = TRUE),
     mean_money_difference = mean(money_difference, na.rm = TRUE),
     .groups = "drop"
@@ -967,7 +1152,8 @@ health_armor_summary <- state_economy_30 |>
   filter(!is.na(ct_win), !is.na(hp_advantage)) |>
   group_by(hp_advantage) |>
   summarise(
-    rounds = n(), ct_win_pct = 100 * mean(ct_win, na.rm = TRUE),
+    rounds = n(),
+    ct_win_pct = 100 * mean(ct_win, na.rm = TRUE),
     mean_hp_difference = mean(hp_difference, na.rm = TRUE),
     mean_armor_difference = mean(armor_difference, na.rm = TRUE),
     .groups = "drop"

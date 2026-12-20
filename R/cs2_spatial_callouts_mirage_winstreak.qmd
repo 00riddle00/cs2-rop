@@ -57,12 +57,28 @@ uv run python scripts/cs2_map_control.py --map de_mirage --times 0 15 30 35 40 4
 
 ```{r}
 #| label: setup
-if (!requireNamespace("here", quietly = TRUE)) install.packages("here", repos = "https://cloud.r-project.org") # needed to find the repo root before the helpers load
+if (!requireNamespace("here", quietly = TRUE)) {
+  install.packages("here", repos = "https://cloud.r-project.org")
+} # needed to find the repo root before the helpers load
 source(here::here("R", "cs2_helpers_winstreak.R")) # win-streak version of cs2_helpers.R (shared with Parts 2 and 4)
 
 need(c(
-  "here", "arrow", "mclust", "dplyr", "tidyr", "purrr", "ggplot2", "knitr", "tibble", "scales",
-  "cluster", "dbscan", "caret", "foreach", "doParallel", "factoextra"
+  "here",
+  "arrow",
+  "mclust",
+  "dplyr",
+  "tidyr",
+  "purrr",
+  "ggplot2",
+  "knitr",
+  "tibble",
+  "scales",
+  "cluster",
+  "dbscan",
+  "caret",
+  "foreach",
+  "doParallel",
+  "factoextra"
 ))
 library(mclust) # attached before purrr so that purrr::map is not masked
 library(dplyr)
@@ -74,7 +90,11 @@ library(tibble)
 
 project_dir <- here::here() # repository root (found from cs2-rop.Rproj): the notebook runs from any folder of the repo
 # Map from the YAML `params` (same value when run chunk by chunk).
-map_name <- if (exists("params") && !is.null(params$map_name)) params$map_name else "de_mirage"
+map_name <- if (exists("params") && !is.null(params$map_name)) {
+  params$map_name
+} else {
+  "de_mirage"
+}
 nav_dir <- file.path(project_dir, "data/analysis/nav", map_name)
 # Held-out test games (params test: true, i.e. quarto render <this file> -P test:true): the same
 # features for the test games, read from the *_test inputs and written to *_test files. Nav areas,
@@ -88,7 +108,9 @@ analysis_dir <- file.path(project_dir, paste0("data/analysis", sfx))
 if (test_mode) {
   ws_out <- file.path(analysis_dir, "rounds_winstreak_test.parquet")
   ws_src <- file.path(analysis_dir, "rounds_test.parquet")
-  if (!file.exists(ws_src)) stop(ws_src, " not found: build the test tables first.", call. = FALSE)
+  if (!file.exists(ws_src)) {
+    stop(ws_src, " not found: build the test tables first.", call. = FALSE)
+  }
   if (!file.exists(ws_out) || file.mtime(ws_out) < file.mtime(ws_src)) {
     local({
       project_dir <- project_dir
@@ -99,8 +121,14 @@ if (test_mode) {
 } else {
   ensure_winstreak_files(project_dir)
 }
-rounds_file <- file.path(analysis_dir, paste0("rounds_winstreak", sfx, ".parquet"))
-round_states_file <- file.path(analysis_dir, paste0("round_states", sfx, ".parquet"))
+rounds_file <- file.path(
+  analysis_dir,
+  paste0("rounds_winstreak", sfx, ".parquet")
+)
+round_states_file <- file.path(
+  analysis_dir,
+  paste0("round_states", sfx, ".parquet")
+)
 # Optional: a filled-in copy of place_regions_template.csv (column 'region').
 region_file <- file.path(nav_dir, "place_regions.csv")
 
@@ -132,7 +160,10 @@ if (test_mode) {
   run_mc_step <- FALSE # map control for the test games is run by hand (command in the load chunk)
   export_pistol <- FALSE # the test evaluation scores regulation, non-pistol rounds only
   # Placeholders for the inline numbers of the skipped univariate section.
-  top_early <- top_late <- list(feature = "(not computed for the test games)", auc = NA_real_)
+  top_early <- top_late <- list(
+    feature = "(not computed for the test games)",
+    auc = NA_real_
+  )
   spawn_dev <- NA_real_
 }
 
@@ -146,7 +177,11 @@ outcome_cols <- c(CT_win = "#1b9aaa", T_win = "#f0805a")
 scale_side_colour <- function(...) scale_colour_manual(values = side_cols, ...)
 # n shades of a side's colour (dark to light), for categories within one side (hotspots, slots).
 side_shades <- function(n, side) {
-  pal <- if (side == "CT") c("#0b3c5d", "#1b9aaa", "#7fd6d9") else c("#9c3b16", "#f0805a", "#fbc4a4")
+  pal <- if (side == "CT") {
+    c("#0b3c5d", "#1b9aaa", "#7fd6d9")
+  } else {
+    c("#9c3b16", "#f0805a", "#fbc4a4")
+  }
   grDevices::colorRampPalette(pal)(max(n, 1))
 }
 # Fill from white to the side's colour for a value rescaled to [0, 1] within each side; used
@@ -156,7 +191,10 @@ side_fill <- function(side, v01) {
   for (sd_ in c("CT", "T")) {
     i <- which(side == sd_ & !is.na(v01))
     if (length(i)) {
-      out[i] <- grDevices::colorRamp(c("white", side_cols[[sd_]]))(pmin(pmax(v01[i], 0), 1)) |>
+      out[i] <- grDevices::colorRamp(c("white", side_cols[[sd_]]))(pmin(
+        pmax(v01[i], 0),
+        1
+      )) |>
         (\(m) grDevices::rgb(m[, 1], m[, 2], m[, 3], maxColorValue = 255))()
     }
   }
@@ -176,24 +214,53 @@ rescale01 <- \(v) {
 #| label: load
 # These files are produced by cs2_nav_callouts.py (Python + awpy). Stop early with
 # instructions if that step has not been run for this map yet.
-nav_files <- file.path(nav_dir, c(
-  "nav_area_corners.parquet", "nav_areas.parquet",
-  paste0("snapshot_areas", sfx, ".parquet")
-))
+nav_files <- file.path(
+  nav_dir,
+  c(
+    "nav_area_corners.parquet",
+    "nav_areas.parquet",
+    paste0("snapshot_areas", sfx, ".parquet")
+  )
+)
 nav_cmd_args <- if (test_mode) {
   c(
-    "run", "--with", "scipy", "--with", "scikit-learn", "python",
-    "scripts/cs2_nav_callouts.py", "--map", map_name,
-    "--snapshots", shQuote("data/processed_test/**/snapshots.parquet"),
-    "--out", "data/analysis/nav",
-    "--areas-from", paste0("data/analysis/nav/", map_name, "/nav_areas.parquet"), "--suffix", "_test"
+    "run",
+    "--with",
+    "scipy",
+    "--with",
+    "scikit-learn",
+    "python",
+    "scripts/cs2_nav_callouts.py",
+    "--map",
+    map_name,
+    "--snapshots",
+    shQuote("data/processed_test/**/snapshots.parquet"),
+    "--out",
+    "data/analysis/nav",
+    "--areas-from",
+    paste0("data/analysis/nav/", map_name, "/nav_areas.parquet"),
+    "--suffix",
+    "_test"
   )
 } else {
   c(
-    "run", "--with", "scipy", "--with", "scikit-learn", "python",
-    "scripts/cs2_nav_callouts.py", "--map", map_name,
-    "--snapshots", shQuote("data/processed/**/snapshots.parquet"),
-    "--demo-dir", "demos", "--out", "data/analysis/nav", "--zones", "25"
+    "run",
+    "--with",
+    "scipy",
+    "--with",
+    "scikit-learn",
+    "python",
+    "scripts/cs2_nav_callouts.py",
+    "--map",
+    map_name,
+    "--snapshots",
+    shQuote("data/processed/**/snapshots.parquet"),
+    "--demo-dir",
+    "demos",
+    "--out",
+    "data/analysis/nav",
+    "--zones",
+    "25"
   )
 }
 
@@ -201,7 +268,10 @@ nav_cmd_args <- if (test_mode) {
 nav_version_needed <- "5"
 nav_version_file <- file.path(nav_dir, "nav_version.txt")
 nav_outdated <- !file.exists(nav_version_file) ||
-  !identical(trimws(readLines(nav_version_file, warn = FALSE)[1]), nav_version_needed)
+  !identical(
+    trimws(readLines(nav_version_file, warn = FALSE)[1]),
+    nav_version_needed
+  )
 
 # Runs one of the project's Python scripts with uv (offline first, online if the cache
 # misses), writes its log to data/analysis/<log_name> and stops with the log tail on failure.
@@ -209,20 +279,29 @@ run_uv_script <- function(cmd_args, script, log_name, what) {
   uv <- Sys.which("uv")
   if (!nzchar(uv)) {
     cand <- file.path(
-      Sys.getenv(c("USERPROFILE", "HOME")), ".local", "bin",
+      Sys.getenv(c("USERPROFILE", "HOME")),
+      ".local",
+      "bin",
       c("uv.exe", "uv")
     )
     uv <- cand[file.exists(cand)][1]
   }
   if (is.na(uv) || !nzchar(uv)) {
-    stop("`uv` was not found from R. Run the command below in a terminal instead ",
-      "(RStudio: Terminal tab), then render again:\n  cd ", project_dir, "\n  uv ",
+    stop(
+      "`uv` was not found from R. Run the command below in a terminal instead ",
+      "(RStudio: Terminal tab), then render again:\n  cd ",
+      project_dir,
+      "\n  uv ",
       paste(cmd_args, collapse = " "),
       call. = FALSE
     )
   }
   if (!file.exists(file.path(project_dir, "scripts", script))) {
-    stop("scripts/", script, " is not in ", project_dir,
+    stop(
+      "scripts/",
+      script,
+      " is not in ",
+      project_dir,
       ". Put the script back there (it is a Python step this notebook runs).",
       call. = FALSE
     )
@@ -232,29 +311,56 @@ run_uv_script <- function(cmd_args, script, log_name, what) {
   # progress can be followed during the render, e.g. in PowerShell:
   #   Get-Content data\analysis\<log_name> -Wait
   message(
-    what, " missing or outdated for ", map_name, ": running ", script,
-    " (one-off; reads every demo, several minutes). Progress: ", log_file
+    what,
+    " missing or outdated for ",
+    map_name,
+    ": running ",
+    script,
+    " (one-off; reads every demo, several minutes). Progress: ",
+    log_file
   )
   owd <- setwd(project_dir)
   on.exit(setwd(owd), add = TRUE)
   old_env <- Sys.getenv("PYTHONUNBUFFERED", unset = NA)
   Sys.setenv(PYTHONUNBUFFERED = "1")
-  on.exit(if (is.na(old_env)) Sys.unsetenv("PYTHONUNBUFFERED") else Sys.setenv(PYTHONUNBUFFERED = old_env),
+  on.exit(
+    if (is.na(old_env)) {
+      Sys.unsetenv("PYTHONUNBUFFERED")
+    } else {
+      Sys.setenv(PYTHONUNBUFFERED = old_env)
+    },
     add = TRUE
   )
   run <- function(args) {
-    st <- suppressWarnings(system2(uv, args, stdout = log_file, stderr = log_file))
+    st <- suppressWarnings(system2(
+      uv,
+      args,
+      stdout = log_file,
+      stderr = log_file
+    ))
     list(
       status = if (identical(as.integer(st), 0L)) NULL else st,
-      log = if (file.exists(log_file)) readLines(log_file, warn = FALSE) else character()
+      log = if (file.exists(log_file)) {
+        readLines(log_file, warn = FALSE)
+      } else {
+        character()
+      }
     )
   }
   # First try uv's local cache only (--offline): packages were downloaded on the first
   # run, so this works without network. Fall back to an online run if the cache misses.
   res <- run(c("--offline", cmd_args))
-  if (!is.null(res$status) &&
-    any(grepl("offline|not found in the cache|No solution found", res$log, ignore.case = TRUE))) {
-    message("Offline run could not resolve the packages from the cache; retrying online...")
+  if (
+    !is.null(res$status) &&
+      any(grepl(
+        "offline|not found in the cache|No solution found",
+        res$log,
+        ignore.case = TRUE
+      ))
+  ) {
+    message(
+      "Offline run could not resolve the packages from the cache; retrying online..."
+    )
     res <- run(cmd_args)
   }
   log <- res$log
@@ -264,16 +370,27 @@ run_uv_script <- function(cmd_args, script, log_name, what) {
       paste0(
         "Exit status 2 comes from uv itself or from Python not finding the script, ",
         "not from the script's own checks (those exit with 1). Common causes: ",
-        "scripts/", script, " missing; uv unable to fetch packages ",
+        "scripts/",
+        script,
+        " missing; uv unable to fetch packages ",
         "(no access to pypi.org and nothing cached); or .venv locked by another program ",
         "(e.g. a VS Code Python/Jupyter kernel) - close it and render again."
       )
     } else {
       ""
     }
-    stop(script, " failed (exit status ", status, ").\n",
-      "Last lines of its output:\n  ", paste(tail(log, 15), collapse = "\n  "), "\n",
-      "Full log: ", log_file, "\n", hint,
+    stop(
+      script,
+      " failed (exit status ",
+      status,
+      ").\n",
+      "Last lines of its output:\n  ",
+      paste(tail(log, 15), collapse = "\n  "),
+      "\n",
+      "Full log: ",
+      log_file,
+      "\n",
+      hint,
       call. = FALSE
     )
   }
@@ -282,46 +399,103 @@ run_uv_script <- function(cmd_args, script, log_name, what) {
 
 # One-off: build the nav-mesh outputs with the project's uv environment (several minutes).
 if ((!all(file.exists(nav_files)) || nav_outdated) && run_nav_step) {
-  run_uv_script(nav_cmd_args, "cs2_nav_callouts.py", "nav_step.log", "Nav-mesh outputs")
+  run_uv_script(
+    nav_cmd_args,
+    "cs2_nav_callouts.py",
+    "nav_step.log",
+    "Nav-mesh outputs"
+  )
 }
 
 if (!all(file.exists(nav_files))) {
   stop(
-    "Nav-mesh outputs for ", map_name, " not found in:\n  ", nav_dir, "\n",
+    "Nav-mesh outputs for ",
+    map_name,
+    " not found in:\n  ",
+    nav_dir,
+    "\n",
     "Run the Python step once per map from the project folder (PowerShell or RStudio Terminal):\n",
-    "  cd ", project_dir, "\n",
-    "  uv ", paste(nav_cmd_args, collapse = " "), "\n",
-    "Missing: ", paste(basename(nav_files[!file.exists(nav_files)]), collapse = ", "),
+    "  cd ",
+    project_dir,
+    "\n",
+    "  uv ",
+    paste(nav_cmd_args, collapse = " "),
+    "\n",
+    "Missing: ",
+    paste(basename(nav_files[!file.exists(nav_files)]), collapse = ", "),
     call. = FALSE
   )
 }
 # mmap = FALSE everywhere: keeps the files unlocked so the Python steps can rewrite them.
-corners <- arrow::read_parquet(file.path(nav_dir, "nav_area_corners.parquet"), mmap = FALSE) |> as_tibble()
-areas <- arrow::read_parquet(file.path(nav_dir, "nav_areas.parquet"), mmap = FALSE) |> as_tibble()
-sa <- arrow::read_parquet(file.path(nav_dir, paste0("snapshot_areas", sfx, ".parquet")), mmap = FALSE) |> as_tibble()
+corners <- arrow::read_parquet(
+  file.path(nav_dir, "nav_area_corners.parquet"),
+  mmap = FALSE
+) |>
+  as_tibble()
+areas <- arrow::read_parquet(
+  file.path(nav_dir, "nav_areas.parquet"),
+  mmap = FALSE
+) |>
+  as_tibble()
+sa <- arrow::read_parquet(
+  file.path(nav_dir, paste0("snapshot_areas", sfx, ".parquet")),
+  mmap = FALSE
+) |>
+  as_tibble()
 
 # Map control (awpy.map_control) at the snapshot ticks of every time in feature_times,
 # from scripts/cs2_map_control.py. Optional: without it the map-control feature sets are skipped.
 mc_file <- file.path(nav_dir, paste0("map_control", sfx, ".parquet"))
-mc_places_file <- file.path(nav_dir, paste0("map_control_places", sfx, ".parquet"))
-mc_version_file <- file.path(nav_dir, paste0("map_control_version", sfx, ".txt"))
+mc_places_file <- file.path(
+  nav_dir,
+  paste0("map_control_places", sfx, ".parquet")
+)
+mc_version_file <- file.path(
+  nav_dir,
+  paste0("map_control_version", sfx, ".txt")
+)
 mc_times <- feature_times
 mc_cmd_args <- c(
-  "run", "python", "scripts/cs2_map_control.py", "--map", map_name,
-  "--snapshots", shQuote(paste0("data/processed", sfx, "/**/snapshots.parquet")),
-  "--rounds", paste0("data/analysis", sfx, "/rounds", sfx, ".parquet"),
-  "--demo-dir", if (test_mode) "demos/testdemos" else "demos",
-  "--nav-out", "data/analysis/nav",
+  "run",
+  "python",
+  "scripts/cs2_map_control.py",
+  "--map",
+  map_name,
+  "--snapshots",
+  shQuote(paste0("data/processed", sfx, "/**/snapshots.parquet")),
+  "--rounds",
+  paste0("data/analysis", sfx, "/rounds", sfx, ".parquet"),
+  "--demo-dir",
+  if (test_mode) "demos/testdemos" else "demos",
+  "--nav-out",
+  "data/analysis/nav",
   if (test_mode) c("--suffix", "_test"),
-  "--times", as.character(mc_times),
-  "--methods", "reachability", "vision"
+  "--times",
+  as.character(mc_times),
+  "--methods",
+  "reachability",
+  "vision"
 )
 # Test games: map control is part of training's feature set, so it must be there for every time.
 if (test_mode) {
-  mc_have <- if (file.exists(mc_file)) unique(arrow::read_parquet(mc_file, col_select = "snapshot_s", mmap = FALSE)$snapshot_s) else numeric()
+  mc_have <- if (file.exists(mc_file)) {
+    unique(
+      arrow::read_parquet(
+        mc_file,
+        col_select = "snapshot_s",
+        mmap = FALSE
+      )$snapshot_s
+    )
+  } else {
+    numeric()
+  }
   if (!file.exists(mc_places_file) || !all(mc_times %in% mc_have)) {
-    stop("Map control for the test games is missing or lacks some prediction times. Run once from the ",
-      "project folder, then render again:\n  cd ", project_dir, "\n  uv ", paste(mc_cmd_args, collapse = " "),
+    stop(
+      "Map control for the test games is missing or lacks some prediction times. Run once from the ",
+      "project folder, then render again:\n  cd ",
+      project_dir,
+      "\n  uv ",
+      paste(mc_cmd_args, collapse = " "),
       call. = FALSE
     )
   }
@@ -335,12 +509,23 @@ mc_needs_run <- function() {
   }
   # mmap = FALSE: a memory-mapped file stays locked on Windows, and the Python step
   # could then not overwrite it ("user-mapped section open", WinError 1224).
-  have <- unique(arrow::read_parquet(mc_file, col_select = "snapshot_s", mmap = FALSE)$snapshot_s)
+  have <- unique(
+    arrow::read_parquet(
+      mc_file,
+      col_select = "snapshot_s",
+      mmap = FALSE
+    )$snapshot_s
+  )
   invisible(gc())
   !all(mc_times %in% have) # rebuild if a new prediction time was added
 }
 if (run_mc_step && (mc_needs_run() || nav_outdated)) {
-  run_uv_script(mc_cmd_args, "cs2_map_control.py", "map_control_step.log", "Map-control outputs")
+  run_uv_script(
+    mc_cmd_args,
+    "cs2_map_control.py",
+    "map_control_step.log",
+    "Map-control outputs"
+  )
 }
 mc <- mc_places <- NULL
 if (file.exists(mc_file) && file.exists(mc_places_file)) {
@@ -349,7 +534,9 @@ if (file.exists(mc_file) && file.exists(mc_places_file)) {
 } else {
   message(
     "No map-control outputs: map-control feature sets are skipped. To build them:\n  cd ",
-    project_dir, "\n  uv ", paste(mc_cmd_args, collapse = " ")
+    project_dir,
+    "\n  uv ",
+    paste(mc_cmd_args, collapse = " ")
   )
 }
 
@@ -357,7 +544,10 @@ if (file.exists(mc_file) && file.exists(mc_places_file)) {
 if (file.exists(region_file)) {
   regions <- read.csv(region_file, stringsAsFactors = FALSE) |>
     as_tibble() |>
-    transmute(place, region = ifelse(is.na(region) | region == "", place, region))
+    transmute(
+      place,
+      region = ifelse(is.na(region) | region == "", place, region)
+    )
 } else {
   regions <- tibble(place = unique(areas$place), region = place)
 }
@@ -368,14 +558,19 @@ unmapped <- setdiff(unique(areas$place), regions$place)
 if (file.exists(region_file) && length(unmapped)) {
   cat(
     "Callouts missing from place_regions.csv (each kept as its own region):",
-    paste(unmapped, collapse = ", "), "\n"
+    paste(unmapped, collapse = ", "),
+    "\n"
   )
 }
 
 dist_cols <- grep("^dist_to_", names(areas), value = TRUE)
 
 # Rounds and the Part 2 numeric snapshot come from the shared loader.
-dat <- load_snapshot_data(rounds_file, round_states_file, snapshot_s = snapshot_s)
+dat <- load_snapshot_data(
+  rounds_file,
+  round_states_file,
+  snapshot_s = snapshot_s
+)
 rounds <- dat$rounds |>
   filter(map == map_name) |>
   mutate(live_at_snapshot = round_duration_s > snapshot_s)
@@ -383,19 +578,35 @@ rounds <- dat$rounds |>
 # Standardise side labels ("CT"/"T") whatever the parser wrote.
 side_std <- function(s) {
   s <- tolower(as.character(s))
-  case_when(startsWith(s, "c") ~ "CT", startsWith(s, "t") ~ "T", TRUE ~ NA_character_)
+  case_when(
+    startsWith(s, "c") ~ "CT",
+    startsWith(s, "t") ~ "T",
+    TRUE ~ NA_character_
+  )
 }
 
 # (match_id, round_num) is unique per map in rounds (checked in Part 2), so `part` is not needed.
 sa <- sa |>
   mutate(side = side_std(side), alive = health > 0) |>
   select(-any_of(c("place", "region", dist_cols))) |> # re-attach from `areas` below
-  left_join(areas |> select(area_id, place, region, all_of(dist_cols)), by = "area_id") |>
+  left_join(
+    areas |> select(area_id, place, region, all_of(dist_cols)),
+    by = "area_id"
+  ) |>
   # The outcome is renamed ct_win01: snapshot files already have a `y` coordinate column.
   inner_join(
-    rounds |> select(match_id, round_num, freeze_end_tick, round_duration_s,
-      ct_win01 = y, regime, live_at_snapshot, ct_buy_type, t_buy_type
-    ),
+    rounds |>
+      select(
+        match_id,
+        round_num,
+        freeze_end_tick,
+        round_duration_s,
+        ct_win01 = y,
+        regime,
+        live_at_snapshot,
+        ct_buy_type,
+        t_buy_type
+      ),
     by = c("match_id", "round_num")
   ) |>
   # Freeze time removed using the real freeze end. The snapshot taken exactly at freeze
@@ -403,7 +614,10 @@ sa <- sa |>
   filter(tick >= freeze_end_tick) |>
   mutate(seconds = (tick - freeze_end_tick) / tick_rate)
 
-kable(count(sa, side, alive), caption = "Post-freeze snapshot rows by side and alive status")
+kable(
+  count(sa, side, alive),
+  caption = "Post-freeze snapshot rows by side and alive status"
+)
 ```
 
 # Quality of the position → polygon matching
@@ -434,7 +648,10 @@ if ("place_reported" %in% names(sa)) {
   sa |>
     filter(alive, area_id >= 0, !is.na(place_reported), place_reported != "") |>
     summarise(agreement = mean(place == place_reported)) |>
-    kable(digits = 3, caption = "Alive players: polygon callout == demo callout")
+    kable(
+      digits = 3,
+      caption = "Alive players: polygon callout == demo callout"
+    )
 }
 ```
 
@@ -450,7 +667,10 @@ sa |>
   mutate(share = n / sum(n)) |>
   ungroup() |>
   arrange(place, assigned_by, desc(n)) |>
-  kable(digits = 3, caption = "Stacked callouts: polygon callout vs. demo callout, by how the point was assigned")
+  kable(
+    digits = 3,
+    caption = "Stacked callouts: polygon callout vs. demo callout, by how the point was assigned"
+  )
 ```
 
 # Callout map from nav polygons
@@ -462,26 +682,38 @@ Every nav area is drawn as a polygon and coloured by its callout. Areas whose ca
 #| eval: !expr (!test_mode)
 #| fig-height: 9
 poly_df <- corners |>
-  inner_join(areas |> select(area_id, place, region, centroid_z, size), by = "area_id") |>
+  inner_join(
+    areas |> select(area_id, place, region, centroid_z, size),
+    by = "area_id"
+  ) |>
   arrange(centroid_z, area_id, corner_idx) |>
   mutate(area_id = factor(area_id, levels = unique(area_id)))
 
 place_labels <- areas |>
   group_by(place) |>
   summarise(
-    x = weighted.mean(centroid_x, size), y = weighted.mean(centroid_y, size),
+    x = weighted.mean(centroid_x, size),
+    y = weighted.mean(centroid_y, size),
     .groups = "drop"
   )
 
 ggplot(poly_df, aes(x, y, group = area_id)) +
   geom_polygon(aes(fill = place), colour = "white", linewidth = 0.05) +
   geom_label(
-    data = place_labels, aes(x, y, label = place), inherit.aes = FALSE,
-    size = 2.3, alpha = 0.7, label.size = 0
+    data = place_labels,
+    aes(x, y, label = place),
+    inherit.aes = FALSE,
+    size = 2.3,
+    alpha = 0.7,
+    label.size = 0
   ) +
   coord_fixed() +
   guides(fill = "none") +
-  labs(title = paste(map_name, "— nav areas coloured by callout"), x = NULL, y = NULL)
+  labs(
+    title = paste(map_name, "— nav areas coloured by callout"),
+    x = NULL,
+    y = NULL
+  )
 ```
 
 # Occupancy and deaths per polygon
@@ -508,7 +740,10 @@ deaths <- sa |>
 occ_area <- alive_rows |> count(side, area_id, name = "alive_snapshots")
 death_area <- deaths |> count(side, area_id, name = "deaths")
 
-area_stats <- tidyr::expand_grid(side = c("CT", "T"), area_id = areas$area_id) |>
+area_stats <- tidyr::expand_grid(
+  side = c("CT", "T"),
+  area_id = areas$area_id
+) |>
   left_join(occ_area, by = c("side", "area_id")) |>
   left_join(death_area, by = c("side", "area_id")) |>
   mutate(across(c(alive_snapshots, deaths), \(v) coalesce(v, 0L))) |>
@@ -538,11 +773,20 @@ plot_area_stat <- function(stat, title, trans = "log10") {
     facet_wrap(~side) +
     coord_fixed() +
     labs(
-      title = title, subtitle = paste0("Darker = higher (", trans, " scale, per side); grey = none"),
-      x = NULL, y = NULL
+      title = title,
+      subtitle = paste0(
+        "Darker = higher (",
+        trans,
+        " scale, per side); grey = none"
+      ),
+      x = NULL,
+      y = NULL
     )
 }
-plot_area_stat("occupancy_density", "Alive-player occupancy per unit area (post-freeze)")
+plot_area_stat(
+  "occupancy_density",
+  "Alive-player occupancy per unit area (post-freeze)"
+)
 plot_area_stat("deaths", "Deaths (once per player-round)", trans = "sqrt")
 ```
 
@@ -557,7 +801,8 @@ callout_stats <- area_stats |>
   group_by(side, place) |>
   summarise(
     alive_minutes = sum(alive_snapshots) / 60, # snapshots are 1 s apart
-    deaths = sum(deaths), .groups = "drop"
+    deaths = sum(deaths),
+    .groups = "drop"
   ) |>
   filter(alive_minutes >= 5) |>
   mutate(deaths_per_minute = deaths / alive_minutes) |>
@@ -567,7 +812,10 @@ callout_stats |>
   group_by(side) |>
   slice_head(n = 12) |>
   ungroup() |>
-  kable(digits = 2, caption = "Most dangerous callouts per side (≥ 5 player-minutes observed)")
+  kable(
+    digits = 2,
+    caption = "Most dangerous callouts per side (≥ 5 player-minutes observed)"
+  )
 ```
 
 On Mirage the riskiest places for Ts are the entries onto A: Stairs (3.3 deaths per player-minute), Sniper's Nest (2.1), A site itself (2.0) and Connector (1.9). For CTs the most dangerous positions are the mid fights: Middle (1.2), Top of Mid (1.1) and Stairs (1.1). CTs on a bomb site die at about 0.65 per minute, a third of the T rate there.
@@ -605,8 +853,10 @@ hotspots |>
   filter(hotspot > 0) |>
   group_by(side, hotspot) |>
   summarise(
-    deaths = n(), main_callout = names(which.max(table(place))),
-    ct_win_rate_when_died_here = mean(ct_win01), .groups = "drop"
+    deaths = n(),
+    main_callout = names(which.max(table(place))),
+    ct_win_rate_when_died_here = mean(ct_win01),
+    .groups = "drop"
   ) |>
   arrange(side, desc(deaths)) |>
   kable(digits = 2, caption = "Death hotspots (cluster 0 = noise, not shown)")
@@ -621,14 +871,32 @@ hs_cols <- unlist(purrr::map(c("CT", "T"), \(sd_) {
   setNames(side_shades(length(k), sd_)[seq_along(k)], k)
 }))
 ggplot() +
-  geom_polygon(data = poly_df, aes(x, y, group = area_id), fill = "grey92", colour = NA) +
-  geom_point(data = hotspots |> filter(hotspot == 0), aes(x, y), colour = "grey70", size = 0.4) +
-  geom_point(data = hotspots |> filter(hotspot > 0), aes(x, y, colour = paste(side, hotspot)), size = 0.7) +
+  geom_polygon(
+    data = poly_df,
+    aes(x, y, group = area_id),
+    fill = "grey92",
+    colour = NA
+  ) +
+  geom_point(
+    data = hotspots |> filter(hotspot == 0),
+    aes(x, y),
+    colour = "grey70",
+    size = 0.4
+  ) +
+  geom_point(
+    data = hotspots |> filter(hotspot > 0),
+    aes(x, y, colour = paste(side, hotspot)),
+    size = 0.7
+  ) +
   scale_colour_manual(values = hs_cols) +
   facet_wrap(~side) +
   coord_fixed() +
   guides(colour = "none") +
-  labs(title = "Death hotspots by side (HDBSCAN; grey = noise)", x = NULL, y = NULL)
+  labs(
+    title = "Death hotspots by side (HDBSCAN; grey = noise)",
+    x = NULL,
+    y = NULL
+  )
 ```
 
 HDBSCAN separates compact hotspots on Mirage. The largest CT hotspot is B site (288 deaths); when a CT dies there, CT wins only 32 % of those rounds. Several separate hotspots on A site follow. For Ts the largest hotspots are A site (346 deaths), Apartments (317) and Top of Mid (190); T deaths at Top of Mid go with a CT win 80 % of the time. These win rates describe the rounds in which such deaths happen; they are associations, not effects of dying there.
@@ -666,7 +934,11 @@ drop_constant <- function(df, vars) {
   if (!length(vars) || test_mode) {
     return(list(keep = vars, dropped = 0L))
   }
-  ok <- vapply(df[vars], \(v) isTRUE(stats::sd(as.numeric(v), na.rm = TRUE) > 0), logical(1))
+  ok <- vapply(
+    df[vars],
+    \(v) isTRUE(stats::sd(as.numeric(v), na.rm = TRUE) > 0),
+    logical(1)
+  )
   list(keep = vars[ok], dropped = sum(!ok))
 }
 
@@ -685,12 +957,15 @@ spatial_features_at <- function(at_s, regimes = main_regimes) {
     filter(alive, !is.na(side), area_id >= 0) |>
     mutate(region_key = make.names(region))
 
-  round_keys <- at_snap |> distinct(match_id, round_num, tick, ct_win01, ct_buy_type, t_buy_type)
+  round_keys <- at_snap |>
+    distinct(match_id, round_num, tick, ct_win01, ct_buy_type, t_buy_type)
 
   region_counts <- alive_snap |>
     count(match_id, round_num, side, region_key) |>
     pivot_wider(
-      names_from = c(side, region_key), values_from = n, values_fill = 0,
+      names_from = c(side, region_key),
+      values_from = n,
+      values_fill = 0,
       names_glue = "{side}_n_{region_key}"
     )
 
@@ -704,11 +979,15 @@ spatial_features_at <- function(at_s, regimes = main_regimes) {
           mean = \(v) mean(v, na.rm = TRUE)
         )
       ),
-      n_regions = n_distinct(region_key), .groups = "drop"
+      n_regions = n_distinct(region_key),
+      .groups = "drop"
     ) |>
-    mutate(across(-c(match_id, round_num, side), \(v) ifelse(is.finite(v), v, NA_real_))) |>
+    mutate(across(-c(match_id, round_num, side), \(v) {
+      ifelse(is.finite(v), v, NA_real_)
+    })) |>
     pivot_wider(
-      names_from = side, values_from = -c(match_id, round_num, side),
+      names_from = side,
+      values_from = -c(match_id, round_num, side),
       names_glue = "{side}_{.value}"
     )
 
@@ -723,7 +1002,10 @@ spatial_features_at <- function(at_s, regimes = main_regimes) {
       filter(side == "T") |>
       group_by(match_id, round_num) |>
       summarise(
-        T_lean_A = mean(.data[[dist_cols[1]]] < .data[[dist_cols[2]]], na.rm = TRUE),
+        T_lean_A = mean(
+          .data[[dist_cols[1]]] < .data[[dist_cols[2]]],
+          na.rm = TRUE
+        ),
         .groups = "drop"
       )
   } else {
@@ -747,8 +1029,11 @@ spatial_features_at <- function(at_s, regimes = main_regimes) {
   kept <- drop_constant(spatial, feature_names)
 
   list(
-    spatial = spatial, feature_names = kept$keep, dropped_constant = kept$dropped,
-    round_keys = round_keys, alive_snap = alive_snap
+    spatial = spatial,
+    feature_names = kept$keep,
+    dropped_constant = kept$dropped,
+    round_keys = round_keys,
+    alive_snap = alive_snap
   )
 }
 
@@ -761,12 +1046,19 @@ mc_features_at <- function(at_s) {
   }
   glob_mc <- mc |>
     filter(snapshot_s == at_s) |>
-    transmute(match_id, round_num,
-      tick_mc = tick, method,
-      ct, t, contested, net = net_control
+    transmute(
+      match_id,
+      round_num,
+      tick_mc = tick,
+      method,
+      ct,
+      t,
+      contested,
+      net = net_control
     ) |>
     pivot_wider(
-      names_from = method, values_from = c(ct, t, contested, net),
+      names_from = method,
+      values_from = c(ct, t, contested, net),
       names_glue = "mc_{method}_{.value}"
     )
   reg_mc <- mc_places |>
@@ -774,9 +1066,13 @@ mc_features_at <- function(at_s) {
     left_join(regions, by = "place") |>
     mutate(region_key = make.names(coalesce(region, place))) |>
     group_by(match_id, round_num, method, region_key) |>
-    summarise(net = (sum(ct_size) - sum(t_size)) / sum(size), .groups = "drop") |>
+    summarise(
+      net = (sum(ct_size) - sum(t_size)) / sum(size),
+      .groups = "drop"
+    ) |>
     pivot_wider(
-      names_from = c(method, region_key), values_from = net,
+      names_from = c(method, region_key),
+      values_from = net,
       names_glue = "mc_{method}_net_{region_key}"
     )
   inner_join(glob_mc, reg_mc, by = c("match_id", "round_num"))
@@ -789,9 +1085,11 @@ round_keys <- sf$round_keys
 alive_snap <- sf$alive_snap
 
 tibble(
-  rounds = nrow(spatial), features = length(spatial_feature_names),
+  rounds = nrow(spatial),
+  features = length(spatial_feature_names),
   dropped_constant = sf$dropped_constant
-) |> kable()
+) |>
+  kable()
 ```
 
 # T setups: clustering with histogram and set distances (L3)
@@ -809,13 +1107,20 @@ All three go into PAM, because k-medoids accepts any dissimilarity and its medoi
 #| eval: !expr (!test_mode)
 setup_mat <- spatial |>
   select(
-    match_id, round_num, starts_with(paste0(setup_side, "_n_")),
+    match_id,
+    round_num,
+    starts_with(paste0(setup_side, "_n_")),
     -any_of(paste0(setup_side, "_n_regions"))
   ) |>
   select(where(\(v) !is.numeric(v) || sum(v) > 0))
 P <- as.matrix(setup_mat |> select(-match_id, -round_num))
 if (ncol(P) < 2) {
-  stop("Only ", ncol(P), " occupied region(s) for ", setup_side, ": setups cannot be clustered. ",
+  stop(
+    "Only ",
+    ncol(P),
+    " occupied region(s) for ",
+    setup_side,
+    ": setups cannot be clustered. ",
     "Check that the nav areas got callout labels (table 'How nav areas got their callout').",
     call. = FALSE
   )
@@ -832,7 +1137,13 @@ dissims <- list(
   jaccard = stats::dist((P > 0) * 1, method = "binary")
 )
 
-setup_k_tbl <- pam_k_table(dissims, setup_keys$match_id, k_grid, B = B_stab, seed = seed)
+setup_k_tbl <- pam_k_table(
+  dissims,
+  setup_keys$match_id,
+  k_grid,
+  B = B_stab,
+  seed = seed
+)
 
 setup_k_tbl |>
   pivot_longer(c(avg_silhouette, bootstrap_ari)) |>
@@ -852,17 +1163,29 @@ setup_fit <- cluster::pam(dissims$chisq, setup_k, diss = TRUE)
 setup_keys$setup <- factor(setup_fit$clustering)
 
 # Same k under the other dissimilarities: does the partition depend on the distance choice?
-purrr::imap_dfr(dissims, \(D, nm) tibble(
-  dissimilarity = nm,
-  ari_vs_chisq = mclust::adjustedRandIndex(
-    setup_fit$clustering,
-    cluster::pam(D, setup_k, diss = TRUE, cluster.only = TRUE)
+purrr::imap_dfr(dissims, \(D, nm) {
+  tibble(
+    dissimilarity = nm,
+    ari_vs_chisq = mclust::adjustedRandIndex(
+      setup_fit$clustering,
+      cluster::pam(D, setup_k, diss = TRUE, cluster.only = TRUE)
+    )
   )
-)) |>
-  kable(digits = 2, caption = paste("Agreement with the chi-square partition at k =", setup_k))
+}) |>
+  kable(
+    digits = 2,
+    caption = paste("Agreement with the chi-square partition at k =", setup_k)
+  )
 
-print(factoextra::fviz_silhouette(cluster::silhouette(setup_fit), print.summary = FALSE) +
-  labs(title = paste(setup_side, "setups — silhouette widths (chi-square, PAM)")))
+print(
+  factoextra::fviz_silhouette(
+    cluster::silhouette(setup_fit),
+    print.summary = FALSE
+  ) +
+    labs(
+      title = paste(setup_side, "setups — silhouette widths (chi-square, PAM)")
+    )
+)
 ```
 
 ```{r}
@@ -880,15 +1203,22 @@ as_tibble(P) |>
   geom_text(aes(label = sprintf("%.2f", share)), size = 2.6) +
   scale_fill_gradient(low = "white", high = side_cols[[setup_side]]) +
   labs(
-    title = paste(setup_side, "setup clusters: mean share of alive players per region"),
-    x = "Setup cluster", y = NULL
+    title = paste(
+      setup_side,
+      "setup clusters: mean share of alive players per region"
+    ),
+    x = "Setup cluster",
+    y = NULL
   )
 
 # Win rates with match-bootstrap CIs (rounds within a match are correlated)
 set.seed(seed)
 idx_by_match <- split(seq_len(nrow(setup_keys)), setup_keys$match_id)
 boot <- replicate(2000, {
-  idx <- unlist(idx_by_match[sample(names(idx_by_match), replace = TRUE)], use.names = FALSE)
+  idx <- unlist(
+    idx_by_match[sample(names(idx_by_match), replace = TRUE)],
+    use.names = FALSE
+  )
   tapply(setup_keys$ct_win01[idx], setup_keys$setup[idx], mean)
 })
 setup_keys |>
@@ -903,18 +1233,29 @@ setup_keys |>
 setup_keys[setup_fit$id.med, ] |>
   mutate(setup = seq_along(setup_fit$id.med)) |>
   select(setup, match_id, round_num, ct_buy_type, t_buy_type, ct_win01) |>
-  kable(caption = "Medoid round of each setup — open these demos to see the setup")
+  kable(
+    caption = "Medoid round of each setup — open these demos to see the setup"
+  )
 
 # Do teams on a run set up differently? Streak before the round by setup cluster.
 setup_keys |>
-  left_join(rounds |> select(match_id, round_num, all_of(streak_all_vars)), by = c("match_id", "round_num")) |>
+  left_join(
+    rounds |> select(match_id, round_num, all_of(streak_all_vars)),
+    by = c("match_id", "round_num")
+  ) |>
   group_by(setup) |>
   summarise(
-    rounds = n(), mean_streak_diff = mean(streak_diff, na.rm = TRUE),
-    share_T_on_run = mean(t_streak > 0, na.rm = TRUE), share_CT_on_run = mean(ct_streak > 0, na.rm = TRUE),
-    mean_T_streak_if_on_run = mean(t_streak[t_streak > 0]), .groups = "drop"
+    rounds = n(),
+    mean_streak_diff = mean(streak_diff, na.rm = TRUE),
+    share_T_on_run = mean(t_streak > 0, na.rm = TRUE),
+    share_CT_on_run = mean(ct_streak > 0, na.rm = TRUE),
+    mean_T_streak_if_on_run = mean(t_streak[t_streak > 0]),
+    .groups = "drop"
   ) |>
-  kable(digits = 2, caption = "Win streak before the round by T setup (streak_diff > 0: the CT team is on a run)")
+  kable(
+    digits = 2,
+    caption = "Win streak before the round by T setup (streak_diff > 0: the CT team is on a run)"
+  )
 ```
 
 The chi-square distance gives the clearest partition at k = 3; Manhattan agrees closely (ARI 0.74), while Jaccard, which only sees which regions are occupied, gives a different split (0.20). The three setups are:
@@ -960,11 +1301,16 @@ fit_slots <- function(d, k, z_weight = 2, seed = 2026) {
     arrange(slot)
   labels <- make.unique(make.names(lab$region), sep = "_")
   list(
-    km = km, X = X, labels = labels,
-    d = d |> mutate(
-      slot = labels[km$cluster],
-      slot_dist = sqrt(rowSums((X - km$centers[km$cluster, , drop = FALSE])^2))
-    )
+    km = km,
+    X = X,
+    labels = labels,
+    d = d |>
+      mutate(
+        slot = labels[km$cluster],
+        slot_dist = sqrt(rowSums(
+          (X - km$centers[km$cluster, , drop = FALSE])^2
+        ))
+      )
   )
 }
 
@@ -977,19 +1323,25 @@ slot_features_at <- function(alive_snap, k = n_slots, seed = 2026) {
     counts <- f$d |>
       count(match_id, round_num, slot) |>
       pivot_wider(
-        names_from = slot, values_from = n, values_fill = 0,
+        names_from = slot,
+        values_from = n,
+        values_fill = 0,
         names_prefix = paste0(sd_, "_slot_")
       )
     summ <- f$d |>
       group_by(match_id, round_num) |>
-      summarise("{sd_}_slots_filled" := n_distinct(slot),
+      summarise(
+        "{sd_}_slots_filled" := n_distinct(slot),
         "{sd_}_slot_dev" := mean(slot_dist),
         .groups = "drop"
       )
     out[[sd_]] <- full_join(counts, summ, by = c("match_id", "round_num"))
     fits[[sd_]] <- f
   }
-  list(features = full_join(out$CT, out$T, by = c("match_id", "round_num")), fits = fits)
+  list(
+    features = full_join(out$CT, out$T, by = c("match_id", "round_num")),
+    fits = fits
+  )
 }
 
 # Raw positions for the slots that Part 4 fits inside each training fold: up to five alive
@@ -1004,9 +1356,14 @@ position_columns_at <- function(alive_snap, max_players = 5) {
     mutate(i = row_number()) |>
     ungroup() |>
     filter(i <= max_players) |>
-    transmute(match_id, round_num,
+    transmute(
+      match_id,
+      round_num,
       stem = paste0("pos_", side, "_", i),
-      x = as.numeric(x), y = as.numeric(y), z = as.numeric(z), alive = 1
+      x = as.numeric(x),
+      y = as.numeric(y),
+      z = as.numeric(z),
+      alive = 1
     ) |>
     pivot_longer(c(x, y, z, alive), names_to = "coord", values_to = "value") |>
     transmute(match_id, round_num, key = paste0(stem, "_", coord), value) |>
@@ -1030,18 +1387,25 @@ slot_eval <- purrr::map_dfr(c("CT", "T"), \(sd_) {
       filter(n() == 5) |> # rounds with all five alive
       summarise(distinct = n_distinct(slot), .groups = "drop")
     tibble(
-      side = sd_, k = k,
-      avg_silhouette = mean(cluster::silhouette(f$km$cluster[sub], D)[, "sil_width"]),
+      side = sd_,
+      k = k,
+      avg_silhouette = mean(cluster::silhouette(f$km$cluster[sub], D)[
+        ,
+        "sil_width"
+      ]),
       between_ss_share = f$km$betweenss / f$km$totss,
       mean_slots_used_5_alive = mean(role$distinct),
       one_player_per_slot = mean(role$distinct == pmin(k, 5))
     )
   })
 })
-kable(slot_eval,
+kable(
+  slot_eval,
   digits = 3,
   caption = paste0(
-    "Slot clustering at ", snapshot_s, " s: fit, and how role-like the slots are ",
+    "Slot clustering at ",
+    snapshot_s,
+    " s: fit, and how role-like the slots are ",
     "(one_player_per_slot: share of 5-alive rounds where five players fill five different slots; k <= 5 only)"
   )
 )
@@ -1054,7 +1418,11 @@ slot_eval |>
   scale_side_colour() +
   geom_vline(xintercept = n_slots, linetype = 2) +
   facet_wrap(~name, scales = "free_y") +
-  labs(title = "Choosing the number of position slots", x = "k (slots per side)", y = NULL)
+  labs(
+    title = "Choosing the number of position slots",
+    x = "k (slots per side)",
+    y = NULL
+  )
 ```
 
 ```{r}
@@ -1062,30 +1430,57 @@ slot_eval |>
 #| eval: !expr (!test_mode)
 #| fig-height: 6
 slots_main <- slot_features_at(alive_snap)
-slot_pts <- purrr::imap_dfr(slots_main$fits, \(f, sd_) f$d |> transmute(side = sd_, x, y, slot))
-slot_ctr <- purrr::imap_dfr(slots_main$fits, \(f, sd_) tibble(
-  side = sd_, x = f$km$centers[, 1], y = f$km$centers[, 2],
-  label = paste0(f$labels, "\n", round(100 * f$km$size / sum(f$km$size)), "%")
-))
+slot_pts <- purrr::imap_dfr(slots_main$fits, \(f, sd_) {
+  f$d |> transmute(side = sd_, x, y, slot)
+})
+slot_ctr <- purrr::imap_dfr(slots_main$fits, \(f, sd_) {
+  tibble(
+    side = sd_,
+    x = f$km$centers[, 1],
+    y = f$km$centers[, 2],
+    label = paste0(f$labels, "\n", round(100 * f$km$size / sum(f$km$size)), "%")
+  )
+})
 set.seed(seed)
 ggplot() +
-  geom_polygon(data = poly_df, aes(x, y, group = area_id), fill = "grey92", colour = NA) +
+  geom_polygon(
+    data = poly_df,
+    aes(x, y, group = area_id),
+    fill = "grey92",
+    colour = NA
+  ) +
   geom_point(
     data = slice_sample(slot_pts, n = min(5000, nrow(slot_pts))),
-    aes(x, y, colour = paste(side, slot)), size = 0.4, alpha = 0.4
+    aes(x, y, colour = paste(side, slot)),
+    size = 0.4,
+    alpha = 0.4
   ) +
-  geom_label(data = slot_ctr, aes(x, y, label = label), size = 2.3, alpha = 0.8, label.size = 0) +
-  scale_colour_manual(values = unlist(purrr::map(c("CT", "T"), \(sd_) {
-    k <- sort(unique(paste(sd_, slot_pts$slot[slot_pts$side == sd_])))
-    setNames(side_shades(length(k), sd_)[seq_along(k)], k)
-  }))) +
+  geom_label(
+    data = slot_ctr,
+    aes(x, y, label = label),
+    size = 2.3,
+    alpha = 0.8,
+    label.size = 0
+  ) +
+  scale_colour_manual(
+    values = unlist(purrr::map(c("CT", "T"), \(sd_) {
+      k <- sort(unique(paste(sd_, slot_pts$slot[slot_pts$side == sd_])))
+      setNames(side_shades(length(k), sd_)[seq_along(k)], k)
+    }))
+  ) +
   facet_wrap(~side) +
   coord_fixed() +
   guides(colour = "none") +
-  labs(title = paste0(
-    n_slots, " position slots per side at ", snapshot_s,
-    " s (k-means; share of alive players per slot)"
-  ), x = NULL, y = NULL)
+  labs(
+    title = paste0(
+      n_slots,
+      " position slots per side at ",
+      snapshot_s,
+      " s (k-means; share of alive players per slot)"
+    ),
+    x = NULL,
+    y = NULL
+  )
 ```
 
 On Mirage, five slots fit the CT positions best (average silhouette 0.49, the highest over k = 3–8): B site, mid, the A CT side (Jungle, Connector, Stairs; 32 % of CT players), A site and a second position behind A. They are positions rather than roles, though: with all five CTs alive, the five players occupy five different slots in only 14 % of rounds, because the A CT side usually holds two players. T positions show no preferred number of slots, and five Ts fill five different slots in only 2 % of rounds: at 30 s the Ts stack and default rather than hold fixed spots.
@@ -1151,59 +1546,117 @@ add_plant_features <- function(df) {
   site <- as.character(df$plant_site)
   site <- toupper(substring(site, nchar(site))) # "BombsiteA" / "A" -> "A"
   planted <- as.numeric(coalesce(as.logical(df$bomb_planted), FALSE))
-  df |> mutate(
-    bomb_planted = planted,
-    plant_A = as.numeric(planted == 1 & site %in% "A"),
-    plant_B = as.numeric(planted == 1 & site %in% "B"),
-    since_plant = ifelse(planted == 1, coalesce(as.numeric(seconds_since_plant), 0), 0)
-  )
+  df |>
+    mutate(
+      bomb_planted = planted,
+      plant_A = as.numeric(planted == 1 & site %in% "A"),
+      plant_B = as.numeric(planted == 1 & site %in% "B"),
+      since_plant = ifelse(
+        planted == 1,
+        coalesce(as.numeric(seconds_since_plant), 0),
+        0
+      )
+    )
 }
 
 numeric_vars <- cs2_feature_sets$primary
 numeric_at <- function(at_s, regimes = main_regimes) {
-  load_snapshot_data(rounds_file, round_states_file, snapshot_s = at_s)$snapshot_all |>
+  load_snapshot_data(
+    rounds_file,
+    round_states_file,
+    snapshot_s = at_s
+  )$snapshot_all |>
     filter(map == map_name, live_at_snapshot, regime %in% regimes) |>
     transform_features() |>
     add_plant_features() |>
-    select(match_id, round_num, outcome, all_of(c(numeric_vars, plant_vars, streak_vars))) |>
+    select(
+      match_id,
+      round_num,
+      outcome,
+      all_of(c(numeric_vars, plant_vars, streak_vars))
+    ) |>
     filter(if_all(all_of(numeric_vars), \(v) !is.na(v)))
 }
 
 compact_candidates <- c(
-  "T_lean_A", "n_contested_regions",
+  "T_lean_A",
+  "n_contested_regions",
   paste0(rep(c("CT_", "T_"), each = length(dist_cols)), dist_cols, "_min"),
-  "mc_reachability_net", "mc_reachability_net_A_site", "mc_reachability_net_B_site", "mc_vision_net"
+  "mc_reachability_net",
+  "mc_reachability_net_A_site",
+  "mc_reachability_net_B_site",
+  "mc_vision_net"
 )
 
 # Target-site features: the site that matters in this round is the planted site if the bomb is
 # down, otherwise the site the Ts lean towards. Two-site features become one "relevant site" set.
 target_vars <- c(
-  "target_is_A", "CT_dist_target_min", "CT_dist_target_mean", "T_dist_target_min",
-  "CT_n_target_site", "T_n_target_site", "mc_net_target_site", "retake_distance"
+  "target_is_A",
+  "CT_dist_target_min",
+  "CT_dist_target_mean",
+  "T_dist_target_min",
+  "CT_n_target_site",
+  "T_n_target_site",
+  "mc_net_target_site",
+  "retake_distance"
 )
 by_site <- \(a, b, is_a) ifelse(is_a == 1, a, b)
 add_target_features <- function(df) {
-  get_col <- \(nm) if (nm %in% names(df)) as.numeric(df[[nm]]) else rep(NA_real_, nrow(df))
+  get_col <- \(nm) {
+    if (nm %in% names(df)) as.numeric(df[[nm]]) else rep(NA_real_, nrow(df))
+  }
   is_a <- case_when(
-    df$plant_A == 1 ~ 1, df$plant_B == 1 ~ 0,
-    coalesce(get_col("T_lean_A"), 0.5) >= 0.5 ~ 1, TRUE ~ 0
+    df$plant_A == 1 ~ 1,
+    df$plant_B == 1 ~ 0,
+    coalesce(get_col("T_lean_A"), 0.5) >= 0.5 ~ 1,
+    TRUE ~ 0
   )
   dA <- dist_cols[1]
   dB <- dist_cols[min(2, length(dist_cols))]
-  out <- df |> mutate(
-    target_is_A         = is_a,
-    CT_dist_target_min  = by_site(get_col(paste0("CT_", dA, "_min")), get_col(paste0("CT_", dB, "_min")), is_a),
-    CT_dist_target_mean = by_site(get_col(paste0("CT_", dA, "_mean")), get_col(paste0("CT_", dB, "_mean")), is_a),
-    T_dist_target_min   = by_site(get_col(paste0("T_", dA, "_min")), get_col(paste0("T_", dB, "_min")), is_a),
-    CT_n_target_site    = by_site(coalesce(get_col("CT_n_A_site"), 0), coalesce(get_col("CT_n_B_site"), 0), is_a),
-    T_n_target_site     = by_site(coalesce(get_col("T_n_A_site"), 0), coalesce(get_col("T_n_B_site"), 0), is_a),
-    mc_net_target_site  = by_site(get_col("mc_reachability_net_A_site"), get_col("mc_reachability_net_B_site"), is_a)
-  )
+  out <- df |>
+    mutate(
+      target_is_A = is_a,
+      CT_dist_target_min = by_site(
+        get_col(paste0("CT_", dA, "_min")),
+        get_col(paste0("CT_", dB, "_min")),
+        is_a
+      ),
+      CT_dist_target_mean = by_site(
+        get_col(paste0("CT_", dA, "_mean")),
+        get_col(paste0("CT_", dB, "_mean")),
+        is_a
+      ),
+      T_dist_target_min = by_site(
+        get_col(paste0("T_", dA, "_min")),
+        get_col(paste0("T_", dB, "_min")),
+        is_a
+      ),
+      CT_n_target_site = by_site(
+        coalesce(get_col("CT_n_A_site"), 0),
+        coalesce(get_col("CT_n_B_site"), 0),
+        is_a
+      ),
+      T_n_target_site = by_site(
+        coalesce(get_col("T_n_A_site"), 0),
+        coalesce(get_col("T_n_B_site"), 0),
+        is_a
+      ),
+      mc_net_target_site = by_site(
+        get_col("mc_reachability_net_A_site"),
+        get_col("mc_reachability_net_B_site"),
+        is_a
+      )
+    )
   # Post-plant retake distance: how far the nearest CT is from the planted site (0 before a plant).
   out$retake_distance <- out$bomb_planted * coalesce(out$CT_dist_target_min, 0)
-  out |> mutate(across(c(CT_dist_target_min, CT_dist_target_mean, T_dist_target_min), fill_far),
-    mc_net_target_site = fill_zero(mc_net_target_site)
-  )
+  out |>
+    mutate(
+      across(
+        c(CT_dist_target_min, CT_dist_target_mean, T_dist_target_min),
+        fill_far
+      ),
+      mc_net_target_site = fill_zero(mc_net_target_site)
+    )
 }
 ```
 
@@ -1220,16 +1673,34 @@ players_at <- function(alive_snap, df) {
   dB <- dist_cols[min(2, length(dist_cols))]
   alive_snap |>
     select(-any_of(c("target_is_A", "bomb_planted", "since_plant"))) |>
-    inner_join(df |> select(match_id, round_num, target_is_A, bomb_planted, since_plant),
+    inner_join(
+      df |> select(match_id, round_num, target_is_A, bomb_planted, since_plant),
       by = c("match_id", "round_num")
     ) |>
     mutate(
       d_target = ifelse(target_is_A == 1, .data[[dA]], .data[[dB]]),
-      kit = if (has_col("has_defuser")) coalesce(as.logical(has_defuser), FALSE) else FALSE,
-      carrier = if (has_col("has_bomb")) coalesce(as.logical(has_bomb), FALSE) else FALSE,
-      in_zone = if (has_col("is_in_bomb_zone")) coalesce(as.logical(is_in_bomb_zone), FALSE) else FALSE,
-      fp = (if (has_col("equipment_value")) coalesce(as.numeric(equipment_value), 0) / 1000 else 1) *
-        pmax(as.numeric(health), 0) / 100,
+      kit = if (has_col("has_defuser")) {
+        coalesce(as.logical(has_defuser), FALSE)
+      } else {
+        FALSE
+      },
+      carrier = if (has_col("has_bomb")) {
+        coalesce(as.logical(has_bomb), FALSE)
+      } else {
+        FALSE
+      },
+      in_zone = if (has_col("is_in_bomb_zone")) {
+        coalesce(as.logical(is_in_bomb_zone), FALSE)
+      } else {
+        FALSE
+      },
+      fp = (if (has_col("equipment_value")) {
+        coalesce(as.numeric(equipment_value), 0) / 1000
+      } else {
+        1
+      }) *
+        pmax(as.numeric(health), 0) /
+        100,
       bomb_time_left = bomb_planted * pmax(0, bomb_timer - since_plant),
       retake_s = d_target / run_speed + ifelse(kit, defuse_kit, defuse_no_kit)
     )
@@ -1246,17 +1717,29 @@ objective_features_at <- function(alive_snap, df) {
       T_near_target = sum(d_target < near_target, na.rm = TRUE),
       T_fp_target = sum(fp[d_target < fp_radius], na.rm = TRUE),
       n_carrier = sum(carrier),
-      carrier_dist = finite_or_na(suppressWarnings(min(d_target[carrier], na.rm = TRUE))),
+      carrier_dist = finite_or_na(suppressWarnings(min(
+        d_target[carrier],
+        na.rm = TRUE
+      ))),
       carrier_in_zone = as.numeric(any(in_zone[carrier])),
       .groups = "drop"
     )
   ct_agg <- pl |>
     filter(side == "CT") |>
-    left_join(t_agg |> select(match_id, round_num, T_lead_dist), by = c("match_id", "round_num")) |>
+    left_join(
+      t_agg |> select(match_id, round_num, T_lead_dist),
+      by = c("match_id", "round_num")
+    ) |>
     group_by(match_id, round_num) |>
     summarise(
-      CT_lead_dist = finite_or_na(suppressWarnings(min(d_target, na.rm = TRUE))),
-      ct_retake_min = finite_or_na(suppressWarnings(min(retake_s, na.rm = TRUE))),
+      CT_lead_dist = finite_or_na(suppressWarnings(min(
+        d_target,
+        na.rm = TRUE
+      ))),
+      ct_retake_min = finite_or_na(suppressWarnings(min(
+        retake_s,
+        na.rm = TRUE
+      ))),
       n_can_retake = sum(retake_s <= bomb_time_left, na.rm = TRUE),
       n_in_time = sum(d_target <= T_lead_dist + 5 * run_speed, na.rm = TRUE),
       CT_fp_target = sum(fp[d_target < fp_radius], na.rm = TRUE),
@@ -1268,13 +1751,27 @@ objective_features_at <- function(alive_snap, df) {
     left_join(ct_agg, by = c("match_id", "round_num")) |>
     mutate(
       bomb_time_left = bomb_planted * pmax(0, bomb_timer - since_plant),
-      retake_margin = bomb_planted * clip(bomb_time_left - coalesce(ct_retake_min, Inf), -bomb_timer, bomb_timer),
+      retake_margin = bomb_planted *
+        clip(
+          bomb_time_left - coalesce(ct_retake_min, Inf),
+          -bomb_timer,
+          bomb_timer
+        ),
       CT_can_retake = bomb_planted * coalesce(n_can_retake, 0),
       race_margin = (1 - bomb_planted) *
-        coalesce(clip((coalesce(CT_lead_dist, 1e5) - coalesce(T_lead_dist, 1e5)) / run_speed, -30, 30), 0),
+        coalesce(
+          clip(
+            (coalesce(CT_lead_dist, 1e5) - coalesce(T_lead_dist, 1e5)) /
+              run_speed,
+            -30,
+            30
+          ),
+          0
+        ),
       CT_in_time = (1 - bomb_planted) * coalesce(n_in_time, 0),
       T_near_target = coalesce(T_near_target, 0),
-      bomb_dropped = (1 - bomb_planted) * as.numeric(coalesce(n_carrier, 0) == 0),
+      bomb_dropped = (1 - bomb_planted) *
+        as.numeric(coalesce(n_carrier, 0) == 0),
       bomb_dist_target = ifelse(bomb_planted == 1, 0, carrier_dist),
       carrier_in_zone = (1 - bomb_planted) * coalesce(carrier_in_zone, 0),
       CT_fp_target = coalesce(CT_fp_target, 0),
@@ -1283,42 +1780,82 @@ objective_features_at <- function(alive_snap, df) {
     ) |>
     mutate(bomb_dist_target = fill_far(bomb_dist_target)) |>
     select(
-      match_id, round_num, bomb_time_left, retake_margin, CT_can_retake,
-      race_margin, CT_in_time, T_near_target,
-      any_of(if (has_col("has_bomb")) c("bomb_dropped", "bomb_dist_target", "carrier_in_zone") else character()),
-      CT_fp_target, T_fp_target, fp_diff_target
+      match_id,
+      round_num,
+      bomb_time_left,
+      retake_margin,
+      CT_can_retake,
+      race_margin,
+      CT_in_time,
+      T_near_target,
+      any_of(
+        if (has_col("has_bomb")) {
+          c("bomb_dropped", "bomb_dist_target", "carrier_in_zone")
+        } else {
+          character()
+        }
+      ),
+      CT_fp_target,
+      T_fp_target,
+      fp_diff_target
     )
 }
 
 # Isolation and contact: straight-line distances between the alive players of one round.
 isolation_features_at <- function(alive_snap) {
   pos <- alive_snap |>
-    transmute(match_id, round_num, pid = row_number(), side, x, y, zz = z_weight * z)
-  pairs <- inner_join(pos, pos,
-    by = c("match_id", "round_num"), suffix = c("", "_o"),
+    transmute(
+      match_id,
+      round_num,
+      pid = row_number(),
+      side,
+      x,
+      y,
+      zz = z_weight * z
+    )
+  pairs <- inner_join(
+    pos,
+    pos,
+    by = c("match_id", "round_num"),
+    suffix = c("", "_o"),
     relationship = "many-to-many"
   ) |>
     filter(pid != pid_o) |>
-    mutate(d = sqrt((x - x_o)^2 + (y - y_o)^2 + (zz - zz_o)^2), mate = side == side_o)
+    mutate(
+      d = sqrt((x - x_o)^2 + (y - y_o)^2 + (zz - zz_o)^2),
+      mate = side == side_o
+    )
   per_player <- pos |>
     select(match_id, round_num, pid, side) |>
     left_join(
       pairs |>
         group_by(pid) |>
-        summarise(nn_mate = finite_or_na(suppressWarnings(min(d[mate]))), .groups = "drop"),
+        summarise(
+          nn_mate = finite_or_na(suppressWarnings(min(d[mate]))),
+          .groups = "drop"
+        ),
       by = "pid"
     )
   iso <- per_player |>
     group_by(match_id, round_num, side) |>
     summarise(
       isolated = sum(is.na(nn_mate) | nn_mate > iso_radius),
-      nn_mate = finite_or_na(mean(nn_mate, na.rm = TRUE)), .groups = "drop"
+      nn_mate = finite_or_na(mean(nn_mate, na.rm = TRUE)),
+      .groups = "drop"
     ) |>
-    pivot_wider(names_from = side, values_from = c(isolated, nn_mate), names_glue = "{side}_{.value}")
+    pivot_wider(
+      names_from = side,
+      values_from = c(isolated, nn_mate),
+      names_glue = "{side}_{.value}"
+    )
   contact <- pairs |>
     filter(!mate, side == "CT") |>
     group_by(match_id, round_num) |>
-    summarise(min_enemy_dist = min(d), contact_pairs = sum(d < contact_radius), .groups = "drop")
+    summarise(
+      min_enemy_dist = min(d),
+      contact_pairs = sum(d < contact_radius),
+      .groups = "drop"
+    )
   full_join(iso, contact, by = c("match_id", "round_num"))
 }
 
@@ -1330,34 +1867,60 @@ movement_features_at <- function(at_s, alive_snap, df) {
     return(NULL)
   }
   now <- alive_snap |>
-    transmute(match_id, round_num, side,
-      pid = .data[[id_col]], seconds,
-      dA_now = .data[[dA]], dB_now = .data[[dB]]
+    transmute(
+      match_id,
+      round_num,
+      side,
+      pid = .data[[id_col]],
+      seconds,
+      dA_now = .data[[dA]],
+      dB_now = .data[[dB]]
     )
   earlier <- sa |>
     filter(
-      alive, !is.na(side), area_id >= 0,
-      seconds > at_s - move_window - 1.5, seconds <= at_s - move_window + 0.5
+      alive,
+      !is.na(side),
+      area_id >= 0,
+      seconds > at_s - move_window - 1.5,
+      seconds <= at_s - move_window + 0.5
     ) |>
-    transmute(match_id, round_num,
-      pid = .data[[id_col]], seconds_e = seconds,
-      dA_e = .data[[dA]], dB_e = .data[[dB]]
+    transmute(
+      match_id,
+      round_num,
+      pid = .data[[id_col]],
+      seconds_e = seconds,
+      dA_e = .data[[dA]],
+      dB_e = .data[[dB]]
     )
   now |>
-    inner_join(earlier, by = c("match_id", "round_num", "pid"), relationship = "many-to-many") |>
+    inner_join(
+      earlier,
+      by = c("match_id", "round_num", "pid"),
+      relationship = "many-to-many"
+    ) |>
     mutate(lag = seconds - seconds_e) |>
     filter(abs(lag - move_window) < 0.5) |>
     group_by(match_id, round_num, pid) |>
     slice_min(abs(lag - move_window), n = 1, with_ties = FALSE) |>
     ungroup() |>
-    inner_join(df |> select(match_id, round_num, target_is_A), by = c("match_id", "round_num")) |>
-    mutate(approach = ifelse(target_is_A == 1, dA_e - dA_now, dB_e - dB_now) / lag) |>
+    inner_join(
+      df |> select(match_id, round_num, target_is_A),
+      by = c("match_id", "round_num")
+    ) |>
+    mutate(
+      approach = ifelse(target_is_A == 1, dA_e - dA_now, dB_e - dB_now) / lag
+    ) |>
     group_by(match_id, round_num, side) |>
     summarise(
       approach = finite_or_na(mean(approach, na.rm = TRUE)),
-      rotating = sum(approach > 150, na.rm = TRUE), .groups = "drop"
+      rotating = sum(approach > 150, na.rm = TRUE),
+      .groups = "drop"
     ) |>
-    pivot_wider(names_from = side, values_from = c(approach, rotating), names_glue = "{side}_{.value}")
+    pivot_wider(
+      names_from = side,
+      values_from = c(approach, rotating),
+      names_glue = "{side}_{.value}"
+    )
 }
 
 # Map control weighted by closeness to each site (exp(-walking distance / 1000)).
@@ -1365,7 +1928,11 @@ place_weights <- areas |>
   group_by(place) |>
   summarise(
     dA = weighted.mean(.data[[dist_cols[1]]], size, na.rm = TRUE),
-    dB = weighted.mean(.data[[dist_cols[min(2, length(dist_cols))]]], size, na.rm = TRUE),
+    dB = weighted.mean(
+      .data[[dist_cols[min(2, length(dist_cols))]]],
+      size,
+      na.rm = TRUE
+    ),
     .groups = "drop"
   ) |>
   mutate(wA = exp(-dA / 1000), wB = exp(-dB / 1000)) |>
@@ -1380,9 +1947,14 @@ mc_objective_at <- function(at_s) {
     group_by(match_id, round_num, method) |>
     summarise(
       A = sum(wA * (ct_size - t_size)) / sum(wA * size),
-      B = sum(wB * (ct_size - t_size)) / sum(wB * size), .groups = "drop"
+      B = sum(wB * (ct_size - t_size)) / sum(wB * size),
+      .groups = "drop"
     ) |>
-    pivot_wider(names_from = method, values_from = c(A, B), names_glue = "mc_{method}_obj_{.value}")
+    pivot_wider(
+      names_from = method,
+      values_from = c(A, B),
+      names_glue = "mc_{method}_obj_{.value}"
+    )
 }
 ```
 
@@ -1391,9 +1963,15 @@ mc_objective_at <- function(at_s) {
 # Everything for one prediction time: the joined feature table and the feature names per family.
 # mc_s: the time whose map control is used (= at_s, or the latest earlier time with map control
 # for the dense export); with_slots = FALSE leaves out the raw positions for the slots.
-build_time_data <- function(at_s, mc_s = at_s, with_slots = TRUE, regimes = main_regimes) {
+build_time_data <- function(
+  at_s,
+  mc_s = at_s,
+  with_slots = TRUE,
+  regimes = main_regimes
+) {
   sf_t <- spatial_features_at(at_s, regimes)
-  df <- sf_t$spatial |> inner_join(numeric_at(at_s, regimes), by = c("match_id", "round_num"))
+  df <- sf_t$spatial |>
+    inner_join(numeric_at(at_s, regimes), by = c("match_id", "round_num"))
 
   mcf <- mc_features_at(mc_s)
   mc_names <- character()
@@ -1428,13 +2006,20 @@ build_time_data <- function(at_s, mc_s = at_s, with_slots = TRUE, regimes = main
   df <- df |>
     left_join(obj, by = c("match_id", "round_num")) |>
     left_join(iso, by = c("match_id", "round_num"))
-  if (!is.null(mov)) df <- df |> left_join(mov, by = c("match_id", "round_num"))
+  if (!is.null(mov)) {
+    df <- df |> left_join(mov, by = c("match_id", "round_num"))
+  }
   if (!is.null(mco)) {
     df <- df |> left_join(mco, by = c("match_id", "round_num"))
-    for (m in unique(sub("^mc_(.*)_obj_A$", "\\1", grep("_obj_A$", names(mco), value = TRUE)))) {
+    for (m in unique(sub(
+      "^mc_(.*)_obj_A$",
+      "\\1",
+      grep("_obj_A$", names(mco), value = TRUE)
+    ))) {
       df[[paste0("mc_", m, "_obj_target")]] <- by_site(
         df[[paste0("mc_", m, "_obj_A")]],
-        df[[paste0("mc_", m, "_obj_B")]], df$target_is_A
+        df[[paste0("mc_", m, "_obj_B")]],
+        df$target_is_A
       )
     }
   }
@@ -1444,29 +2029,81 @@ build_time_data <- function(at_s, mc_s = at_s, with_slots = TRUE, regimes = main
     streak = streak_vars,
     compact = intersect(compact_candidates, c(sf_t$feature_names, mc_names)),
     target = intersect(target_vars, names(df)),
-    retake = intersect(c("bomb_time_left", "retake_margin", "CT_can_retake"), names(df)),
-    race = intersect(c("race_margin", "CT_in_time", "T_near_target"), names(df)),
-    carrier = intersect(c("bomb_dropped", "bomb_dist_target", "carrier_in_zone"), names(df)),
-    isolation = intersect(c(
-      "CT_isolated", "T_isolated", "CT_nn_mate", "T_nn_mate",
-      "min_enemy_dist", "contact_pairs"
-    ), names(df)),
-    firepower = intersect(c("CT_fp_target", "T_fp_target", "fp_diff_target"), names(df)),
-    movement = intersect(c("CT_approach", "T_approach", "CT_rotating", "T_rotating"), names(df)),
+    retake = intersect(
+      c("bomb_time_left", "retake_margin", "CT_can_retake"),
+      names(df)
+    ),
+    race = intersect(
+      c("race_margin", "CT_in_time", "T_near_target"),
+      names(df)
+    ),
+    carrier = intersect(
+      c("bomb_dropped", "bomb_dist_target", "carrier_in_zone"),
+      names(df)
+    ),
+    isolation = intersect(
+      c(
+        "CT_isolated",
+        "T_isolated",
+        "CT_nn_mate",
+        "T_nn_mate",
+        "min_enemy_dist",
+        "contact_pairs"
+      ),
+      names(df)
+    ),
+    firepower = intersect(
+      c("CT_fp_target", "T_fp_target", "fp_diff_target"),
+      names(df)
+    ),
+    movement = intersect(
+      c("CT_approach", "T_approach", "CT_rotating", "T_rotating"),
+      names(df)
+    ),
     mc_objective = grep("^mc_.*_obj_", names(df), value = TRUE),
     slots = slot_names,
     regions = grep("^(CT|T)_n_", sf_t$feature_names, value = TRUE),
-    distances = setdiff(sf_t$feature_names, grep("^(CT|T)_n_", sf_t$feature_names, value = TRUE)),
+    distances = setdiff(
+      sf_t$feature_names,
+      grep("^(CT|T)_n_", sf_t$feature_names, value = TRUE)
+    ),
     map_control = mc_names
   )
   groups$regions <- setdiff(groups$regions, c("CT_n_regions", "T_n_regions"))
-  groups$distances <- union(groups$distances, intersect(c("CT_n_regions", "T_n_regions"), sf_t$feature_names))
+  groups$distances <- union(
+    groups$distances,
+    intersect(c("CT_n_regions", "T_n_regions"), sf_t$feature_names)
+  )
 
   # Fixed fills for the new families: distances -> far_dist, everything else -> 0.
-  dist_like <- c("CT_nn_mate", "T_nn_mate", "min_enemy_dist", "bomb_dist_target")
-  fill_cols <- unlist(groups[c("retake", "race", "carrier", "isolation", "firepower", "movement", "mc_objective")])
-  count_cols <- intersect(c("CT_isolated", "T_isolated", "contact_pairs", "CT_rotating", "T_rotating"), names(df))
-  for (v in count_cols) df[[v]] <- fill_zero(df[[v]]) # no player of that side alive
+  dist_like <- c(
+    "CT_nn_mate",
+    "T_nn_mate",
+    "min_enemy_dist",
+    "bomb_dist_target"
+  )
+  fill_cols <- unlist(groups[c(
+    "retake",
+    "race",
+    "carrier",
+    "isolation",
+    "firepower",
+    "movement",
+    "mc_objective"
+  )])
+  count_cols <- intersect(
+    c(
+      "CT_isolated",
+      "T_isolated",
+      "contact_pairs",
+      "CT_rotating",
+      "T_rotating"
+    ),
+    names(df)
+  )
+  for (v in count_cols) {
+    df[[v]] <- fill_zero(df[[v]])
+  } # no player of that side alive
   for (v in setdiff(fill_cols, count_cols)) {
     df[[v]] <- if (v %in% dist_like) fill_far(df[[v]]) else fill_zero(df[[v]])
   }
@@ -1477,29 +2114,60 @@ build_time_data <- function(at_s, mc_s = at_s, with_slots = TRUE, regimes = main
 
 ```{r}
 #| label: build-all-times
-time_data <- purrr::map(setNames(feature_times, paste0("t", feature_times)), build_time_data)
+time_data <- purrr::map(
+  setNames(feature_times, paste0("t", feature_times)),
+  build_time_data
+)
 t_of <- \(nm) as.numeric(sub("^t", "", nm))
 
-purrr::imap_dfr(time_data[paste0("t", snapshot_times)], \(td, nm) tibble(
-  t = t_of(nm), rounds = nrow(td$df), matches = n_distinct(td$df$match_id),
-  ct_win_rate = mean(td$df$outcome == "CT_win"), planted = mean(td$df$bomb_planted),
-  !!!as.list(lengths(td$groups[c(
-    "compact", "target", "retake", "race", "carrier", "isolation",
-    "firepower", "movement", "mc_objective", "slots", "regions",
-    "distances", "map_control"
-  )])),
-  same_tick_as_python = td$tick_agree
-)) |>
-  kable(digits = 3, caption = "Rounds still live at each checkpoint, share with the bomb planted, and features per family")
+purrr::imap_dfr(time_data[paste0("t", snapshot_times)], \(td, nm) {
+  tibble(
+    t = t_of(nm),
+    rounds = nrow(td$df),
+    matches = n_distinct(td$df$match_id),
+    ct_win_rate = mean(td$df$outcome == "CT_win"),
+    planted = mean(td$df$bomb_planted),
+    !!!as.list(lengths(td$groups[c(
+      "compact",
+      "target",
+      "retake",
+      "race",
+      "carrier",
+      "isolation",
+      "firepower",
+      "movement",
+      "mc_objective",
+      "slots",
+      "regions",
+      "distances",
+      "map_control"
+    )])),
+    same_tick_as_python = td$tick_agree
+  )
+}) |>
+  kable(
+    digits = 3,
+    caption = "Rounds still live at each checkpoint, share with the bomb planted, and features per family"
+  )
 
 # CT win rate by bomb state at each checkpoint.
-purrr::imap_dfr(time_data[paste0("t", snapshot_times)], \(td, nm) td$df |> mutate(t = t_of(nm))) |>
-  mutate(state = case_when(
-    plant_A == 1 ~ "planted A", plant_B == 1 ~ "planted B",
-    bomb_planted == 1 ~ "planted (site unknown)", TRUE ~ "not planted"
-  )) |>
+purrr::imap_dfr(time_data[paste0("t", snapshot_times)], \(td, nm) {
+  td$df |> mutate(t = t_of(nm))
+}) |>
+  mutate(
+    state = case_when(
+      plant_A == 1 ~ "planted A",
+      plant_B == 1 ~ "planted B",
+      bomb_planted == 1 ~ "planted (site unknown)",
+      TRUE ~ "not planted"
+    )
+  ) |>
   group_by(t, state) |>
-  summarise(rounds = n(), ct_win_rate = mean(outcome == "CT_win"), .groups = "drop") |>
+  summarise(
+    rounds = n(),
+    ct_win_rate = mean(outcome == "CT_win"),
+    .groups = "drop"
+  ) |>
   kable(digits = 3, caption = "CT win rate by bomb state at each checkpoint")
 ```
 
@@ -1513,16 +2181,34 @@ Before any model, each new feature is compared with the outcome on its own: the 
 #| label: univariate-auc
 #| eval: !expr (!test_mode)
 #| fig-height: 7
-new_families <- c("streak", "target", "retake", "race", "carrier", "isolation", "firepower", "movement", "mc_objective")
+new_families <- c(
+  "streak",
+  "target",
+  "retake",
+  "race",
+  "carrier",
+  "isolation",
+  "firepower",
+  "movement",
+  "mc_objective"
+)
 uni <- purrr::imap_dfr(time_data[paste0("t", snapshot_times)], \(td, nm) {
   y01 <- as.integer(td$df$outcome == "CT_win")
-  purrr::imap_dfr(td$groups[new_families], \(vars, fam) purrr::map_dfr(vars, \(v) {
-    x <- as.numeric(td$df[[v]])
-    tibble(
-      t = t_of(nm), family = fam, feature = v,
-      auc = if (isTRUE(stats::sd(x) > 0)) binary_metrics(rank(x) / (length(x) + 1), y01)[["ROC"]] else NA_real_
-    )
-  }))
+  purrr::imap_dfr(td$groups[new_families], \(vars, fam) {
+    purrr::map_dfr(vars, \(v) {
+      x <- as.numeric(td$df[[v]])
+      tibble(
+        t = t_of(nm),
+        family = fam,
+        feature = v,
+        auc = if (isTRUE(stats::sd(x) > 0)) {
+          binary_metrics(rank(x) / (length(x) + 1), y01)[["ROC"]]
+        } else {
+          NA_real_
+        }
+      )
+    })
+  })
 })
 
 uni |>
@@ -1532,16 +2218,25 @@ uni |>
   ) |>
   ggplot(aes(factor(t), feature, fill = auc)) +
   geom_tile() +
-  geom_text(aes(label = ifelse(is.na(auc), "", sprintf("%.2f", auc))), size = 2.3) +
+  geom_text(
+    aes(label = ifelse(is.na(auc), "", sprintf("%.2f", auc))),
+    size = 2.3
+  ) +
   scale_fill_gradient2(
-    midpoint = 0.5, low = side_cols[["T"]], high = side_cols[["CT"]], na.value = "grey95",
-    limits = c(0.2, 0.8), oob = scales::squish
+    midpoint = 0.5,
+    low = side_cols[["T"]],
+    high = side_cols[["CT"]],
+    na.value = "grey95",
+    limits = c(0.2, 0.8),
+    oob = scales::squish
   ) +
   facet_grid(family ~ ., scales = "free_y", space = "free_y") +
   labs(
     title = "Univariate AUC of each new feature (and the streaks) for a CT win, by checkpoint",
     subtitle = "Blue: high values go with CT wins; orange: with T wins; grey: constant at that time",
-    x = "seconds after freeze end", y = NULL, fill = "AUC"
+    x = "seconds after freeze end",
+    y = NULL,
+    fill = "AUC"
   )
 ```
 
@@ -1555,15 +2250,26 @@ uni_top <- uni |>
   slice_max(strength, n = 1, with_ties = FALSE) |>
   ungroup() |>
   select(t, family, feature, auc) |>
-  pivot_wider(names_from = t, values_from = c(feature, auc), names_glue = "{t}s_{.value}")
+  pivot_wider(
+    names_from = t,
+    values_from = c(feature, auc),
+    names_glue = "{t}s_{.value}"
+  )
 uni_top |>
   select(family, order(names(uni_top))[-1]) |>
-  kable(digits = 2, caption = "Strongest single feature of each family at each checkpoint (univariate AUC)")
+  kable(
+    digits = 2,
+    caption = "Strongest single feature of each family at each checkpoint (univariate AUC)"
+  )
 top_late <- uni |>
   filter(t == 75, !is.na(auc)) |>
   slice_max(abs(auc - 0.5), n = 1, with_ties = FALSE)
 spawn_dev <- uni |>
-  filter(t == 0, family %in% c("race", "isolation", "mc_objective"), !is.na(auc)) |>
+  filter(
+    t == 0,
+    family %in% c("race", "isolation", "mc_objective"),
+    !is.na(auc)
+  ) |>
   summarise(d = if (n()) max(abs(auc - 0.5)) else 0) |>
   pull(d)
 top_early <- uni |>
@@ -1584,13 +2290,20 @@ if (any(lengths(purrr::map(mc_check, \(td) td$groups$map_control)) > 0)) {
   mc_method <- if ("mc_reachability_net" %in% names(mc_check[[1]]$df)) {
     "reachability"
   } else {
-    sub("^mc_(.*)_net$", "\\1", grep("^mc_[a-z]+_net$", names(mc_check[[1]]$df), value = TRUE)[1])
+    sub(
+      "^mc_(.*)_net$",
+      "\\1",
+      grep("^mc_[a-z]+_net$", names(mc_check[[1]]$df), value = TRUE)[1]
+    )
   }
-  purrr::imap_dfr(mc_check, \(td, nm) td$df |>
-    transmute(
-      t = paste0(t_of(nm), " s"), outcome,
-      net = .data[[paste0("mc_", mc_method, "_net")]]
-    )) |>
+  purrr::imap_dfr(mc_check, \(td, nm) {
+    td$df |>
+      transmute(
+        t = paste0(t_of(nm), " s"),
+        outcome,
+        net = .data[[paste0("mc_", mc_method, "_net")]]
+      )
+  }) |>
     mutate(t = factor(t, levels = paste0(snapshot_times, " s"))) |>
     ggplot(aes(net, fill = outcome)) +
     geom_density(alpha = 0.5) +
@@ -1598,8 +2311,14 @@ if (any(lengths(purrr::map(mc_check, \(td) td$groups$map_control)) > 0)) {
     scale_fill_manual(values = outcome_cols) +
     geom_vline(xintercept = 0, linetype = 2) +
     labs(
-      title = paste0("Net map control (", mc_method, ", CT minus T share of the map) by round outcome"),
-      x = "net control (> 0: CT holds more)", y = NULL, fill = NULL
+      title = paste0(
+        "Net map control (",
+        mc_method,
+        ", CT minus T share of the map) by round outcome"
+      ),
+      x = "net control (> 0: CT holds more)",
+      y = NULL,
+      fill = NULL
     )
 }
 ```
@@ -1617,20 +2336,44 @@ The features of every time are stacked into one table, one row per round and pre
 
 ```{r}
 #| label: export-features
-feature_dir <- file.path(project_dir, "data/analysis/features_winstreak", map_name)
+feature_dir <- file.path(
+  project_dir,
+  "data/analysis/features_winstreak",
+  map_name
+)
 dir.create(feature_dir, recursive = TRUE, showWarnings = FALSE)
 
 all_groups <- purrr::map(time_data, "groups")
-group_tbl <- purrr::map_dfr(all_groups, \(g) purrr::imap_dfr(g, \(v, nm) tibble(feature = v, group = nm))) |>
+group_tbl <- purrr::map_dfr(all_groups, \(g) {
+  purrr::imap_dfr(g, \(v, nm) tibble(feature = v, group = nm))
+}) |>
   distinct(feature, group)
 # A feature belongs to one family; compact/target features keep their own family label and are
 # not counted again under distances / map_control.
 group_tbl <- group_tbl |>
-  mutate(rank = match(group, c(
-    "numeric", "bomb", "streak", "compact", "target", "retake", "race", "carrier",
-    "isolation", "firepower", "movement", "mc_objective", "slots",
-    "regions", "distances", "map_control"
-  ))) |>
+  mutate(
+    rank = match(
+      group,
+      c(
+        "numeric",
+        "bomb",
+        "streak",
+        "compact",
+        "target",
+        "retake",
+        "race",
+        "carrier",
+        "isolation",
+        "firepower",
+        "movement",
+        "mc_objective",
+        "slots",
+        "regions",
+        "distances",
+        "map_control"
+      )
+    )
+  ) |>
   group_by(feature) |>
   slice_min(rank, n = 1, with_ties = FALSE) |>
   ungroup() |>
@@ -1638,21 +2381,37 @@ group_tbl <- group_tbl |>
   arrange(group, feature)
 
 features_long <- purrr::imap_dfr(time_data, \(td, nm) {
-  keep <- intersect(c("match_id", "round_num", "outcome", "tick", group_tbl$feature), names(td$df))
+  keep <- intersect(
+    c("match_id", "round_num", "outcome", "tick", group_tbl$feature),
+    names(td$df)
+  )
   td$df |>
     select(all_of(keep)) |>
-    mutate(across(-c(match_id, round_num, outcome), as.numeric),
-      map = map_name, snapshot_s = t_of(nm), .before = 1
+    mutate(
+      across(-c(match_id, round_num, outcome), as.numeric),
+      map = map_name,
+      snapshot_s = t_of(nm),
+      .before = 1
     )
 })
 
 # Test games: training's columns in training's order. A training column that the test games do
 # not have (a region nobody occupies, a fifth player) gets the fixed fill of its kind; a test
 # column that training does not have is left out.
-fill_value <- function(col) if (col == "T_lean_A") 0.5 else if (grepl("dist|nn_mate", col) && col != "retake_distance") far_dist else 0
+fill_value <- function(col) {
+  if (col == "T_lean_A") {
+    0.5
+  } else if (grepl("dist|nn_mate", col) && col != "retake_distance") {
+    far_dist
+  } else {
+    0
+  }
+}
 align_to_training <- function(df, train_file) {
   if (!file.exists(train_file)) {
-    stop("Training features not found: ", train_file,
+    stop(
+      "Training features not found: ",
+      train_file,
       " (render this notebook without test mode first).",
       call. = FALSE
     )
@@ -1660,12 +2419,22 @@ align_to_training <- function(df, train_file) {
   train_cols <- arrow::open_dataset(train_file)$schema$names
   added <- setdiff(train_cols, names(df))
   dropped <- setdiff(names(df), train_cols)
-  for (v in added) df[[v]] <- fill_value(v)
+  for (v in added) {
+    df[[v]] <- fill_value(v)
+  }
   df <- df[, train_cols]
   # A column present at some times but not at others (a region nobody occupies at that time) is
   # NA there after stacking the times: it gets the same fixed fill. Training leaves such cells NA
   # because it drops the column at that time; the frozen model of that time then does not use it.
-  id_cols <- c("map", "match_id", "round_num", "snapshot_s", "outcome", "tick", "mc_snapshot_s")
+  id_cols <- c(
+    "map",
+    "match_id",
+    "round_num",
+    "snapshot_s",
+    "outcome",
+    "tick",
+    "mc_snapshot_s"
+  )
   na_filled <- 0L
   for (v in setdiff(train_cols, id_cols)) {
     i <- is.na(df[[v]])
@@ -1675,31 +2444,55 @@ align_to_training <- function(df, train_file) {
     }
   }
   attr(df, "align") <- tibble(
-    training_columns = length(train_cols), filled = length(added),
-    na_cells_filled = na_filled, left_out = length(dropped),
+    training_columns = length(train_cols),
+    filled = length(added),
+    na_cells_filled = na_filled,
+    left_out = length(dropped),
     filled_names = paste(head(added, 8), collapse = ", "),
     left_out_names = paste(head(dropped, 8), collapse = ", ")
   )
   df
 }
 if (test_mode) {
-  features_long <- align_to_training(features_long, file.path(feature_dir, "round_features.parquet"))
-  print(kable(attr(features_long, "align"), caption = "Test features aligned to training's columns"))
-  arrow::write_parquet(features_long, file.path(feature_dir, "round_features_test.parquet"))
-  print(kable(count(features_long, snapshot_s, name = "rounds"),
+  features_long <- align_to_training(
+    features_long,
+    file.path(feature_dir, "round_features.parquet")
+  )
+  print(kable(
+    attr(features_long, "align"),
+    caption = "Test features aligned to training's columns"
+  ))
+  arrow::write_parquet(
+    features_long,
+    file.path(feature_dir, "round_features_test.parquet")
+  )
+  print(kable(
+    count(features_long, snapshot_s, name = "rounds"),
     caption = "Test rounds per prediction time (round_features_test.parquet)"
   ))
 } else {
-  arrow::write_parquet(features_long, file.path(feature_dir, "round_features.parquet"))
-  write.csv(group_tbl, file.path(feature_dir, "feature_groups.csv"), row.names = FALSE)
+  arrow::write_parquet(
+    features_long,
+    file.path(feature_dir, "round_features.parquet")
+  )
+  write.csv(
+    group_tbl,
+    file.path(feature_dir, "feature_groups.csv"),
+    row.names = FALSE
+  )
 }
 
 group_tbl |>
   count(group, name = "features") |>
-  kable(caption = paste0(
-    "Exported feature families (", nrow(features_long), " round x time rows, ",
-    n_distinct(features_long$snapshot_s), " prediction times)"
-  ))
+  kable(
+    caption = paste0(
+      "Exported feature families (",
+      nrow(features_long),
+      " round x time rows, ",
+      n_distinct(features_long$snapshot_s),
+      " prediction times)"
+    )
+  )
 ```
 
 ## Player labels: T setup and position slot {#player-labels}
@@ -1722,7 +2515,13 @@ pid_col <- if ("steamid" %in% names(sa)) "steamid" else "name"
 name_col <- if ("name" %in% names(sa)) "name" else pid_col
 players <- sa |>
   filter(!is.na(side)) |>
-  distinct(match_id, round_num, player_id = .data[[pid_col]], player_name = .data[[name_col]], side) |>
+  distinct(
+    match_id,
+    round_num,
+    player_id = .data[[pid_col]],
+    player_name = .data[[name_col]],
+    side
+  ) |>
   filter(!is.na(player_id), player_id != "") |> # entities without a player id (not a player)
   distinct(match_id, round_num, player_id, .keep_all = TRUE)
 
@@ -1735,40 +2534,65 @@ setup_lab <- setup_keys |>
   select(match_id, round_num, tick_30s = tick, setup_T, setup_T_is_medoid)
 
 # Player-level slot at 30 s (alive players only).
-slot_lab <- purrr::imap_dfr(slots_main$fits, \(f, sd_) f$d |>
-  transmute(match_id, round_num,
-    player_id = .data[[pid_col]], slot_30s = slot, slot_dist_30s = slot_dist,
-    place_30s = place, region_30s = region, alive_30s = TRUE
-  ))
+slot_lab <- purrr::imap_dfr(slots_main$fits, \(f, sd_) {
+  f$d |>
+    transmute(
+      match_id,
+      round_num,
+      player_id = .data[[pid_col]],
+      slot_30s = slot,
+      slot_dist_30s = slot_dist,
+      place_30s = place,
+      region_30s = region,
+      alive_30s = TRUE
+    )
+})
 
 player_labels <- players |>
   left_join(setup_lab, by = c("match_id", "round_num")) |>
   left_join(slot_lab, by = c("match_id", "round_num", "player_id")) |>
-  left_join(rounds |> select(match_id, round_num, regime, live_at_30s = live_at_snapshot),
+  left_join(
+    rounds |>
+      select(match_id, round_num, regime, live_at_30s = live_at_snapshot),
     by = c("match_id", "round_num")
   ) |>
   mutate(
-    map = map_name, round_id = paste(match_id, round_num, sep = "_r"),
-    setup_T_k = setup_k, alive_30s = coalesce(alive_30s, FALSE), .before = 1
+    map = map_name,
+    round_id = paste(match_id, round_num, sep = "_r"),
+    setup_T_k = setup_k,
+    alive_30s = coalesce(alive_30s, FALSE),
+    .before = 1
   ) |>
   relocate(map, match_id, round_num, round_id) |>
   arrange(match_id, round_num, side, player_id)
 
-stopifnot(!anyDuplicated(player_labels[c("match_id", "round_num", "player_id")]))
-label_files <- file.path(feature_dir, c("player_setup_labels.parquet", "player_setup_labels.csv"))
+stopifnot(
+  !anyDuplicated(player_labels[c("match_id", "round_num", "player_id")])
+)
+label_files <- file.path(
+  feature_dir,
+  c("player_setup_labels.parquet", "player_setup_labels.csv")
+)
 arrow::write_parquet(player_labels, label_files[1])
 write.csv(player_labels, label_files[2], row.names = FALSE)
 
 player_labels |>
   group_by(side) |>
   summarise(
-    player_rounds = n(), with_setup = sum(!is.na(setup_T)), with_slot = sum(!is.na(slot_30s)),
+    player_rounds = n(),
+    with_setup = sum(!is.na(setup_T)),
+    with_slot = sum(!is.na(slot_30s)),
     .groups = "drop"
   ) |>
-  kable(caption = paste0(
-    "Player labels written: ", nrow(player_labels), " player x round rows, ",
-    n_distinct(player_labels$round_id), " rounds"
-  ))
+  kable(
+    caption = paste0(
+      "Player labels written: ",
+      nrow(player_labels),
+      " player x round rows, ",
+      n_distinct(player_labels$round_id),
+      " rounds"
+    )
+  )
 
 player_labels |>
   filter(!is.na(setup_T), !is.na(slot_30s)) |>
@@ -1785,7 +2609,8 @@ player_labels |>
   labs(
     title = "Where players stand at 30 s in each T setup (players per slot)",
     subtitle = "Darker = larger share of that side's players in the setup",
-    x = "T setup (chi-square PAM)", y = "position slot at 30 s"
+    x = "T setup (chi-square PAM)",
+    y = "position slot at 30 s"
   )
 ```
 
@@ -1801,16 +2626,42 @@ Part 4 also fits **one model for the whole round**, trained on the state at ever
 dense_times <- seq(0, 115, by = dense_step)
 mc_avail <- if (is.null(mc)) numeric() else sort(unique(mc$snapshot_s))
 family_cols <- c(
-  "bomb_time_left", "retake_margin", "CT_can_retake", "race_margin", "CT_in_time",
-  "T_near_target", "bomb_dropped", "bomb_dist_target", "carrier_in_zone",
-  "CT_isolated", "T_isolated", "CT_nn_mate", "T_nn_mate", "min_enemy_dist", "contact_pairs",
-  "CT_fp_target", "T_fp_target", "fp_diff_target",
-  "CT_approach", "T_approach", "CT_rotating", "T_rotating"
+  "bomb_time_left",
+  "retake_margin",
+  "CT_can_retake",
+  "race_margin",
+  "CT_in_time",
+  "T_near_target",
+  "bomb_dropped",
+  "bomb_dist_target",
+  "carrier_in_zone",
+  "CT_isolated",
+  "T_isolated",
+  "CT_nn_mate",
+  "T_nn_mate",
+  "min_enemy_dist",
+  "contact_pairs",
+  "CT_fp_target",
+  "T_fp_target",
+  "fp_diff_target",
+  "CT_approach",
+  "T_approach",
+  "CT_rotating",
+  "T_rotating"
 )
-dense_fixed <- unique(c(numeric_vars, plant_vars, streak_vars, compact_candidates, target_vars, family_cols))
+dense_fixed <- unique(c(
+  numeric_vars,
+  plant_vars,
+  streak_vars,
+  compact_candidates,
+  target_vars,
+  family_cols
+))
 
 # Rounds of the given regimes still live at t (pistol rounds thin out late in the round).
-n_live <- function(t, regimes) sum(rounds$regime %in% regimes & rounds$round_duration_s > t, na.rm = TRUE)
+n_live <- function(t, regimes) {
+  sum(rounds$regime %in% regimes & rounds$round_duration_s > t, na.rm = TRUE)
+}
 min_rounds <- 10 # times with fewer live rounds of a regime are skipped
 
 build_dense <- function(regimes) {
@@ -1818,16 +2669,27 @@ build_dense <- function(regimes) {
     if (n_live(t, regimes) < min_rounds) {
       return(NULL)
     }
-    mc_s <- if (length(mc_avail) && any(mc_avail <= t)) max(mc_avail[mc_avail <= t]) else t
+    mc_s <- if (length(mc_avail) && any(mc_avail <= t)) {
+      max(mc_avail[mc_avail <= t])
+    } else {
+      t
+    }
     td <- build_time_data(t, mc_s = mc_s, with_slots = FALSE, regimes = regimes)
     if (!nrow(td$df)) {
       return(NULL)
     }
-    keep <- intersect(c(dense_fixed, grep("^mc_.*_obj_", names(td$df), value = TRUE)), names(td$df))
+    keep <- intersect(
+      c(dense_fixed, grep("^mc_.*_obj_", names(td$df), value = TRUE)),
+      names(td$df)
+    )
     td$df |>
       select(match_id, round_num, outcome, tick, all_of(keep)) |>
-      mutate(across(-c(match_id, round_num, outcome), as.numeric),
-        map = map_name, snapshot_s = t, mc_snapshot_s = mc_s, .before = 1
+      mutate(
+        across(-c(match_id, round_num, outcome), as.numeric),
+        map = map_name,
+        snapshot_s = t,
+        mc_snapshot_s = mc_s,
+        .before = 1
       )
   })
 }
@@ -1835,7 +2697,15 @@ build_dense <- function(regimes) {
 # could not be built at one time) gets the same fixed fills as the features themselves:
 # distances far_dist, everything else 0. No fill is estimated from the rounds.
 clean_dense <- function(dense) {
-  id_cols <- c("map", "match_id", "round_num", "outcome", "tick", "snapshot_s", "mc_snapshot_s")
+  id_cols <- c(
+    "map",
+    "match_id",
+    "round_num",
+    "outcome",
+    "tick",
+    "snapshot_s",
+    "mc_snapshot_s"
+  )
   feat <- setdiff(names(dense), id_cols)
   far_cols <- grep("dist|nn_mate", feat, value = TRUE)
   dense <- dense |>
@@ -1843,30 +2713,58 @@ clean_dense <- function(dense) {
       across(all_of(far_cols), fill_far),
       across(all_of(setdiff(feat, far_cols)), fill_zero)
     )
-  dense[, vapply(dense, \(v) !anyNA(v), logical(1)) |
-    names(dense) %in% c("map", "match_id", "round_num", "outcome", "snapshot_s")]
+  dense[
+    ,
+    vapply(dense, \(v) !anyNA(v), logical(1)) |
+      names(dense) %in%
+        c("map", "match_id", "round_num", "outcome", "snapshot_s")
+  ]
 }
 dense <- clean_dense(build_dense(main_regimes))
 
 if (test_mode) {
-  dense <- align_to_training(dense, file.path(feature_dir, "round_features_dense.parquet"))
-  print(kable(attr(dense, "align"), caption = "Dense test features aligned to training's columns"))
-  arrow::write_parquet(dense, file.path(feature_dir, "round_features_dense_test.parquet"))
+  dense <- align_to_training(
+    dense,
+    file.path(feature_dir, "round_features_dense.parquet")
+  )
+  print(kable(
+    attr(dense, "align"),
+    caption = "Dense test features aligned to training's columns"
+  ))
+  arrow::write_parquet(
+    dense,
+    file.path(feature_dir, "round_features_dense_test.parquet")
+  )
 } else {
-  arrow::write_parquet(dense, file.path(feature_dir, "round_features_dense.parquet"))
+  arrow::write_parquet(
+    dense,
+    file.path(feature_dir, "round_features_dense.parquet")
+  )
 }
 dense |>
-  group_by(snapshot_s = cut(snapshot_s, c(-1, 14, 29, 59, 89, 115),
-    labels = c("0-14 s", "15-29 s", "30-59 s", "60-89 s", "90-115 s")
-  )) |>
-  summarise(
-    rows = n(), rounds = n_distinct(paste(match_id, round_num)),
-    planted = mean(bomb_planted), .groups = "drop"
+  group_by(
+    snapshot_s = cut(
+      snapshot_s,
+      c(-1, 14, 29, 59, 89, 115),
+      labels = c("0-14 s", "15-29 s", "30-59 s", "60-89 s", "90-115 s")
+    )
   ) |>
-  kable(digits = 3, caption = paste0(
-    "Dense export: ", nrow(dense), " round x second rows, ",
-    ncol(dense) - 7, " features"
-  ))
+  summarise(
+    rows = n(),
+    rounds = n_distinct(paste(match_id, round_num)),
+    planted = mean(bomb_planted),
+    .groups = "drop"
+  ) |>
+  kable(
+    digits = 3,
+    caption = paste0(
+      "Dense export: ",
+      nrow(dense),
+      " round x second rows, ",
+      ncol(dense) - 7,
+      " features"
+    )
+  )
 ```
 
 ## Pistol rounds {#pistol-export}
@@ -1890,27 +2788,51 @@ pistol_long <- purrr::map_dfr(feature_times, \(t) {
   if (!nrow(td$df)) {
     return(NULL)
   }
-  keep <- intersect(c("match_id", "round_num", "outcome", "tick", group_tbl$feature), names(td$df))
+  keep <- intersect(
+    c("match_id", "round_num", "outcome", "tick", group_tbl$feature),
+    names(td$df)
+  )
   td$df |>
     select(all_of(keep)) |>
-    mutate(across(-c(match_id, round_num, outcome), as.numeric),
-      map = map_name, snapshot_s = t, regime = "pistol", .before = 1
+    mutate(
+      across(-c(match_id, round_num, outcome), as.numeric),
+      map = map_name,
+      snapshot_s = t,
+      regime = "pistol",
+      .before = 1
     )
 })
-if (!nrow(pistol_long)) stop("No pistol rounds could be built for ", map_name, "; set export_pistol <- FALSE.")
-arrow::write_parquet(pistol_long, file.path(feature_dir, "round_features_pistol.parquet"))
+if (!nrow(pistol_long)) {
+  stop(
+    "No pistol rounds could be built for ",
+    map_name,
+    "; set export_pistol <- FALSE."
+  )
+}
+arrow::write_parquet(
+  pistol_long,
+  file.path(feature_dir, "round_features_pistol.parquet")
+)
 if (export_dense) {
   dense_pistol <- clean_dense(build_dense("pistol"))
-  arrow::write_parquet(dense_pistol, file.path(feature_dir, "round_features_dense_pistol.parquet"))
+  arrow::write_parquet(
+    dense_pistol,
+    file.path(feature_dir, "round_features_dense_pistol.parquet")
+  )
 }
 pistol_long |>
   filter(snapshot_s %in% snapshot_times) |>
   group_by(snapshot_s) |>
   summarise(
-    rounds = n(), ct_win_rate = mean(outcome == "CT_win"), planted = mean(bomb_planted),
+    rounds = n(),
+    ct_win_rate = mean(outcome == "CT_win"),
+    planted = mean(bomb_planted),
     .groups = "drop"
   ) |>
-  kable(digits = 3, caption = "Pistol rounds exported per checkpoint (still live at t)")
+  kable(
+    digits = 3,
+    caption = "Pistol rounds exported per checkpoint (still live at t)"
+  )
 ```
 
 
