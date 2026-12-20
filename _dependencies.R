@@ -1,3 +1,5 @@
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # Packages the project needs that renv's code scan cannot detect, so that
 # renv::snapshot() keeps them in renv.lock. Not meant to be run.
 library(glmnet) # used through caret (method = "glmnet")

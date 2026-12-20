@@ -1,3 +1,5 @@
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # =============================================================================
 # test_set_eval.R — held-out test set: frozen final models and one-shot scoring
 #

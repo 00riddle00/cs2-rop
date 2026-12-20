@@ -1,3 +1,5 @@
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # Effect sizes of the feature blocks on round-outcome probabilities (H0: the block makes no
 # difference to out-of-match predictions).
 #

@@ -1,3 +1,5 @@
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # =============================================================================
 # cs2_helpers_winstreak.R — shared analysis library, win-streak version
 #

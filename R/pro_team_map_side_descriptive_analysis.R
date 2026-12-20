@@ -1,3 +1,5 @@
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # Descriptive statistics: map, pro team, side, and match/round outcomes
 # Input: rounds.csv (one row per round; columns verified from the project file)
 

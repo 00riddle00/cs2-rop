@@ -1,3 +1,5 @@
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 library(arrow)
 library(tidyverse)
 test_round <- read_parquet("data/analysis/rounds.parquet")

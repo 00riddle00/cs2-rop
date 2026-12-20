@@ -1,4 +1,6 @@
 #!/usr/bin/env Rscript
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # Table 2 of the report: match-bootstrap intervals for the model comparison.
 #
 # Knits Part 4 (R/cs2_part4_boosting_ensembles_winstreak.qmd) from its cache.

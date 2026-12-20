@@ -1,3 +1,5 @@
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # fig_effect_sizes_slides.R — the two panels of fig_effect_sizes.pdf as separate slide figures.
 # Reads data/analysis/effect_sizes/effect_sizes.csv (written by R/effect_sizes.R) and draws the same
 # panels with larger text for a 16:9 slide:

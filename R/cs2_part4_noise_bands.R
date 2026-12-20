@@ -1,4 +1,6 @@
 #!/usr/bin/env Rscript
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # Noise bands of Part 4's paired comparisons, used in the Results of the
 # report.
 #

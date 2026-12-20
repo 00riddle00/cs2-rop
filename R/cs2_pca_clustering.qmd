@@ -1,4 +1,6 @@
 ---
+# vim: set ft=quarto tw=80 nu ai et ts=2 sw=2:
+
 title: "CS2 Round Outcome Prediction — Part 2"
 subtitle: "Principal components, clustering and supervised benchmarks of the round state at 30 seconds"
 format:

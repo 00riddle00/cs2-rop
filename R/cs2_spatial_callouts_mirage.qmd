@@ -1,4 +1,6 @@
 ---
+# vim: set ft=quarto tw=80 nu ai et ts=2 sw=2:
+
 title: "CS2 Round Outcome Prediction — Part 3 (Mirage)"
 subtitle: "Player positions on nav-mesh polygons: description and features for prediction"
 format:

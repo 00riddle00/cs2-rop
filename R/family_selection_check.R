@@ -1,3 +1,5 @@
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # =============================================================================
 # family_selection_check.R — feature families: size, use by the elastic net, value when added
 #

@@ -1,4 +1,6 @@
 #!/usr/bin/env Rscript
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # Initial data analysis for the first draft.
 #
 # Reads the two analysis tables in data/analysis/ (Parquet if the arrow package

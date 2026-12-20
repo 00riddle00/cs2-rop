@@ -1,3 +1,5 @@
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # =============================================================================
 # build_winstreak.R — win-streak variables for every round
 #

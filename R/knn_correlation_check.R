@@ -1,3 +1,5 @@
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # =============================================================================
 # knn_correlation_check.R — does correlation between features explain kNN's gap?
 #

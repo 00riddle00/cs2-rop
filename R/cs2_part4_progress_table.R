@@ -1,4 +1,6 @@
 #!/usr/bin/env Rscript
+# vim: set ft=r tw=80 nu ai et ts=2 sw=2:
+
 # Table 1 of the report: how much of the outcome uncertainty each model
 # removes.
 #
